@@ -1014,7 +1014,7 @@
             const attrs=campo=>`data-compare-filter="${campo}" data-compare-index="${index}"`;
             return `<div class="plan-compare-selectors">
                 <select class="form-select" ${attrs('area')}><option value="">Área</option>${areas.map(a=>ctx.optionHTML(a,a,f.area===a)).join('')}</select>
-                <select class="form-select" ${attrs('carreraId')}><option value="">Carrera</option>${carreras.map(c=>ctx.optionHTML(c.id,c.nombre||c.codigo||'Carrera',mismoId(f.carreraId,c.id))).join('')}</select>
+                <select class="form-select" ${attrs('carreraId')}><option value="">Programa</option>${carreras.map(c=>ctx.optionHTML(c.id,c.nombre||c.codigo||'Programa',mismoId(f.carreraId,c.id))).join('')}</select>
                 <select class="form-select" ${attrs('nivelId')}><option value="">Nivel</option>${niveles.map(n=>ctx.optionHTML(n.id,n.nombre,mismoId(f.nivelId,n.id))).join('')}</select>
                 <select class="form-select" ${attrs('jornada')}><option value="">Jornada</option>${jornadas.map(j=>ctx.optionHTML(j,etiquetaJornada(j),f.jornada===j)).join('')}</select>
                 <select class="form-select" ${attrs('seccionId')}><option value="">Curso</option>${secciones.map(s=>ctx.optionHTML(s.id,s.nombre,mismoId(f.seccionId,s.id))).join('')}</select>
@@ -2740,7 +2740,7 @@
             area.value=data.sel.area||'';
             const carrerasFiltradas=data.carreras.filter(c=>!data.sel.area||areaCarrera(c)===data.sel.area).sort((a,b)=>String(a.nombre||'').localeCompare(String(b.nombre||''),undefined,{numeric:true,sensitivity:'base'}));
             if(data.sel.carreraId&&!carrerasFiltradas.some(c=>mismoId(c.id,data.sel.carreraId))) data.sel.carreraId=null;
-            carr.innerHTML='<option value="">-- Carrera --</option>'+carrerasFiltradas.map(c=>ctx.optionHTML(c.id, `${c.nombre||''} [${areaCarrera(c)}]${c.especialidad&&c.especialidad!==areaCarrera(c)?` · ${c.especialidad}`:''}`)).join(''); carr.value=data.sel.carreraId||'';
+            carr.innerHTML='<option value="">-- Programa --</option>'+carrerasFiltradas.map(c=>ctx.optionHTML(c.id, `${c.nombre||''} [${areaCarrera(c)}]${c.especialidad&&c.especialidad!==areaCarrera(c)?` · ${c.especialidad}`:''}`)).join(''); carr.value=data.sel.carreraId||'';
             niv.innerHTML='<option value="">-- Nivel --</option>'+(data.sel.carreraId?data.niveles.filter(n=>mismoId(n.carreraId,data.sel.carreraId)).sort(ordenarNivelesDesc).map(n=>ctx.optionHTML(n.id,n.nombre)).join(''):''); niv.value=data.sel.nivelId||''; niv.disabled=!data.sel.carreraId;
             const seccionesNivel=data.sel.nivelId?data.secciones.filter(s=>mismoId(s.nivelId,data.sel.nivelId)):[];
             const jornadas=[...new Set(seccionesNivel.map(jornadaSeccion))].sort((a,b)=>a==='diurna'?-1:b==='diurna'?1:0);
@@ -3968,7 +3968,7 @@
         async function autoAsignarSeccionActual(){
             const data = getData();
             const s=data.sel;
-            if(!s.seccionId||!s.carreraId||!s.nivelId) return ctx.toast('Seleccione carrera, nivel y curso','error');
+            if(!s.seccionId||!s.carreraId||!s.nivelId) return ctx.toast('Seleccione programa, nivel y curso','error');
             if(!await confirmarValidacionAntesAuto('auto_seccion')) return;
             const estrategiaInicial=['balanceada','compacta','docente'].includes(data.configuracion.autoPlanificacion?.estrategiaPredeterminada)
                 ? data.configuracion.autoPlanificacion.estrategiaPredeterminada
@@ -4170,7 +4170,7 @@
                         },0);
                         const areaKey=`area:${area.area}`;
                         return `<details open data-scope-key="${ctx.escapeAttr(areaKey)}">
-                            <summary>${renderCheck(area.area,areaIds,'area',`${area.carreras.length} carrera(s) · ${areaIds.length} cursos · ${areaPendientes} pendientes`)}</summary>
+                            <summary>${renderCheck(area.area,areaIds,'area',`${area.carreras.length} programa(s) · ${areaIds.length} cursos · ${areaPendientes} pendientes`)}</summary>
                             ${area.carreras.map(c=>{
                                 const carreraIds=c.niveles.flatMap(n=>n.secciones.map(s=>s.id));
                                 const carreraPendientes=carreraIds.reduce((acc,id)=>{
@@ -5737,7 +5737,7 @@
         function ejecutarSolverEnWorker(opciones,objetivos=[]){
             if(typeof Worker==='undefined') return Promise.reject(new Error('solver-worker-no-disponible'));
             cancelarWorkerOptimizacion();
-            const worker=new Worker('planificador_modulos/solver-worker.js?v=cursos-1');
+            const worker=new Worker('planificador_modulos/solver-worker.js?v=programas-1');
             const id=`solver-${Date.now()}-${Math.random().toString(36).slice(2)}`;
             return new Promise((resolve,reject)=>{
                 const limpiar=()=>{
@@ -5922,7 +5922,7 @@
                             <select class="form-select" id="optAlcance">
                                 <option value="seccion" ${opcionesIniciales.alcance==='seccion'?'selected':''}>Curso actual</option>
                                 <option value="nivel" ${opcionesIniciales.alcance==='nivel'?'selected':''}>Nivel actual</option>
-                                <option value="carrera" ${opcionesIniciales.alcance==='carrera'?'selected':''}>Carrera actual</option>
+                                <option value="carrera" ${opcionesIniciales.alcance==='carrera'?'selected':''}>Programa actual</option>
                                 <option value="todas" ${opcionesIniciales.alcance==='todas'?'selected':''}>Todas los cursos</option>
                             </select>
                         </div>
@@ -6519,7 +6519,7 @@
                     const porCarrera=new Map();
                     resumen.planes.forEach(p=>{
                         const key=p.carrera?.id||p.carrera?.codigo||'sin-carrera';
-                        if(!porCarrera.has(key)) porCarrera.set(key,{nombre:p.carrera?.nombre||p.carrera?.codigo||'Sin carrera',niveles:new Map()});
+                        if(!porCarrera.has(key)) porCarrera.set(key,{nombre:p.carrera?.nombre||p.carrera?.codigo||'Sin programa',niveles:new Map()});
                         const carrera=porCarrera.get(key);
                         const nivelKey=p.nivel?.id||p.nivel?.nombre||'sin-nivel';
                         if(!carrera.niveles.has(nivelKey)) carrera.niveles.set(nivelKey,{nombre:p.nivel?.nombre||'Sin nivel',items:[]});
@@ -6558,10 +6558,10 @@
                         <div class="modal-overlay" id="modalOverlay"><div class="modal auto-general-modal">
                             <div class="modal-header">
                                 <h3>Detalle Auto-general</h3>
-                                <p>${ctx.escapeHTML(estrategias.find(e=>e.id===opciones.estrategia)?.nombre||'Balanceada')} · agrupado por carrera, nivel y curso.</p>
+                                <p>${ctx.escapeHTML(estrategias.find(e=>e.id===opciones.estrategia)?.nombre||'Balanceada')} · agrupado por programa, nivel y curso.</p>
                             </div>
                             <div class="search-box input-with-clear">
-                                <input class="form-input" id="buscarDetalleAutoGeneral" placeholder="Buscar curso, carrera o nivel..." autocomplete="off">
+                                <input class="form-input" id="buscarDetalleAutoGeneral" placeholder="Buscar curso, programa o nivel..." autocomplete="off">
                             </div>
                             <div id="detalleAutoGeneralContenido" class="auto-general-detail">${renderDetalle()}</div>
                             <div class="modal-actions">
@@ -6586,7 +6586,7 @@
                                 <label class="form-label">Preselección rápida</label>
                                 <select class="form-select" id="autoGeneralAlcance">
                                     <option value="todas" ${opciones.alcance==='todas'?'selected':''}>Todas los cursos</option>
-                                    <option value="carrera" ${opciones.alcance==='carrera'?'selected':''}>Carrera actual</option>
+                                    <option value="carrera" ${opciones.alcance==='carrera'?'selected':''}>Programa actual</option>
                                     <option value="nivel" ${opciones.alcance==='nivel'?'selected':''}>Nivel actual</option>
                                 </select>
                             </div>
@@ -6769,7 +6769,7 @@
                     `:''}
                     ${resultado.detalle.length?`
                         <table class="report-table auto-general-result-table">
-                            <thead><tr><th>Curso</th><th>Carrera / nivel</th><th>Bloques</th><th>Pendientes</th><th>Omitidas</th><th>Alertas</th><th>Acción</th></tr></thead>
+                            <thead><tr><th>Curso</th><th>Programa / nivel</th><th>Bloques</th><th>Pendientes</th><th>Omitidas</th><th>Alertas</th><th>Acción</th></tr></thead>
                             <tbody>${filas}</tbody>
                         </table>
                     `:'<p class="auto-plan-empty">No hubo cursos modificados.</p>'}

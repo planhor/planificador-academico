@@ -33,9 +33,9 @@ function abrirModalAsignatura(id=null){
                     <textarea class="form-input" id="softwaresAsig" rows="2" placeholder="Ej: AutoCAD 2024, MATLAB, Proteus">${shared.ctx.escapeHTML((a?.softwares||[]).join(', '))}</textarea>
                     <p class="criteria-note">Separa cada software con coma. Se usará en reportes por sala/laboratorio; no afecta la planificación.</p>
                 </div>
-                <div class="form-group"><label class="form-label">Carreras/Niveles donde se dicta</label>
+                <div class="form-group"><label class="form-label">Programas/Niveles donde se dicta</label>
                     <div id="chipsCarrerasNivel" style="margin-bottom:8px;"></div>
-                    <div class="search-box input-with-clear"><input class="form-input" id="buscarCarreraNivel" placeholder="🔍 Buscar carrera o nivel..." autocomplete="off"><button class="clear-btn" id="clearBuscarCarreraNivel">✕</button><ul class="search-results" id="resultadosCarreraNivel"></ul></div>
+                    <div class="search-box input-with-clear"><input class="form-input" id="buscarCarreraNivel" placeholder="🔍 Buscar programa o nivel..." autocomplete="off"><button class="clear-btn" id="clearBuscarCarreraNivel">✕</button><ul class="search-results" id="resultadosCarreraNivel"></ul></div>
                     <p class="criteria-note">Para electivas, conserva aquí su origen ELEC. Los destinos se administran desde Cursos → Asignaturas.</p>
                 </div>
                 <button class="btn btn-primary" id="btnGuardarAsignatura">Guardar</button>
@@ -177,7 +177,7 @@ function filasAyudaAsignaturas(){
                 ['Nombre','Nombre completo de la asignatura','Redes Eléctricas I','Se normaliza con primera letra mayúscula.'],
                 ['Horas totales','Horas totales de la temporada','72','Debe ser múltiplo de 18.'],
                 ['Horas virtuales','Horas de autoaprendizaje','18','Puede ser 0. Debe ser múltiplo de 18.'],
-                ['Área','especialidad, transversal o electiva','especialidad','Las electivas pueden quedar sin carrera/nivel y asociarse después.'],
+                ['Área','especialidad, transversal o electiva','especialidad','Las electivas pueden quedar sin programa/nivel y asociarse después.'],
                 ['Modalidad','lectiva, practica, semipresencial u online-teams','practica','Online y virtual no son lo mismo.'],
                 ['Condición','normal, alta-reprobacion, requiere-ayudantia o alta-reprobacion-ayudantia','normal','Permite marcar asignaturas críticas.'],
                 ['Distribución','compacta, balanceada, dividida o flexible','compacta','Para 54/72h normalmente conviene compacta.'],
@@ -185,22 +185,22 @@ function filasAyudaAsignaturas(){
                 ['Preferencia horaria','flexible, evitar-temprano o proteger-repitentes','flexible','Apoya la autoplanificación.'],
                 ['Salas preferidas','Número o nombre de salas separados por coma','315, LAB ELEC 1','La hoja Salas muestra Número, Nombre, Capacidad y Tipo de espacio.'],
                 ['Softwares','Programas requeridos separados por coma','AutoCAD 2024, MATLAB, Proteus','Sirve para reportar instalaciones por laboratorio. No afecta la planificación.'],
-                ['Carrera','Nombre o código de la carrera','IEL-IEL-2','Puedes escribir el código o el nombre. Si son varias, sepáralas con coma.'],
-                ['Nivel','Nivel asociado a la carrera','N1','Si hay varias carreras y todas usan el mismo nivel, escribe un solo nivel.']
+                ['Programa','Nombre o código del programa','IEL-IEL-2','Puedes escribir el código o el nombre. Si son varias, sepáralas con coma.'],
+                ['Nivel','Nivel asociado al programa','N1','Si hay varias programas y todas usan el mismo nivel, escribe un solo nivel.']
             ];
         }
 
 async function crearPlantillaImportacionAsignaturas(){
             const data=shared.getData();
-            const headers=['Código','Nombre','Horas totales','Horas virtuales','Área','Modalidad','Condición','Distribución','Control horario','Preferencia horaria','Salas preferidas','Softwares','Carrera','Nivel'];
+            const headers=['Código','Nombre','Horas totales','Horas virtuales','Área','Modalidad','Condición','Distribución','Control horario','Preferencia horaria','Salas preferidas','Softwares','Programa','Nivel'];
             const filas=[
                 headers,
                 ['EEA401','Redes Eléctricas I',72,0,'especialidad','practica','normal','compacta','propio','flexible','315','AutoCAD 2024, MATLAB','IEL-IEL-2','N1']
             ];
-            const carrerasNiveles=[['Carrera','Código carrera','Nivel','Cómo usarlo']];
+            const carrerasNiveles=[['Programa','Código de programa','Nivel','Cómo usarlo']];
             data.carreras.forEach(c=>{
                 data.niveles.filter(n=>n.carreraId===c.id).sort(shared.ordenarNivelesDesc).forEach(n=>{
-                    carrerasNiveles.push([c.nombre,c.codigo,n.nombre,`En Asignaturas puedes escribir Carrera: ${c.codigo} y Nivel: ${n.nombre}`]);
+                    carrerasNiveles.push([c.nombre,c.codigo,n.nombre,`En Asignaturas puedes escribir Programa: ${c.codigo} y Nivel: ${n.nombre}`]);
                 });
             });
             const salas=[['Número','Nombre','Capacidad','Tipo de espacio'],...data.salas.map(s=>{
@@ -236,7 +236,7 @@ async function crearPlantillaImportacionAsignaturas(){
 
 function exportarArchivoAsignaturas(){
             const data=shared.getData();
-            const headers=['Código','Nombre','Horas totales','Horas virtuales','Área','Modalidad','Condición','Distribución','Control horario','Preferencia horaria','Salas preferidas','Softwares','Carrera','Nivel'];
+            const headers=['Código','Nombre','Horas totales','Horas virtuales','Área','Modalidad','Condición','Distribución','Control horario','Preferencia horaria','Salas preferidas','Softwares','Programa','Nivel'];
             const filas=[headers];
             data.asignaturas.forEach(a=>{
                 const salas=(a.salasPreferidas||[]).map(id=>data.salas.find(s=>s.id===id)?.nombre).filter(Boolean).join(', ');
@@ -252,8 +252,8 @@ function exportarArchivoAsignaturas(){
                     filas.push([a.codigo,a.nombre,a.horasTotales||0,a.horasVirtuales||0,a.area||'especialidad',a.modalidad||'lectiva',a.condicion||'normal',a.distribucion||'compacta',a.controlHorario||'propio',a.preferenciaHoraria||'flexible',salas,softwares,carrera?.codigo||'',nivel?.nombre||'']);
                 });
             });
-            const carrerasNiveles=[['Carrera','Código carrera','Nivel','Cómo usarlo']];
-            data.carreras.forEach(c=>data.niveles.filter(n=>n.carreraId===c.id).sort(shared.ordenarNivelesDesc).forEach(n=>carrerasNiveles.push([c.nombre,c.codigo,n.nombre,`En Asignaturas puedes escribir Carrera: ${c.codigo} y Nivel: ${n.nombre}`])));
+            const carrerasNiveles=[['Programa','Código de programa','Nivel','Cómo usarlo']];
+            data.carreras.forEach(c=>data.niveles.filter(n=>n.carreraId===c.id).sort(shared.ordenarNivelesDesc).forEach(n=>carrerasNiveles.push([c.nombre,c.codigo,n.nombre,`En Asignaturas puedes escribir Programa: ${c.codigo} y Nivel: ${n.nombre}`])));
             const salas=[['Número','Nombre','Capacidad','Tipo de espacio'],...data.salas.map(s=>{const ref=shared.separarNumeroNombreSala(s.nombre); return [ref.numero,ref.nombre,s.capacidad||'',s.tipoSala||'Sala de Clases'];})];
             shared.exportarWorkbookCatalogo('Asignaturas_exportadas.xlsx',[
                 {nombre:'Asignaturas',matriz:filas,cols:[14,36,14,14,16,18,28,18,20,22,28,34,24,12]},
@@ -387,7 +387,7 @@ function importarAsignaturasDesdeFilas(rows){
                 if(['preferencia horaria'].includes(h)) mapa.preferenciaHoraria=i;
                 if(['salas preferidas','salas'].includes(h)) mapa.salas=i;
                 if(['softwares','software','programas'].includes(h)) mapa.softwares=i;
-                if(['carrera','codigo carrera','código carrera','programa'].includes(h)) mapa.carrera=i;
+                if(['programa','programa de estudio','codigo programa','código programa','codigo de programa','código de programa','carrera','codigo carrera','código carrera'].includes(h)) mapa.carrera=i;
                 if(['nivel','temporada','periodo','período','semestre'].includes(h)) mapa.nivel=i;
             });
             if(mapa.codigo===undefined||mapa.nombre===undefined) return shared.ctx.toast('La plantilla debe incluir Código y Nombre','error');
@@ -428,7 +428,7 @@ function importarAsignaturasDesdeFilas(rows){
                 relaciones.push(...desdeColumnas.relaciones);
                 relacionesNoEncontradas.push(...desdeColumnas.noEncontradas);
                 let asig=asignaturaPorCodigo.get(codigo);
-                const base={codigo,nombre,horasTotales:ht,horasVirtuales:hv,horasPresenciales:ht-hv,bloquesPresenciales:(ht-hv)/18,bloquesVirtuales:hv/18,salasPreferidas:[...new Set(salas)],softwares,area,modalidad,condicion,distribucion,controlHorario,preferenciaHoraria,alertasImportacion:[...salasNoEncontradas.map(s=>`Fila ${fila}: sala no encontrada: ${s}`),...relacionesNoEncontradas.map(r=>`Fila ${fila}: carrera/nivel no encontrado: ${r}`)]};
+                const base={codigo,nombre,horasTotales:ht,horasVirtuales:hv,horasPresenciales:ht-hv,bloquesPresenciales:(ht-hv)/18,bloquesVirtuales:hv/18,salasPreferidas:[...new Set(salas)],softwares,area,modalidad,condicion,distribucion,controlHorario,preferenciaHoraria,alertasImportacion:[...salasNoEncontradas.map(s=>`Fila ${fila}: sala no encontrada: ${s}`),...relacionesNoEncontradas.map(r=>`Fila ${fila}: programa/nivel no encontrado: ${r}`)]};
                 if(asig){
                     Object.assign(asig,base);
                     resumen.actualizadas++;

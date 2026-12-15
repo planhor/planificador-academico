@@ -570,7 +570,7 @@ get vinculosElectivosSeccion(){return vinculosElectivosSeccion;},
                 <div class="critical-confirm-box compact">
                     <div>La copia evitará duplicados por código/nombre según corresponda.</div>
                     <div>Se actualizarán coincidencias existentes y se crearán los elementos faltantes.</div>
-                    ${tipo==='asignaturas'?'<div>Las relaciones con carrera/nivel/sección se copian solo si esas entidades existen en la temporada actual.</div>':''}
+                    ${tipo==='asignaturas'?'<div>Las relaciones con programa/nivel/sección se copian solo si esas entidades existen en la temporada actual.</div>':''}
                 </div>
                 <div class="modal-actions">
                     <button class="btn" id="btnCancelarCopiaCatalogo">Cancelar</button>

@@ -53,7 +53,7 @@ function agruparProgresoPorCarrera(items){
                 const key=item.carreraId||'sin-carrera';
                 if(!grupos.has(key)) grupos.set(key,{
                     id:key,
-                    nombre:carrera?.nombre||item.carrera||'Sin carrera',
+                    nombre:carrera?.nombre||item.carrera||'Sin programa',
                     codigo:carrera?.codigo||item.carrera||'',
                     secciones:[],
                     requeridos:0,
@@ -75,7 +75,7 @@ function abrirDetalleProgresoCarrera(carreraId){
             const modal=document.getElementById('modalContainer');
             if(!modal) return;
             const items=shared.obtenerProgresoSecciones().filter(i=>i.carreraId===carreraId);
-            if(!items.length) return shared.ctx.toast('No hay cursos con requerimientos en esta carrera','info');
+            if(!items.length) return shared.ctx.toast('No hay cursos con requerimientos en este programa','info');
             const carrera=data.carreras.find(c=>c.id===carreraId);
             const renderContenido=(q='')=>{
                 const filtro=q.trim().toLowerCase();
@@ -122,7 +122,7 @@ function abrirDetalleProgresoCarrera(carreraId){
             modal.innerHTML=`
                 <div class="modal-overlay" id="modalOverlay"><div class="modal auto-general-modal">
                     <div class="modal-header">
-                        <h3>${shared.ctx.escapeHTML(carrera?.nombre||carrera?.codigo||'Carrera')}</h3>
+                        <h3>${shared.ctx.escapeHTML(carrera?.nombre||carrera?.codigo||'Programa')}</h3>
                         <p>${items.filter(i=>i.porcentaje>=100).length}/${items.length} cursos completos · avance general ${promedio}%</p>
                     </div>
                     <div class="search-box input-with-clear">
@@ -143,7 +143,7 @@ function abrirDetalleProgresoCarrera(carreraId){
                 const btn=e.target.closest('[data-seccion]');
                 if(!btn || !shared.ctx.irASeccion) return;
                 cerrar();
-                shared.ctx.irASeccion(btn.dataset.seccion,{mensaje:'Curso abierto desde avance por carrera'});
+                shared.ctx.irASeccion(btn.dataset.seccion,{mensaje:'Curso abierto desde avance por programa'});
             };
         }
 
@@ -158,8 +158,8 @@ function renderBloqueProgresoSecciones(){
             const carreras=shared.agruparProgresoPorCarrera(items);
             return `
                 <div class="dashboard-progress-panel">
-                    <div class="dashboard-progress-title">Avance de planificación por carrera</div>
-                    <div class="dashboard-progress-subtitle">${completas}/${items.length} cursos completos · promedio ${promedio}% · selecciona una carrera para ver niveles y cursos</div>
+                    <div class="dashboard-progress-title">Avance de planificación por programa</div>
+                    <div class="dashboard-progress-subtitle">${completas}/${items.length} cursos completos · promedio ${promedio}% · selecciona un programa para ver niveles y cursos</div>
                     <div class="dashboard-progress-list">
                         ${carreras.map(item=>`
                             <div class="dashboard-progress-row dashboard-career-link" data-carrera="${shared.ctx.escapeAttr(item.id)}" role="button" tabindex="0" title="Ver niveles y cursos">
@@ -438,7 +438,7 @@ function abrirDetallePreparacionCarrera(carreraId){
             const modal=document.getElementById('modalContainer');
             if(!modal) return;
             const items=shared.calcularPreparacionSecciones().filter(x=>x.carreraId===carreraId);
-            if(!items.length) return shared.ctx.toast('No hay cursos para esta carrera','info');
+            if(!items.length) return shared.ctx.toast('No hay cursos para este programa','info');
             const carrera=items[0];
             const porNivel=new Map();
             items.forEach(item=>{
@@ -490,8 +490,8 @@ function renderPreparacionPorCarrera(){
             const carreras=shared.agruparPreparacionPorCarrera(items);
             const listas=items.filter(s=>s.estado==='Listo').length;
             return `<div class="dashboard-preparation-panel">
-                <div class="dashboard-progress-title">Preparación por carrera</div>
-                <div class="dashboard-progress-subtitle">${listas}/${items.length} cursos listos · presiona una carrera para ver niveles y cursos</div>
+                <div class="dashboard-progress-title">Preparación por programa</div>
+                <div class="dashboard-progress-subtitle">${listas}/${items.length} cursos listos · presiona un programa para ver niveles y cursos</div>
                 <div class="dashboard-progress-list">
                     ${carreras.map(c=>`
                         <div class="dashboard-progress-row dashboard-preparation-link" data-preparacion-carrera="${shared.ctx.escapeAttr(c.id)}" role="button" tabindex="0" title="Ver preparación por curso">

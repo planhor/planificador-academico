@@ -79,8 +79,8 @@
                                 <p>Para evitar inconsistencias, trabaja siempre desde la estructura base hacia la planificación.</p>
                                 <ol>
                                     <li>Define temporada, áreas/especialidades y reglas generales en Configuración.</li>
-                                    <li>Crea o importa carreras, niveles, jornadas y cursos.</li>
-                                    <li>Carga asignaturas y relaciónalas con carrera, nivel y curso cuando corresponda.</li>
+                                    <li>Crea o importa programas, niveles, jornadas y cursos.</li>
+                                    <li>Carga asignaturas y relaciónalas con programa, nivel y curso cuando corresponda.</li>
                                     <li>Carga docentes, especialidades, asignaturas que pueden dictar y disponibilidad.</li>
                                     <li>Carga salas, capacidad y tipo de espacio.</li>
                                     <li>Revisa Dashboard y Reportes antes de planificar.</li>
@@ -94,13 +94,13 @@
                                 <h4>Configuración</h4>
                                 <p>Aquí defines reglas globales que afectan el comportamiento de la app.</p>
                                 <h5>Crear especialidades</h5>
-                                <p>Revisa las especialidades antes de registrar carreras y docentes. Para agregarlas manualmente:</p>
+                                <p>Revisa las especialidades antes de registrar programas y docentes. Para agregarlas manualmente:</p>
                                 <ol>
                                     <li>Abre <strong>Configuración</strong> y busca el curso <strong>Especialidades</strong>.</li>
                                     <li>Revisa los nombres existentes. Pulsa <strong>+ Agregar especialidad</strong>, escribe el nombre y elige <strong>Agregar a la lista</strong>. Si ya existe, Planhor te avisa. Repite el proceso para las demás.</li>
-                                    <li>Pulsa <strong>Guardar cambios</strong> en Configuración para aplicar la lista. Después puedes seleccionar una especialidad al registrar carreras o docentes.</li>
+                                    <li>Pulsa <strong>Guardar cambios</strong> en Configuración para aplicar la lista. Después puedes seleccionar una especialidad al registrar programas o docentes.</li>
                                 </ol>
-                                <p>En una carrera, <strong>Área</strong> y <strong>Especialidad</strong> son campos distintos: el área agrupa carreras en Cursos y Planificación; la especialidad se elige por separado. Una nueva área escrita al guardar una carrera puede incorporarse a la lista; algunas áreas también pueden agregarse desde el Gestor. Revisa la lista antes de añadirlas manualmente.</p>
+                                <p>En un programa, <strong>Área</strong> y <strong>Especialidad</strong> son campos distintos: el área agrupa programas en Cursos y Planificación; la especialidad se elige por separado. Una nueva área escrita al guardar un programa puede incorporarse a la lista; algunas áreas también pueden agregarse desde el Gestor. Revisa la lista antes de añadirlas manualmente.</p>
                                 <ul>
                                     <li><strong>Bloques diarios máximos:</strong> carga total máxima diaria del docente. Incluye bloques presenciales y virtuales.</li>
                                     <li><strong>Bloques máximos por temporada:</strong> tope de carga docente para la temporada activa.</li>
@@ -113,10 +113,10 @@
                             </section>
 
                             <section id="ayuda-secciones">
-                                <h4>Cursos, carreras, niveles y jornadas</h4>
+                                <h4>Cursos, programas, niveles y jornadas</h4>
                                 <p>La pestaña Cursos construye la base sobre la que se asignan asignaturas y horarios.</p>
                                 <ul>
-                                    <li><strong>Carrera:</strong> conserva el plan completo cuando exista, por ejemplo IEL-IEL-2 o IEL-IEL-1.</li>
+                                    <li><strong>Programa de Estudio:</strong> conserva el plan completo cuando exista, por ejemplo IEL-IEL-2 o IEL-IEL-1.</li>
                                     <li><strong>Nivel:</strong> representa la temporada académica, por ejemplo N1, N2, N7.</li>
                                     <li><strong>Jornada:</strong> Día o Noche. Esto ayuda a filtrar y evita mezclar cursos diurnos y vespertinas.</li>
                                     <li><strong>Curso regular:</strong> se planifica directamente.</li>
@@ -177,7 +177,7 @@
 
                             <section id="ayuda-planificador">
                                 <h4>Planificador</h4>
-                                <p>Es la vista principal para asignar bloques manualmente y revisar la grilla por carrera, nivel, jornada y curso.</p>
+                                <p>Es la vista principal para asignar bloques manualmente y revisar la grilla por programa, nivel, jornada y curso.</p>
                                 <p>En Ajustes de la app → Semana ideal → Jornada y bloques puedes agregar, quitar o editar bloques de la temporada activa sin mover las clases. Para quitar un bloque ocupado, reasigna primero sus clases o cargas externas.</p>
                                 <ul>
                                     <li>Activa modo planificación antes de crear o eliminar bloques.</li>
@@ -325,7 +325,7 @@
                         <div class="help-content">
                             <section id="dev-resumen">
                                 <h4>Resumen ejecutivo</h4>
-                                <p><strong>Planificador Académico</strong> es una aplicación especializada para crear, revisar, optimizar y exportar planificación horaria académica. Fue construida como una herramienta real de coordinación, no como una maqueta: incorpora carreras, niveles, jornadas, cursos, asignaturas, docentes, salas, gestor institucional, reportes, respaldo, sincronización y solver de optimización.</p>
+                                <p><strong>Planificador Académico</strong> es una aplicación especializada para crear, revisar, optimizar y exportar planificación horaria académica. Fue construida como una herramienta real de coordinación, no como una maqueta: incorpora programas, niveles, jornadas, cursos, asignaturas, docentes, salas, gestor institucional, reportes, respaldo, sincronización y solver de optimización.</p>
                                 <p>El proyecto evoluciona mediante mejoras continuas basadas en necesidades de planificación: fusiones, cursos madre, asignaturas heredadas, Docente NN, S/A, bloques virtuales, jornada diurna/vespertina, cargas docentes, transversales, electivas y criterios humanos de planificación.</p>
                                 <div class="dev-facts">
                                     <div><strong>Nombre</strong><span>Planificador Académico</span></div>
@@ -349,7 +349,7 @@
                                 <p>La interfaz busca ser sobria, profesional y práctica. No se diseñó como landing page, sino como herramienta de trabajo. El objetivo es que una persona coordinadora pueda revisar grandes volúmenes de información sin perder contexto.</p>
                                 <ul>
                                     <li><strong>Dashboard:</strong> muestra estado general, pendientes y calidad.</li>
-                                    <li><strong>Planificador:</strong> grilla de trabajo con filtros por carrera, nivel, jornada y curso.</li>
+                                    <li><strong>Planificador:</strong> grilla de trabajo con filtros por programa, nivel, jornada y curso.</li>
                                     <li><strong>Reportes:</strong> lectura tabular y exportable para auditoría operativa.</li>
                                     <li><strong>Gestor de Cursos:</strong> pestaña especializada para cargar y analizar datos institucionales.</li>
                                     <li><strong>Configuración:</strong> concentra reglas, pesos, memoria, perfil, tipografía y ayuda.</li>
@@ -364,7 +364,7 @@
                                     <li><strong>planificador.html:</strong> estructura base, carga de scripts, encabezado y contenedores principales.</li>
                                     <li><strong>app.js:</strong> estado global, configuración base, sincronización, inicialización y conexión de módulos.</li>
                                     <li><strong>planificacion.js:</strong> grilla, asignación manual, auto-planificación, optimización y solver.</li>
-                                    <li><strong>entidades.js:</strong> gestión de carreras, niveles, cursos, asignaturas, docentes y salas.</li>
+                                    <li><strong>entidades.js:</strong> gestión de programas, niveles, cursos, asignaturas, docentes y salas.</li>
                                     <li><strong>reportes.js:</strong> dashboard, reportes, validaciones y métricas de calidad.</li>
                                     <li><strong>configuracion.js:</strong> preferencias, memoria, perfiles, ayuda y documentación interna.</li>
                                     <li><strong>exportaciones.js / vista-horario.js:</strong> exportación, vista horario y formatos de salida.</li>
@@ -376,7 +376,7 @@
                                 <h4>Modelo de datos</h4>
                                 <p>La app trabaja con un modelo orientado a planificación académica real. Las entidades principales son:</p>
                                 <ul>
-                                    <li><strong>Carreras:</strong> incluyen área/especialidad y plan de estudio.</li>
+                                    <li><strong>Programas:</strong> incluyen área/especialidad y plan de estudio.</li>
                                     <li><strong>Niveles:</strong> representan la temporada académica y configuración de online.</li>
                                     <li><strong>Cursos:</strong> contienen jornada, tipo y relaciones de planificación.</li>
                                     <li><strong>Asignaturas:</strong> incluyen horas presenciales, virtuales, modalidad, condición, área y sala sugerida.</li>
@@ -443,7 +443,7 @@
                                 <h4>Descripción del código</h4>
                                 <p>El código está organizado en módulos autocontenidos que exponen funciones mediante objetos en <strong>window.Planificador...</strong>. Esto permite que el archivo principal inicialice cada módulo y comparta contexto sin un framework externo.</p>
                                 <ul>
-                                    <li><strong>Estado:</strong> se conserva en un objeto central <code>data</code>, con carreras, niveles, cursos, asignaturas, docentes, salas y planificaciones.</li>
+                                    <li><strong>Estado:</strong> se conserva en un objeto central <code>data</code>, con programas, niveles, cursos, asignaturas, docentes, salas y planificaciones.</li>
                                     <li><strong>Normalización:</strong> al cargar datos se completan campos faltantes y se aseguran estructuras compatibles.</li>
                                     <li><strong>Renderizado:</strong> cada módulo actualiza su propia vista según el estado actual.</li>
                                     <li><strong>Eventos:</strong> botones y selectores se conectan después de renderizar cada modal o vista.</li>
@@ -518,7 +518,7 @@
             const cont=document.getElementById('modalContainer');
             cont.innerHTML=`<div class="modal-overlay" id="modalOverlay"><div class="modal especialidades-guiadas" role="dialog" aria-labelledby="especialidadesGuiadasTitulo">
                 <h3 id="especialidadesGuiadasTitulo">Especialidades</h3>
-                <p>Revisa la lista que se utiliza al registrar carreras y docentes.</p>
+                <p>Revisa la lista que se utiliza al registrar programas y docentes.</p>
                 ${editorEspecialidadesHTML()}
                 <p id="cfgEstadoEspecialidades" role="status"></p>
                 <div class="modal-actions"><button class="btn" id="btnCancelarConfig" type="button">Cancelar</button><button class="btn btn-primary" id="btnGuardarConfig" type="button">Guardar cambios</button></div>

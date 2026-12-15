@@ -96,7 +96,7 @@ function renderHistorial(){
                     return [
                         d.archivo?`Archivo: ${d.archivo}`:'',
                         `filas: ${d.filas||0}`,
-                        `carreras: ${r.carreras||0}`,
+                        `programas: ${r.carreras||0}`,
                         `niveles: ${r.niveles||0}`,
                         `cursos: ${r.secciones||0}`,
                         `asignaturas: ${r.asignaturas||0}`,

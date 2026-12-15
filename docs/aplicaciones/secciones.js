@@ -13,7 +13,7 @@ function renderCarreras(){
             }
             const renderPanelAlertas=()=>{
                 const items=[
-                    ...data.carreras.filter(x=>Array.isArray(x.alertasImportacion)&&x.alertasImportacion.length).map(x=>({tipo:'Carrera',id:x.id,nombre:`${x.codigo} - ${x.nombre}`,detalle:x.alertasImportacion.join(' · '),btn:'btn-editar-carrera'})),
+                    ...data.carreras.filter(x=>Array.isArray(x.alertasImportacion)&&x.alertasImportacion.length).map(x=>({tipo:'Programa',id:x.id,nombre:`${x.codigo} - ${x.nombre}`,detalle:x.alertasImportacion.join(' · '),btn:'btn-editar-carrera'})),
                     ...data.niveles.filter(x=>Array.isArray(x.alertasImportacion)&&x.alertasImportacion.length).map(x=>({tipo:'Nivel',id:x.id,carreraId:x.carreraId,nombre:x.nombre,detalle:x.alertasImportacion.join(' · '),btn:'btn-editar-nivel'})),
                     ...data.secciones.filter(x=>Array.isArray(x.alertasImportacion)&&x.alertasImportacion.length).map(x=>({tipo:'Curso',id:x.id,nivelId:x.nivelId,nombre:x.nombre,detalle:x.alertasImportacion.join(' · '),btn:'btn-editar-seccion'}))
                 ];
@@ -82,11 +82,11 @@ function renderCarreras(){
             const resumenGeneralHtml=`<div class="student-summary-strip"><strong>Total planificación</strong><span>${shared.ctx.escapeHTML(resumenGeneral)}</span><small>El total principal considera alumnos propios no electivos. Otros planes y electivos quedan separados como referencia.</small></div>`;
             const contenido=[...gruposArea.entries()].map(([area,items])=>`
                 <section class="area-section-group">
-                    <div class="area-section-header"><strong>${shared.ctx.escapeHTML(area)}</strong><span>${items.length} carrera(s) · ${shared.ctx.escapeHTML(shared.textoResumenAlumnos(items.flatMap(c=>data.niveles.filter(n=>n.carreraId===c.id).flatMap(n=>data.secciones.filter(s=>s.nivelId===n.id))),resumenAlumnos))}</span></div>
+                    <div class="area-section-header"><strong>${shared.ctx.escapeHTML(area)}</strong><span>${items.length} programa(s) · ${shared.ctx.escapeHTML(shared.textoResumenAlumnos(items.flatMap(c=>data.niveles.filter(n=>n.carreraId===c.id).flatMap(n=>data.secciones.filter(s=>s.nivelId===n.id))),resumenAlumnos))}</span></div>
                     <div class="area-section-content">${items.map(renderCarrera).join('')}</div>
                 </section>
             `).join('');
-            cont.innerHTML=renderPanelAlertas()+resumenGeneralHtml+(contenido||'<p class="auto-plan-empty">No hay carreras para el área seleccionada.</p>');
+            cont.innerHTML=renderPanelAlertas()+resumenGeneralHtml+(contenido||'<p class="auto-plan-empty">No hay programas para el área seleccionada.</p>');
             shared.acordeonAbierto.forEach(id=>{
                 const nested=document.getElementById(id);
                 if(!nested) return;
@@ -1045,12 +1045,12 @@ function abrirModalCarrera(id=null){
             const c=id?data.carreras.find(c=>c.id===id):null;
             document.getElementById('modalContainer').innerHTML=`
             <div class="modal-overlay" id="modalOverlay"><div class="modal">
-                <h3>${c?'Editar':'Nueva'} Carrera</h3>
+                <h3>${c?'Editar':'Nueva'} Programa</h3>
                 <div class="form-group">
                     <label class="form-label">Área</label>
                     <input class="form-input" id="areaCarrera" list="areasCarreraList" value="${shared.ctx.escapeAttr(c?shared.areaCarrera(c):'')}" placeholder="Selecciona o escribe un área">
                     <datalist id="areasCarreraList">${shared.areasCarrera().map(a=>`<option value="${shared.ctx.escapeAttr(a)}"></option>`).join('')}</datalist>
-                    <small style="color:var(--text-secondary);font-size:0.72rem;">Agrupa carreras en Cursos y Planificación. Si escribes una nueva, quedará disponible para futuros ingresos.</small>
+                    <small style="color:var(--text-secondary);font-size:0.72rem;">Agrupa programas en Cursos y Planificación. Si escribes una nueva, quedará disponible para futuros ingresos.</small>
                 </div>
                 <div class="form-group"><label class="form-label">Código</label><input class="form-input" id="codCarr" value="${shared.ctx.escapeAttr(c?.codigo||'')}"></div>
                 <div class="form-group"><label class="form-label">Nombre</label><input class="form-input" id="nomCarr" value="${shared.ctx.escapeAttr(c?.nombre||'')}"></div>
@@ -1065,15 +1065,15 @@ function abrirModalCarrera(id=null){
 function guardarCarrera(id){
             const data = shared.getData();
             const area=document.getElementById('areaCarrera').value.trim(), cod=document.getElementById('codCarr').value.trim(), nom=document.getElementById('nomCarr').value.trim(), esp=document.getElementById('especialidadCarrera').value, tipo=document.getElementById('tipoCarrera').value;
-            if(!area) return shared.ctx.toast('El área de carrera es obligatoria','error');
-            if(!cod) return shared.ctx.toast('El código de carrera es obligatorio','error');
-            if(!nom) return shared.ctx.toast('El nombre de carrera es obligatorio','error');
+            if(!area) return shared.ctx.toast('El área de programa es obligatoria','error');
+            if(!cod) return shared.ctx.toast('El código de programa es obligatorio','error');
+            if(!nom) return shared.ctx.toast('El nombre de programa es obligatorio','error');
             const duplicado = data.carreras.find(c=>c.codigo.toLowerCase()===cod.toLowerCase() && c.id!==id);
-            if(duplicado) return shared.ctx.toast(`Ya existe una carrera con el código "${cod}"`, 'error');
+            if(duplicado) return shared.ctx.toast(`Ya existe un programa con el código "${cod}"`, 'error');
             if(!Array.isArray(data.configuracion.especialidades)) data.configuracion.especialidades=[];
             if(!data.configuracion.especialidades.some(e=>shared.limpiarClave(e)===shared.limpiarClave(area))) data.configuracion.especialidades.push(area);
             if(id){const c=data.carreras.find(c=>c.id===id);c.codigo=cod;c.nombre=nom;c.area=area;c.especialidad=esp;c.tipo=tipo;} else data.carreras.push({id:shared.ctx.genId(),codigo:cod,nombre:nom,area,especialidad:esp,tipo:tipo});
-            shared.ctx.guardar(); shared.ctx.cerrarModal(); shared.ctx.refrescarTodo(); shared.ctx.toast('Carrera guardada','success');
+            shared.ctx.guardar(); shared.ctx.cerrarModal(); shared.ctx.refrescarTodo(); shared.ctx.toast('Programa guardado','success');
         }
 
 function abrirModalNivel(carreraId,nivelId=null){
@@ -1096,7 +1096,7 @@ function guardarNivel(carreraId,nivelId){
             const tieneOnline=document.getElementById('nivelTieneOnline')?.checked||false;
             if(!nom) return shared.ctx.toast('El nombre del nivel es obligatorio','error');
             const duplicado=data.niveles.find(n=>n.carreraId===carreraId&&n.nombre.toLowerCase()===nom.toLowerCase()&&n.id!==nivelId);
-            if(duplicado) return shared.ctx.toast(`Ya existe un nivel "${nom}" en esta carrera`,'error');
+            if(duplicado) return shared.ctx.toast(`Ya existe un nivel "${nom}" en este programa`,'error');
             if(nivelId){const n=data.niveles.find(n=>n.id===nivelId);n.nombre=nom;n.tieneOnline=tieneOnline;} else data.niveles.push({id:shared.ctx.genId(),carreraId,nombre:nom,tieneOnline});
             shared.ctx.guardar(); shared.ctx.cerrarModal(); shared.ctx.refrescarTodo(); shared.ctx.toast('Nivel guardado','success');
         }
@@ -1140,14 +1140,14 @@ function guardarSeccion(nivelId,seccionId){
 function filasAyudaSecciones(){
             return [
                 ['Campo','Qué escribir','Ejemplo','Notas'],
-                ['Código carrera','Código único de carrera/plan','IEL-IEL-2','Si ya existe, se actualiza. Evita resumir planes distintos.'],
-                ['Nombre carrera','Nombre completo de la carrera','Ingeniería Eléctrica','Se muestra en la pestaña Cursos.'],
+                ['Código de programa','Código único de programa/plan','IEL-IEL-2','Si ya existe, se actualiza. Evita resumir planes distintos.'],
+                ['Nombre del programa','Nombre completo del programa','Ingeniería Eléctrica','Se muestra en la pestaña Cursos.'],
                 ['Área / especialidad','Área existente en Configuración','Electricidad','Usa una de las áreas listadas en la hoja Áreas. Si no existe, quedará alerta.'],
-                ['Tipo carrera','Técnico o Ingeniería','Ingeniería','Solo clasifica visualmente la carrera.'],
-                ['Nivel','Temporada o nivel','N1','La app lo asocia a la carrera de la misma fila.'],
+                ['Tipo de programa','Técnico o Ingeniería','Ingeniería','Solo clasifica visualmente el programa.'],
+                ['Nivel','Temporada o nivel','N1','La app lo asocia al programa de la misma fila.'],
                 ['Tiene Online','Sí o No','No','Indica si ese nivel posee asignaturas Online. Ayuda a ubicar horas virtuales.'],
                 ['Jornada','Día o Noche','Día','Día equivale a diurna; Noche equivale a vespertina.'],
-                ['Curso','Código de curso','D-IEL-N1-P2-C1','Opcional. Si está vacío, solo crea carrera y nivel.'],
+                ['Curso','Código de curso','D-IEL-N1-P2-C1','Opcional. Si está vacío, solo crea programa y nivel.'],
                 ['Tipo curso','regular, fusionada, equivalente o fusionada-equivalente','regular','Permite marcar cursos que heredan o comparten asignaturas.']
             ];
         }
@@ -1155,13 +1155,13 @@ function filasAyudaSecciones(){
 async function crearPlantillaImportacionSecciones(){
             const data=shared.getData();
             const filas=[
-                ['Código carrera','Nombre carrera','Área / especialidad','Tipo carrera','Nivel','Tiene Online','Jornada','Curso','Tipo curso'],
+                ['Código de programa','Nombre del programa','Área / especialidad','Tipo de programa','Nivel','Tiene Online','Jornada','Curso','Tipo curso'],
                 ['IEL-IEL-2','Ingeniería Eléctrica','Electricidad','Ingeniería','N1','No','Día','D-IEL-N1-P2-C1','regular']
             ];
             const areas=[['Área / especialidad'],...(data.configuracion.especialidades||[]).map(e=>[e])];
             const tipos=[
                 ['Campo','Valores permitidos'],
-                ['Tipo carrera','Técnico, Ingeniería'],
+                ['Tipo de programa','Técnico, Ingeniería'],
                 ['Tiene Online','Sí, No'],
                 ['Jornada','Día, Noche'],
                 ['Tipo curso','regular, fusionada, equivalente, fusionada-equivalente']
@@ -1213,11 +1213,11 @@ function crearPlantillaAlumnosRealesNivel(){
             if(filas.length===1) filas.push(['','','','','','','D','','','','','','','','','']);
             const ayuda=[
                 ['Campo','Descripción'],
-                ['Objetivo','Registrar alumnos reales por carrera/plan/jornada/nivel para comparar contra la proyección del Gestor.'],
-                ['N1 a N8','Ingresa números enteros. Si la carrera tiene menos niveles, deja los niveles restantes en blanco o 0.'],
+                ['Objetivo','Registrar alumnos reales por programa/plan/jornada/nivel para comparar contra la proyección del Gestor.'],
+                ['N1 a N8','Ingresa números enteros. Si el programa tiene menos niveles, deja los niveles restantes en blanco o 0.'],
                 ['Jornada','D = diurna, V = vespertina.'],
                 ['Código Programa','Código corto del programa cuando exista, por ejemplo IEL o FTEI.'],
-                ['Plan','Código completo del plan/carrera cargado en la app, por ejemplo IEL-IEL-2. No modificar encabezados.'],
+                ['Plan','Código completo del plan/programa cargado en la app, por ejemplo IEL-IEL-2. No modificar encabezados.'],
                 ['Importante','Este archivo no reemplaza alumnos por asignatura del Gestor; sirve como referencia por nivel para alertas y comparación.']
             ];
             shared.exportarWorkbookCatalogo('Plantilla_Alumnos_Reales_Nivel_O2026.xlsx',[
@@ -1228,7 +1228,7 @@ function crearPlantillaAlumnosRealesNivel(){
 
 function exportarArchivoSecciones(){
             const data=shared.getData();
-            const filas=[['Código carrera','Nombre carrera','Área / especialidad','Tipo carrera','Nivel','Tiene Online','Jornada','Curso','Tipo curso']];
+            const filas=[['Código de programa','Nombre del programa','Área / especialidad','Tipo de programa','Nivel','Tiene Online','Jornada','Curso','Tipo curso']];
             data.carreras.forEach(c=>{
                 const niveles=data.niveles.filter(n=>n.carreraId===c.id).sort(shared.ordenarNivelesDesc);
                 if(!niveles.length) filas.push([c.codigo,c.nombre,shared.areaCarrera(c),c.tipo||'', '', '', '', '', '']);
@@ -1241,7 +1241,7 @@ function exportarArchivoSecciones(){
             shared.exportarWorkbookCatalogo('Cursos_exportados.xlsx',[
                 {nombre:'Cursos',matriz:filas,cols:[18,38,24,16,10,14,12,28,24]},
                 {nombre:'Areas',matriz:[['Área / especialidad'],...(data.configuracion.especialidades||[]).map(e=>[e])],cols:[30]},
-                {nombre:'Criterios',matriz:[['Campo','Valores permitidos'],['Tipo carrera','Técnico, Ingeniería'],['Tiene Online','Sí, No'],['Jornada','Día, Noche'],['Tipo curso','regular, fusionada, equivalente, fusionada-equivalente']],cols:[22,70]},
+                {nombre:'Criterios',matriz:[['Campo','Valores permitidos'],['Tipo de programa','Técnico, Ingeniería'],['Tiene Online','Sí, No'],['Jornada','Día, Noche'],['Tipo curso','regular, fusionada, equivalente, fusionada-equivalente']],cols:[22,70]},
                 {nombre:'Ayuda',matriz:shared.filasAyudaSecciones(),cols:[24,42,32,68]}
             ]);
         }
@@ -1307,17 +1307,17 @@ function importarSeccionesDesdeFilas(rows){
             const header=(rows[0]||[]).map(h=>shared.limpiarClave(h));
             const mapa={};
             header.forEach((h,i)=>{
-                if(['codigo carrera','código carrera','codigo','código'].includes(h)) mapa.codigo=i;
-                if(['nombre carrera','carrera','programa'].includes(h)) mapa.nombre=i;
+                if(['codigo programa','código programa','codigo de programa','código de programa','codigo carrera','código carrera','codigo','código'].includes(h)) mapa.codigo=i;
+                if(['nombre programa','nombre del programa','programa de estudio','programa','nombre carrera','carrera'].includes(h)) mapa.nombre=i;
                 if(['area / especialidad','área / especialidad','area','área','especialidad'].includes(h)) mapa.especialidad=i;
-                if(['tipo carrera','tipo'].includes(h)) mapa.tipoCarrera=i;
+                if(['tipo programa','tipo de programa','tipo carrera','tipo'].includes(h)) mapa.tipoCarrera=i;
                 if(['nivel','temporada','periodo','período','semestre'].includes(h)) mapa.nivel=i;
                 if(['tiene online','online'].includes(h)) mapa.tieneOnline=i;
                 if(['jornada'].includes(h)) mapa.jornada=i;
                 if(['curso','seccion','sección'].includes(h)) mapa.seccion=i;
                 if(['tipo curso','tipo de curso','tipo seccion','tipo sección'].includes(h)) mapa.tipoSeccion=i;
             });
-            if(mapa.codigo===undefined||mapa.nombre===undefined||mapa.nivel===undefined) return shared.ctx.toast('La plantilla debe incluir Código carrera, Nombre carrera y Nivel','error');
+            if(mapa.codigo===undefined||mapa.nombre===undefined||mapa.nivel===undefined) return shared.ctx.toast('La plantilla debe incluir Código de programa, Nombre del programa y Nivel','error');
             const carrerasPorCodigo=new Map(data.carreras.map(c=>[shared.limpiarClave(c.codigo),c]));
             const nivelesPorClave=new Map(data.niveles.map(n=>[`${n.carreraId}|${shared.limpiarClave(n.nombre)}`,n]));
             const seccionesPorClave=new Map(data.secciones.map(s=>[`${s.nivelId}|${shared.limpiarClave(s.nombre)}`,s]));
@@ -1373,9 +1373,9 @@ function mostrarResultadoImportacionSecciones(resumen){
             const filas=resumen.alertas.map(a=>`<tr><td>${shared.ctx.escapeHTML(a.fila)}</td><td>${shared.ctx.escapeHTML(a.item)}</td><td>${shared.ctx.escapeHTML(a.detalle)}</td><td>${a.id&&a.tipo==='carrera'?`<button class="btn btn-xs btn-revisar-carrera-importada" data-id="${shared.ctx.escapeAttr(a.id)}">Revisar</button>`:''}</td></tr>`).join('');
             document.getElementById('modalContainer').innerHTML=`
                 <div class="modal-overlay" id="modalOverlay"><div class="modal dashboard-detail-modal">
-                    <div class="modal-header"><h3>Importación de cursos</h3><p>Se importaron carreras, niveles y cursos válidos. Revisa las alertas si algún área no coincide.</p></div>
+                    <div class="modal-header"><h3>Importación de cursos</h3><p>Se importaron programas, niveles y cursos válidos. Revisa las alertas si algún área no coincide.</p></div>
                     <div class="dashboard-detail-summary">
-                        <div><span>Carreras</span><strong>${resumen.carreras}</strong></div>
+                        <div><span>Programas</span><strong>${resumen.carreras}</strong></div>
                         <div><span>Niveles</span><strong>${resumen.niveles}</strong></div>
                         <div><span>Cursos</span><strong>${resumen.secciones}</strong></div>
                         <div><span>Alertas</span><strong>${resumen.alertas.length}</strong></div>

@@ -1,6 +1,6 @@
 self.window=self;
 
-importScripts('planificacion.js?v=cursos-1');
+importScripts('planificacion.js?v=programas-1');
 importScripts('jornada.js?v=orden-visible-2');
 
 const DIAS=['Lunes','Martes','Miércoles','Jueves','Viernes','Sábado'];

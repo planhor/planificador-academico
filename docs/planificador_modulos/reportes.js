@@ -376,10 +376,10 @@ get tonoSeveridad(){return tonoSeveridad;},
                 const secciones=seccionesDeAsignatura(data,rel);
                 const contexto=[carrera?.codigo||carrera?.nombre,nivel?.nombre].filter(Boolean).join(' · ');
                 if(!asig){
-                    add('critico','Asignatura vinculada',contexto,'Existe una relación carrera/nivel con una asignatura que ya no existe.');
+                    add('critico','Asignatura vinculada',contexto,'Existe una relación programa/nivel con una asignatura que ya no existe.');
                     return;
                 }
-                if(!carrera || !nivel) add('critico','Estructura académica',asig.codigo||asig.nombre,'La asignatura tiene una relación con carrera o nivel inexistente.',{asignaturaId:asig.id,accionTipo:'asignatura',accionId:asig.id});
+                if(!carrera || !nivel) add('critico','Estructura académica',asig.codigo||asig.nombre,'La asignatura tiene una relación con programa o nivel inexistente.',{asignaturaId:asig.id,accionTipo:'asignatura',accionId:asig.id});
                 if(!secciones.length) add('advertencia','Estructura académica',`${asig.codigo||''} ${asig.nombre||''}`.trim(),'El nivel tiene asignaturas, pero no tiene cursos creados.',{asignaturaId:asig.id,accionTipo:'asignatura',accionId:asig.id});
                 const reqP=Number(asig.bloquesPresenciales)||0;
                 const reqV=Number(asig.bloquesVirtuales)||0;
@@ -503,7 +503,7 @@ get tonoSeveridad(){return tonoSeveridad;},
                 });
                 usados.forEach((cant,id)=>{ if(cant>1) add('critico',nombre,id,`ID duplicado ${cant} veces. Esto puede mezclar datos al guardar o renderizar.`); });
             };
-            idsDuplicados(data.carreras,'Carreras');
+            idsDuplicados(data.carreras,'Programas');
             idsDuplicados(data.niveles,'Niveles');
             idsDuplicados(data.secciones,'Cursos');
             idsDuplicados(data.asignaturas,'Asignaturas');
@@ -519,7 +519,7 @@ get tonoSeveridad(){return tonoSeveridad;},
             const salaIds=new Set(data.salas.map(x=>x.id));
 
             data.niveles.forEach(n=>{
-                if(!carreraIds.has(n.carreraId)) add('critico','Estructura académica',n.nombre||n.id,'Nivel apunta a una carrera inexistente.',{accionTipo:'nivel',accionId:n.id});
+                if(!carreraIds.has(n.carreraId)) add('critico','Estructura académica',n.nombre||n.id,'Nivel apunta a un programa inexistente.',{accionTipo:'nivel',accionId:n.id});
             });
             data.secciones.forEach(s=>{
                 if(!nivelIds.has(s.nivelId)) add('critico','Estructura académica',s.nombre||s.id,'Curso apunta a un nivel inexistente.',{seccionId:s.id,accionTipo:'seccion',accionId:s.id});
@@ -527,9 +527,9 @@ get tonoSeveridad(){return tonoSeveridad;},
             (data.asignaturaCarreraNivel||[]).forEach(rel=>{
                 const asig=data.asignaturas.find(a=>a.id===rel.asignaturaId);
                 const contexto=[asig?.codigo||rel.asignaturaId, rel.carreraId, rel.nivelId].filter(Boolean).join(' · ');
-                if(!asignaturaIds.has(rel.asignaturaId)) add('critico','Relación carrera/nivel',contexto,'Relación apunta a una asignatura inexistente.');
-                if(!carreraIds.has(rel.carreraId)) add('critico','Relación carrera/nivel',contexto,'Relación apunta a una carrera inexistente.',{asignaturaId:rel.asignaturaId,accionTipo:'asignatura',accionId:rel.asignaturaId});
-                if(!nivelIds.has(rel.nivelId)) add('critico','Relación carrera/nivel',contexto,'Relación apunta a un nivel inexistente.',{asignaturaId:rel.asignaturaId,accionTipo:'asignatura',accionId:rel.asignaturaId});
+                if(!asignaturaIds.has(rel.asignaturaId)) add('critico','Relación programa/nivel',contexto,'Relación apunta a una asignatura inexistente.');
+                if(!carreraIds.has(rel.carreraId)) add('critico','Relación programa/nivel',contexto,'Relación apunta a un programa inexistente.',{asignaturaId:rel.asignaturaId,accionTipo:'asignatura',accionId:rel.asignaturaId});
+                if(!nivelIds.has(rel.nivelId)) add('critico','Relación programa/nivel',contexto,'Relación apunta a un nivel inexistente.',{asignaturaId:rel.asignaturaId,accionTipo:'asignatura',accionId:rel.asignaturaId});
             });
             (data.asignaturaSeccion||[]).forEach(rel=>{
                 const asig=data.asignaturas.find(a=>a.id===rel.asignaturaId);
@@ -593,7 +593,7 @@ get tonoSeveridad(){return tonoSeveridad;},
             if(ultima){
                 const ids=Array.isArray(gestor.ids)?gestor.ids.filter(x=>x.cargaId===ultima.id):[];
                 const pendientes=ids.filter(x=>x.estado==='pendiente_externa');
-                if(pendientes.length) add('info','Gestor de Cursos','IDs pendientes externos',`${pendientes.length} ID(s) con madre en carrera no cargada o pendiente de relación.`,{accionTipo:'gestorPendientes',accionId:'pendiente_externa'});
+                if(pendientes.length) add('info','Gestor de Cursos','IDs pendientes externos',`${pendientes.length} ID(s) con madre en programa no cargado o pendiente de relación.`,{accionTipo:'gestorPendientes',accionId:'pendiente_externa'});
             }
 
             return issues.sort((a,b)=>(ordenSeveridad[a.severidad]??9)-(ordenSeveridad[b.severidad]??9)||a.categoria.localeCompare(b.categoria)||a.elemento.localeCompare(b.elemento));
@@ -619,7 +619,7 @@ get tonoSeveridad(){return tonoSeveridad;},
                 const relaciones=asignaturasDeSeccion(data,sec).map(asignaturaId=>({asignaturaId}));
                 const issues=[...(directosPorSeccion[sec.id]||[])];
                 if(!nivel) issues.push({severidad:'critico',categoria:'Estructura',detalle:'Sin nivel válido'});
-                if(nivel && !carrera) issues.push({severidad:'critico',categoria:'Estructura',detalle:'Sin carrera válida'});
+                if(nivel && !carrera) issues.push({severidad:'critico',categoria:'Estructura',detalle:'Sin programa válida'});
                 if(!relaciones.length) issues.push({severidad:'critico',categoria:'Estructura',detalle:'Sin asignaturas asociadas'});
                 relaciones.forEach(rel=>{
                     const asig=data.asignaturas.find(a=>a.id===rel.asignaturaId);
@@ -653,7 +653,7 @@ get tonoSeveridad(){return tonoSeveridad;},
                     nivelId:nivel?.id||'',
                     nivel:nivel?.nombre||'Sin nivel',
                     carreraId:carrera?.id||'sin-carrera',
-                    carrera:carrera?.nombre||carrera?.codigo||'Sin carrera',
+                    carrera:carrera?.nombre||carrera?.codigo||'Sin programa',
                     carreraCodigo:carrera?.codigo||'',
                     asignaturas:relaciones.length,
                     criticos,
@@ -857,7 +857,7 @@ get tonoSeveridad(){return tonoSeveridad;},
                     </div>
                     ${(resumen.detalle||[]).length?`
                         <table class="report-table auto-general-result-table">
-                            <thead><tr><th>Curso</th><th>Carrera / nivel</th><th>Bloques</th><th>Pendientes</th><th>Omitidas</th><th>Alertas</th><th>Acción</th></tr></thead>
+                            <thead><tr><th>Curso</th><th>Programa / nivel</th><th>Bloques</th><th>Pendientes</th><th>Omitidas</th><th>Alertas</th><th>Acción</th></tr></thead>
                             <tbody>${filas}</tbody>
                         </table>
                     `:'<p class="auto-plan-empty">No hay detalle guardado.</p>'}
@@ -1003,7 +1003,7 @@ get tonoSeveridad(){return tonoSeveridad;},
                         bloquesTexto(g.planes),
                         accionSeccion(g.sec?.id,g.asig?.id)
                     ]);
-                columnas=['Código','Asignatura','Área','Modalidad','Carrera','Nivel','Curso','Tipo','Componente','Docente','Sala','Bloques','Horario','Acción'];
+                columnas=['Código','Asignatura','Área','Modalidad','Programa','Nivel','Curso','Tipo','Componente','Docente','Sala','Bloques','Horario','Acción'];
             } else if (tipo === 'observacionesPlanificacion') {
                 const grupos = new Map();
                 data.planificaciones
@@ -1034,7 +1034,7 @@ get tonoSeveridad(){return tonoSeveridad;},
                         String(g.p.nota||'').trim(),
                         accionSeccion(g.sec?.id,g.asig?.id)
                     ]);
-                columnas = ['Carrera','Nivel','Curso','Código','Asignatura','Área','Modalidad','Bloques','Observación','Acción'];
+                columnas = ['Programa','Nivel','Curso','Código','Asignatura','Área','Modalidad','Bloques','Observación','Acción'];
             } else if (tipo === 'seguimientoPlanificacion') {
                 const grupos = new Map();
                 data.planificaciones
@@ -1069,7 +1069,7 @@ get tonoSeveridad(){return tonoSeveridad;},
                         g.p.seguimientoActualizadoEn?new Date(g.p.seguimientoActualizadoEn).toLocaleString():'',
                         accionSeccion(g.sec?.id,g.asig?.id)
                     ]);
-                columnas = ['Estado','Carrera','Nivel','Curso','Código','Asignatura','Área','Modalidad','Componente','Bloques','Actualizado','Acción'];
+                columnas = ['Estado','Programa','Nivel','Curso','Código','Asignatura','Área','Modalidad','Componente','Bloques','Actualizado','Acción'];
             } else if (tipo === 'criticas') {
                 const criticas=data.asignaturas.filter(a=>['alta-reprobacion','requiere-ayudantia','alta-reprobacion-ayudantia'].includes(a.condicion));
                 const filas=[];
@@ -1121,7 +1121,7 @@ get tonoSeveridad(){return tonoSeveridad;},
                             accionSeccion(f.sec?.id,f.a.id)
                         ];
                     });
-                columnas = ['Carrera','Nivel','Curso','Código','Asignatura','Área','Modalidad','Condición','Planificados/Req','Estado','Bloques','Observación','Acción'];
+                columnas = ['Programa','Nivel','Curso','Código','Asignatura','Área','Modalidad','Condición','Planificados/Req','Estado','Bloques','Observación','Acción'];
             } else if (tipo === 'transversales') {
                 const asignaturas=data.asignaturas.filter(a=>a.area==='transversal'||a.controlHorario==='coordinacion-externa');
                 const filas=[];
@@ -1165,7 +1165,7 @@ get tonoSeveridad(){return tonoSeveridad;},
                             accionSeccion(f.sec?.id,f.a.id)
                         ];
                     });
-                columnas = ['Carrera','Nivel','Curso','Código','Asignatura','Modalidad','Planificados/Req','Estado','Bloques','Docentes','Observación','Acción'];
+                columnas = ['Programa','Nivel','Curso','Código','Asignatura','Modalidad','Planificados/Req','Estado','Bloques','Docentes','Observación','Acción'];
             } else if (tipo === 'conflictos') {
                 const conflictos=detectarConflictosBase();
                 datos=conflictos.map(c=>{
@@ -1242,14 +1242,14 @@ get tonoSeveridad(){return tonoSeveridad;},
                             (a.softwares||[]).join(', '),
                             salas.join(', ')||'Sin sala planificada',
                             tipos.join(', ')||'Sin tipo de espacio',
-                            carreras.join(', ')||'Sin carrera',
+                            carreras.join(', ')||'Sin programa',
                             niveles.join(', ')||'Sin nivel',
                             bloquesTexto(planes),
                             accionEntidad('asignatura',a.id,'Editar')
                         ];
                     })
                     .sort((a,b)=>String(a[0]).localeCompare(String(b[0]),undefined,{numeric:true,sensitivity:'base'}));
-                columnas=['Código','Asignatura','Área','Modalidad','Softwares requeridos','Salas donde se dicta','Tipos de espacio','Carreras','Niveles','Bloques','Acción'];
+                columnas=['Código','Asignatura','Área','Modalidad','Softwares requeridos','Salas donde se dicta','Tipos de espacio','Programas','Niveles','Bloques','Acción'];
             } else if (tipo === 'validacionPrevia') {
                 datos=calcularValidacionPrevia().map(x=>[
                     etiquetaSeveridad[x.severidad]||x.severidad,
@@ -1393,7 +1393,7 @@ get tonoSeveridad(){return tonoSeveridad;},
                             cargaKey:`${sec.id}|${asig.id}`,
                             docente:nombreDocente(docenteId),
                             especialidad:docente?.especialidad||'Sin especialidad',
-                            carrera:carrera?.codigo||carrera?.nombre||'Sin carrera',
+                            carrera:carrera?.codigo||carrera?.nombre||'Sin programa',
                             nivel:nivel?.nombre||'',
                             seccion:sec,
                             asig,
@@ -1447,7 +1447,7 @@ get tonoSeveridad(){return tonoSeveridad;},
                         f.salas,
                         accionSeccion(f.seccion.id,f.asig.id,'Revisar')
                     ]);
-                columnas=['Especialidad','Docente','Carrera','Nivel','Curso madre/propio','Código','Asignatura','Origen','Alumnos grupo','Heredadas ref.','Bloques planificados/req','Horas planificadas','Horas requeridas','Bloques','Salas','Acción'];
+                columnas=['Especialidad','Docente','Programa','Nivel','Curso madre/propio','Código','Asignatura','Origen','Alumnos grupo','Heredadas ref.','Bloques planificados/req','Horas planificadas','Horas requeridas','Bloques','Salas','Acción'];
             } else if (tipo === 'subseccionesAsignatura') {
                 const filas=[];
                 (data.asignaturaSeccion||[]).filter(r=>r.usaSubsecciones&&Array.isArray(r.componentesSubseccion)&&r.componentesSubseccion.length).forEach(rel=>{
@@ -1509,7 +1509,7 @@ get tonoSeveridad(){return tonoSeveridad;},
                     f.salas,
                     accionSeccion(f.seccion.id,f.asig.id)
                 ]);
-                columnas=['Carrera','Nivel','Curso','Código','Asignatura','Grupos','Alumnos grupos','Horas referencia','Horas estudiante','Carga operativa','Horas','Cobertura','Componentes','Bloques','Docentes','Salas','Acción'];
+                columnas=['Programa','Nivel','Curso','Código','Asignatura','Grupos','Alumnos grupos','Horas referencia','Horas estudiante','Carga operativa','Horas','Cobertura','Componentes','Bloques','Docentes','Salas','Acción'];
             } else if (tipo === 'calidadHorario') {
                 const calidad=calcularCalidadHorario();
                 const etiquetas={
@@ -1585,7 +1585,7 @@ get tonoSeveridad(){return tonoSeveridad;},
                         bloquesTexto(f.planes),
                         accionSeccion(f.sec.id,f.a.id)
                     ]);
-                columnas = ['Carrera','Nivel','Curso','Código','Nombre','Área','Modalidad','Condición','Req P','Req V','Plan P','Plan V','Estado','Bloques','Acción'];
+                columnas = ['Programa','Nivel','Curso','Código','Nombre','Área','Modalidad','Condición','Req P','Req V','Plan P','Plan V','Estado','Bloques','Acción'];
             } else if (tipo === 'cargaDocente') {
                 datos = data.docentes
                     .slice()
@@ -1804,7 +1804,7 @@ get tonoSeveridad(){return tonoSeveridad;},
                 const resumen=hojaSinColumnaAccion(columnas,datos);
                 return [
                     {nombre:'Resumen por asignatura', columnas:resumen.columnas, datos:resumen.datos},
-                    {nombre:'Detalle por software', columnas:['Software','Código','Asignatura','Área','Modalidad','Salas','Tipos de espacio','Carreras','Niveles','Bloques','Observaciones'], datos:filasSoftwarePorAsignaturaDetalladas(datos)}
+                    {nombre:'Detalle por software', columnas:['Software','Código','Asignatura','Área','Modalidad','Salas','Tipos de espacio','Programas','Niveles','Bloques','Observaciones'], datos:filasSoftwarePorAsignaturaDetalladas(datos)}
                 ];
             }
             return [{nombre:'Reporte', columnas, datos:limpiarDatosExportacion(datos)}];

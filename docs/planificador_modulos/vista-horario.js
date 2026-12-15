@@ -323,7 +323,7 @@
                     queHara:'Generará un archivo con los cursos filtrados de Vista general.',
                     afectara:'Solo la descarga del archivo; no modifica datos.',
                     noTocara:'Planificación, temporadas, Firebase ni configuración.',
-                    seguridad:'Para archivos más livianos, acota área, carrera, nivel o curso antes de exportar.',
+                    seguridad:'Para archivos más livianos, acota área, programa, nivel o curso antes de exportar.',
                     confirmarTexto:'Exportar',
                     cancelarTexto:'Cancelar',
                     peligro:false

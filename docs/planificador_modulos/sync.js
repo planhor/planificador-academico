@@ -453,7 +453,7 @@
         }
         function etiquetaRuta(ruta){
             const clave=String(ruta[ruta.length-1]||'dato');
-            const etiquetas={planificaciones:'Planificación',secciones:'Curso',asignaturas:'Asignatura',docentes:'Docente',salas:'Sala',carreras:'Carrera',niveles:'Nivel',gruposDictacion:'Grupo de dictación',configuracion:'Configuración'};
+            const etiquetas={planificaciones:'Planificación',secciones:'Curso',asignaturas:'Asignatura',docentes:'Docente',salas:'Sala',carreras:'Programa',niveles:'Nivel',gruposDictacion:'Grupo de dictación',configuracion:'Configuración'};
             return etiquetas[clave]||clave.replace(/([A-Z])/g,' $1').replace(/^./,c=>c.toUpperCase());
         }
         function agregarConflicto(conflictos,datos){

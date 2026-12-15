@@ -2299,7 +2299,7 @@ get vincularSeccionAGrupo(){return vincularSeccionAGrupo;},
     }
     function resumenImportacion(d){
         return [
-            ['Carreras', d.carreras.length],
+            ['Programas', d.carreras.length],
             ['Niveles', d.niveles.length],
             ['Cursos', d.secciones.length],
             ['Asignaturas', d.asignaturas.length],
@@ -2734,7 +2734,7 @@ get vincularSeccionAGrupo(){return vincularSeccionAGrupo;},
         const ok=await confirmarAccionCritica({
             titulo:'Limpiar temporada',
             mensaje:`Se vaciará ${activa.temporada} ${activa.anio}, pero la temporada seguirá existiendo.`,
-            queHara:'Eliminará carreras, niveles, cursos, asignaturas, docentes, salas, Gestor y planificación de esta temporada.',
+            queHara:'Eliminará programas, niveles, cursos, asignaturas, docentes, salas, Gestor y planificación de esta temporada.',
             afectara:`Solo ${activa.temporada} ${activa.anio}.`,
             noTocara:'No eliminará otras temporadas ni configuraciones globales.',
             seguridad:'Creará punto de recuperación antes de limpiar.',
@@ -3071,7 +3071,7 @@ get vincularSeccionAGrupo(){return vincularSeccionAGrupo;},
         const nivel=data.niveles.find(n=>n.id===sec.nivelId);
         if(!nivel) return toast('No se encontró el nivel del curso','error');
         const carrera=data.carreras.find(c=>c.id===nivel.carreraId);
-        if(!carrera) return toast('No se encontró la carrera del curso','error');
+        if(!carrera) return toast('No se encontró el programa del curso','error');
         if(activarTab('planificacion')===false) return;
         data.sel.area=carrera.area||carrera.especialidad||null;
         data.sel.carreraId=carrera.id;

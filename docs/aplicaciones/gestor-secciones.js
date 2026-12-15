@@ -38,7 +38,7 @@ function planCarreraGestor(programaPlan,codigoBase=''){
     }
 
 function nombreCarreraConPlanGestor(nombre,plan){
-        const base=shared.textoGestor(nombre)||shared.textoGestor(plan)||'Sin carrera';
+        const base=shared.textoGestor(nombre)||shared.textoGestor(plan)||'Sin programa';
         const p=shared.textoGestor(plan);
         return p && !shared.normalizarEncabezadoGestor(base).includes(shared.normalizarEncabezadoGestor(p)) ? `${base} (${p})` : base;
     }
@@ -264,7 +264,7 @@ function detectarColumnasGestor(headers){
             vistos[key]=(vistos[key]||0)+1;
             const occ=vistos[key];
             const set=(nombre)=>{ if(cols[nombre]===undefined) cols[nombre]=idx; };
-            if(key==='programa'&&occ===1) set('programaCarrera');
+            if(key==='programa de estudio'||key==='carrera'||(key==='programa'&&occ===1)) set('programaCarrera');
             else if((key==='programa'&&occ===2)||key==='plan'||key==='plan de estudios') set('programaPlan');
             else if(key==='jornada') set('jornada');
             else if(key==='nivel') set('nivel');
@@ -317,7 +317,7 @@ function leerFilaGestor(row,cols){
 
 function descriptorCarreraRegistroGestor(r){
         const codigoCarrera=shared.codigoCarreraGestor(r.programaCarrera);
-        const nombreCarrera=shared.nombreCarreraGestor(r.programaCarrera)||codigoCarrera||'Sin carrera';
+        const nombreCarrera=shared.nombreCarreraGestor(r.programaCarrera)||codigoCarrera||'Sin programa';
         const plan=shared.planCarreraGestor(r.programaPlan,codigoCarrera);
         const carreraKey=plan||codigoCarrera||nombreCarrera;
         const codigoCarreraPlan=plan||codigoCarrera;
@@ -462,7 +462,7 @@ function normalizarPropuestaGestor(registros,opciones={}){
         };
         registros.forEach(r=>{
             const codigoCarrera=shared.codigoCarreraGestor(r.programaCarrera);
-            const nombreCarrera=shared.nombreCarreraGestor(r.programaCarrera)||codigoCarrera||'Sin carrera';
+            const nombreCarrera=shared.nombreCarreraGestor(r.programaCarrera)||codigoCarrera||'Sin programa';
             const plan=shared.planCarreraGestor(r.programaPlan,codigoCarrera);
             const carreraKey=plan||codigoCarrera||nombreCarrera;
             const codigoCarreraPlan=plan||codigoCarrera;
@@ -689,7 +689,7 @@ function validarPropuestaGestor(propuesta){
             if(!actual) conteo.crearCarreras++;
             else if(shared.normalizarEncabezadoGestor(actual.nombre)!==shared.normalizarEncabezadoGestor(c.nombre)){
                 conteo.revisarCarreras++;
-                add('info','Carrera existente con nombre diferente',`${c.codigo}: app "${actual.nombre||''}" / gestor "${c.nombre||''}".`);
+                add('info','Programa existente con nombre diferente',`${c.codigo}: app "${actual.nombre||''}" / gestor "${c.nombre||''}".`);
             }
         });
         propuesta.niveles.forEach(n=>{
@@ -704,7 +704,7 @@ function validarPropuestaGestor(propuesta){
             const nivelOk=shared.normalizarEncabezadoGestor(nivelActual?.nombre)===shared.normalizarEncabezadoGestor((s.nivelKey||'').split('|')[1]);
             if(!carreraOk || !nivelOk){
                 conteo.revisarSecciones++;
-                add('advertencia','Curso existente en otra ubicación',`${s.nombre}: en la app está en ${carreraActual?.codigo||'sin carrera'} · ${nivelActual?.nombre||'sin nivel'}, pero el gestor la propone en ${s.carreraKey} · ${(s.nivelKey||'').split('|')[1]||''}.`);
+                add('advertencia','Curso existente en otra ubicación',`${s.nombre}: en la app está en ${carreraActual?.codigo||'sin programa'} · ${nivelActual?.nombre||'sin nivel'}, pero el gestor la propone en ${s.carreraKey} · ${(s.nivelKey||'').split('|')[1]||''}.`);
             }
         });
         const propuestasPorNombre=new Set(propuesta.secciones.map(s=>shared.normalizarEncabezadoGestor(s.nombre)));
@@ -840,15 +840,15 @@ function construirMemoriaIdsGestor(analisis,nombreArchivo,opciones={}){
             }else if(usaFiltroCarreras&&g.madresExternas.length&&!g.madresSeleccionadas.length){
                 g.estado='pendiente_externa';
                 g.madreDetectada=g.madresExternas[0];
-                g.motivo=`ID Madre con carrera no ingresada (${g.madresExternas.join(', ')}). Cursos relacionados: ${textoRelacionadas}.`;
+                g.motivo=`ID Madre con programa no ingresado (${g.madresExternas.join(', ')}). Cursos relacionados: ${textoRelacionadas}.`;
             }else if(g.madresSeleccionadas.length||g.seccionesRealesSeleccionadas.length||(!usaFiltroCarreras&&g.seccionesReales.length)){
                 g.estado='resuelta';
                 g.madreDetectada=g.madresSeleccionadas[0]||g.seccionesRealesSeleccionadas[0]||g.seccionesReales[0];
-                g.motivo=g.filasFusionadas?`${g.filasFusionadas} fila(s) fusionadas trazadas por ID dentro de las carreras cargadas.`:'ID con curso real visible dentro de las carreras cargadas.';
+                g.motivo=g.filasFusionadas?`${g.filasFusionadas} fila(s) fusionadas trazadas por ID dentro de los programas cargados.`:'ID con curso real visible dentro de los programas cargados.';
             }else if(g.seccionesRealesExternas.length){
                 g.estado='pendiente_externa';
                 g.madreDetectada=g.seccionesRealesExternas[0];
-                g.motivo=`ID visible solo en carreras no seleccionadas (${g.seccionesRealesExternas.join(', ')}). Cursos relacionados: ${textoRelacionadas}.`;
+                g.motivo=`ID visible solo en programas no seleccionados (${g.seccionesRealesExternas.join(', ')}). Cursos relacionados: ${textoRelacionadas}.`;
             }else{
                 g.estado='pendiente_externa';
                 g.motivo='ID sin curso real visible en el archivo cargado.';
@@ -1037,7 +1037,7 @@ function filasInformeRelacionesGestor(ids){
 function matrizInformeGestor(ids){
         return [[
             'ID de curso','Estado','Código','Asignatura','Madre detectada','Cursos reales',
-            'Filas','Filas fusionadas','Carrera','Plan','Nivel','Jornada',
+            'Filas','Filas fusionadas','Programa','Plan','Nivel','Jornada',
             'Tipo relación manual','Referencia manual','Nota manual','Motivo / detalle'
         ],...shared.filasInformeRelacionesGestor(ids)];
     }
@@ -1168,7 +1168,7 @@ function renderBuscadorIdGestor(){
                     <div><span>Cursos reales</span><strong>${shared.escapeHTML((item.seccionesReales||[]).join(', ')||'No visibles')}</strong></div>
                     <div><span>Filas</span><strong>${item.filas||0}</strong></div>
                     <div><span>Fusionadas</span><strong>${item.filasFusionadas||0}</strong></div>
-                    <div><span>Carrera / plan</span><strong>${shared.escapeHTML([item.carrera,item.plan].filter(Boolean).join(' · '))}</strong></div>
+                    <div><span>Programa / plan</span><strong>${shared.escapeHTML([item.carrera,item.plan].filter(Boolean).join(' · '))}</strong></div>
                     <div><span>Nivel / jornada</span><strong>${shared.escapeHTML([item.nivel,item.jornada].filter(Boolean).join(' · '))}</strong></div>
                 </div>
                 <p class="auto-plan-empty">${shared.escapeHTML(shared.descripcionMemoriaAplicadaGestor(enlace,item.cargaId)||item.motivo||'')}</p>
@@ -1277,7 +1277,7 @@ function renderPendientesGestor(){
                 ${visibles.map(x=>`<div class="gestor-pending-item">
                     <div><strong>${shared.escapeHTML(x.idSeccion||'Sin ID')}</strong><span>${shared.escapeHTML(x.estado==='pendiente_externa'?'Pendiente externa':'Por revisar')}</span></div>
                     <div><strong>${shared.escapeHTML([x.asignaturaCodigo,x.asignaturaNombre].filter(Boolean).join(' - ')||'Sin asignatura')}</strong><span>${shared.escapeHTML(x.motivo||'ID sin curso real visible en el archivo cargado.')}</span></div>
-                    <div><strong>${shared.escapeHTML([x.carrera,x.plan].filter(Boolean).join(' · ')||'Sin carrera visible')}</strong><span>${shared.escapeHTML([x.nivel,x.jornada].filter(Boolean).join(' · ')||'Sin contexto visible')}</span></div>
+                    <div><strong>${shared.escapeHTML([x.carrera,x.plan].filter(Boolean).join(' · ')||'Sin programa visible')}</strong><span>${shared.escapeHTML([x.nivel,x.jornada].filter(Boolean).join(' · ')||'Sin contexto visible')}</span></div>
                     <div class="gestor-pending-actions">
                         <button class="btn btn-xs gestor-buscar-id" data-id="${shared.escapeAttr(x.idSeccion||'')}">Buscar ID</button>
                         <button class="btn btn-xs gestor-ver-filas" data-id="${shared.escapeAttr(x.idSeccion||'')}">Ver filas</button>
@@ -1603,7 +1603,7 @@ function renderContenidoGestorSecciones(){
             ['Memoria manual',manuales],
             ['Pendientes externas',pendientes],
             ['Sin ID',sinId],
-            ['Carreras filtradas',filtroActual?.carreras?.length||'Todas'],
+            ['Programas filtrados',filtroActual?.carreras?.length||'Todas'],
             ['Última carga',ultima?.fecha?new Date(ultima.fecha).toLocaleString():'-']
         ].map(([k,v])=>`<div><span>${shared.escapeHTML(k)}</span><strong title="${shared.escapeAttr(String(v))}">${shared.escapeHTML(String(v))}</strong></div>`).join('');
         if(btnAplicar) btnAplicar.disabled=!ultima;
@@ -1611,7 +1611,7 @@ function renderContenidoGestorSecciones(){
         const muestra=idsUltima.slice(0,12);
         idsEl.innerHTML=muestra.length?`
             <div class="gestor-mini-table"><table>
-                <thead><tr><th>ID</th><th>Estado</th><th>Asignatura</th><th>Carrera / plan</th><th>Nivel / jornada</th><th>Madre detectada</th><th>Cursos reales</th><th>Motivo</th></tr></thead>
+                <thead><tr><th>ID</th><th>Estado</th><th>Asignatura</th><th>Programa / plan</th><th>Nivel / jornada</th><th>Madre detectada</th><th>Cursos reales</th><th>Motivo</th></tr></thead>
                 <tbody>${muestra.map(x=>`<tr>
                     <td>${shared.escapeHTML(x.idSeccion||'Sin ID')}</td>
                     <td>${shared.escapeHTML(x.estado)}</td>
@@ -1901,7 +1901,7 @@ function mostrarPreviewGestorSecciones(analisis,nombreArchivo){
                 <div class="gestor-filter-header">
                     <div>
                         <strong>Filtrar qué se cargará en la app</strong>
-                        <span>La app cargará solo las carreras seleccionadas y conservará las filas externas que expliquen herencias por ID. Así la pestaña queda más ligera y las relaciones de otras áreas quedan como pendientes.</span>
+                        <span>La app cargará solo los programas seleccionados y conservará las filas externas que expliquen herencias por ID. Así la pestaña queda más ligera y las relaciones de otras áreas quedan como pendientes.</span>
                     </div>
                     <div class="gestor-filter-actions">
                         <button class="btn btn-xs" id="gestorFiltroTodo" type="button">Todas</button>
@@ -1911,7 +1911,7 @@ function mostrarPreviewGestorSecciones(analisis,nombreArchivo){
                 <div class="gestor-filter-grid">
                     ${opcionesFiltro.map((area,idx)=>`
                         <div class="gestor-filter-area">
-                            <label><input type="checkbox" class="gestor-filter-area-check" data-area-idx="${idx}" checked> ${shared.escapeHTML(area.area)} <small>${area.carreras.length} carrera(s) · ${area.filas} fila(s)</small></label>
+                            <label><input type="checkbox" class="gestor-filter-area-check" data-area-idx="${idx}" checked> ${shared.escapeHTML(area.area)} <small>${area.carreras.length} programa(s) · ${area.filas} fila(s)</small></label>
                             <div class="gestor-filter-careers">
                                 ${area.carreras.map(c=>`
                                     <label>
@@ -1926,11 +1926,11 @@ function mostrarPreviewGestorSecciones(analisis,nombreArchivo){
             </div>`:'';
         const cuentaNuevos=(items)=>items.filter(x=>!x.existe).length;
         const resumenPropuesta=[
-            ['Carreras nuevas',cuentaNuevos(propuesta.carreras),propuesta.carreras.length],
+            ['Programas nuevos',cuentaNuevos(propuesta.carreras),propuesta.carreras.length],
             ['Niveles propuestos',propuesta.niveles.length,propuesta.niveles.length],
             ['Cursos nuevos',cuentaNuevos(propuesta.secciones),propuesta.secciones.length],
             ['Asignaturas nuevas',cuentaNuevos(propuesta.asignaturas),propuesta.asignaturas.length],
-            ['Relaciones carrera/nivel',propuesta.relaciones.length,propuesta.relaciones.length],
+            ['Relaciones programa/nivel',propuesta.relaciones.length,propuesta.relaciones.length],
             ['Relaciones sección/asignatura',propuesta.seccionAsignaturas?.length||0,propuesta.seccionAsignaturas?.length||0],
             ['Grupos de dictación candidatos',propuesta.grupos.length,propuesta.grupos.length]
         ].map(([label,val,total])=>`<div><span>${shared.escapeHTML(label)}</span><strong>${val}${total!==val?`/${total}`:''}</strong></div>`).join('');
@@ -1938,7 +1938,7 @@ function mostrarPreviewGestorSecciones(analisis,nombreArchivo){
             ['Críticos',revision.conteo.criticos],
             ['Advertencias',revision.conteo.advertencias],
             ['Revisión',revision.conteo.info],
-            ['Crear carreras',revision.conteo.crearCarreras],
+            ['Crear programas',revision.conteo.crearCarreras],
             ['Crear niveles',revision.conteo.crearNiveles],
             ['Crear cursos',revision.conteo.crearSecciones],
             ['Crear asignaturas',revision.conteo.crearAsignaturas],
@@ -2065,7 +2065,7 @@ function mostrarPreviewGestorSecciones(analisis,nombreArchivo){
             const preparado=shared.prepararRegistrosAplicacionGestor(analisis.registros||[],filtro);
             const registrosAplicar=preparado.seleccionados;
             if(!registrosAplicar.length){
-                shared.toast('Selecciona al menos una carrera para aplicar el Gestor','error');
+                shared.toast('Selecciona al menos un programa para aplicar el Gestor','error');
                 return;
             }
             const propuestaAplicar=shared.normalizarPropuestaGestor(registrosAplicar,{permitirMadreInferida:false});
@@ -2078,7 +2078,7 @@ function mostrarPreviewGestorSecciones(analisis,nombreArchivo){
                 titulo:'Aplicar Gestor de Cursos',
                 mensaje:'Se crearán elementos faltantes desde el archivo revisado.',
                 queHara:`Aplicará ${registrosAplicar.length} de ${analisis.registros.length} fila(s) seleccionadas.`,
-                afectara:`Carreras ${revisionAplicar.conteo.crearCarreras}, niveles ${revisionAplicar.conteo.crearNiveles}, cursos ${revisionAplicar.conteo.crearSecciones}, asignaturas ${revisionAplicar.conteo.crearAsignaturas}, relaciones ${revisionAplicar.conteo.crearRelaciones} y grupos ${revisionAplicar.conteo.crearGrupos}.`,
+                afectara:`Programas ${revisionAplicar.conteo.crearCarreras}, niveles ${revisionAplicar.conteo.crearNiveles}, cursos ${revisionAplicar.conteo.crearSecciones}, asignaturas ${revisionAplicar.conteo.crearAsignaturas}, relaciones ${revisionAplicar.conteo.crearRelaciones} y grupos ${revisionAplicar.conteo.crearGrupos}.`,
                 noTocara:'No borrará datos existentes ni sobreescribirá diferencias manuales.',
                 seguridad:`Guardará memoria de trazabilidad e incluirá ${preparado.externos} fila(s) externa(s) para revisar herencias por ID.`,
                 confirmarTexto:'Aplicar Gestor',
@@ -2162,7 +2162,7 @@ async function aplicarUltimoGestorDesdePestana(){
         if(!registros.length) return shared.toast('La última carga no tiene filas disponibles para aplicar','error');
         const filtroGuardado=shared.data.gestorSecciones.filtroAplicacion?.cargaId===ultima.id?shared.data.gestorSecciones.filtroAplicacion:null;
         const registrosAplicar=filtroGuardado?.carreras?.length?shared.filtrarRegistrosGestor(registros,filtroGuardado):registros;
-        if(!registrosAplicar.length) return shared.toast('El filtro guardado no contiene filas aplicables. Vuelve a cargar el Gestor y selecciona carreras.','error');
+        if(!registrosAplicar.length) return shared.toast('El filtro guardado no contiene filas aplicables. Vuelve a cargar el Gestor y selecciona programas.','error');
         const propuesta=shared.normalizarPropuestaGestor(registrosAplicar,{permitirMadreInferida:false});
         const revision=shared.validarPropuestaGestor(propuesta);
         if(revision.conteo.criticos){
@@ -2172,7 +2172,7 @@ async function aplicarUltimoGestorDesdePestana(){
             titulo:'Aplicar última carga',
             mensaje:`Se aplicará la última carga del Gestor: ${ultima.archivo||'sin nombre'}.`,
             queHara:`Aplicará ${registrosAplicar.length} de ${registros.length} fila(s) disponibles.`,
-            afectara:`Carreras ${revision.conteo.crearCarreras}, niveles ${revision.conteo.crearNiveles}, cursos ${revision.conteo.crearSecciones}, asignaturas ${revision.conteo.crearAsignaturas}, relaciones ${revision.conteo.crearRelaciones} y grupos ${revision.conteo.crearGrupos}.`,
+            afectara:`Programas ${revision.conteo.crearCarreras}, niveles ${revision.conteo.crearNiveles}, cursos ${revision.conteo.crearSecciones}, asignaturas ${revision.conteo.crearAsignaturas}, relaciones ${revision.conteo.crearRelaciones} y grupos ${revision.conteo.crearGrupos}.`,
             noTocara:'No borrará datos existentes ni sobreescribirá diferencias manuales.',
             seguridad:'Creará punto de recuperación antes de aplicar.',
             confirmarTexto:'Aplicar carga',
