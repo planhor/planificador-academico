@@ -1,6 +1,5 @@
 (function(){
     function createReportes(ctx){
-    // Adaptador de compatibilidad: las aplicaciones comparten el estado existente.
     const applicationInstances=Object.create(null);
     const applicationServices={
 get LABEL_CRITERIOS(){return LABEL_CRITERIOS;},
@@ -1648,7 +1647,6 @@ get tonoSeveridad(){return tonoSeveridad;},
             return { datos, columnas };
         }
         function obtenerDatosReporte(tipo) {
-            // No reutilizar una tabla al modificar una relación u observación sin cambiar conteos.
             if(tipo==='seguimientoEspacios') return calcularDatosReporte(tipo);
             const firma=firmaDatosReporte();
             const hit=cacheReportes.get(tipo);

@@ -251,11 +251,26 @@
             });
             return ws;
         }
-        function llenarCeldaVista(cell,planes,tipo,data,esNN,indice){
+        function llenarCeldaVista(cell,planes,tipo,data,esNN,indice,interactiva=false){
             if(!planes.length) return;
             if(!esNN){llenarCeldaPlanificada(cell,planes[0],tipo,data);return;}
             indice=indice||indiceVinculosNN(data);
             cell.classList.add('vista-nn-coincidencias');
+            if(interactiva&&planes.length>1){
+                const boton=document.createElement('button');boton.type='button';boton.className='vista-nn-abrir-coincidencias';
+                boton.textContent=`${planes.length} clases`;boton.setAttribute('aria-label',`${planes.length} clases coincidentes; ver detalle`);
+                boton.addEventListener('click',()=>{
+                    const dialog=document.createElement('dialog');dialog.className='action-popup vista-nn-dialog';
+                    dialog.setAttribute('aria-label','Clases coincidentes');
+                    const titulo=document.createElement('strong');titulo.textContent='Clases en este horario';dialog.append(titulo);
+                    const lista=document.createElement('ul');
+                    planes.forEach(plan=>{const item=document.createElement('li');item.textContent=textoNN(plan,data,indice);lista.append(item);});
+                    const cerrar=document.createElement('button');cerrar.type='button';cerrar.textContent='Cerrar';cerrar.addEventListener('click',()=>dialog.close());
+                    dialog.append(lista,cerrar);dialog.addEventListener('close',()=>{dialog.remove();if(boton.isConnected)boton.focus();});
+                    document.body.append(dialog);dialog.showModal();
+                });
+                cell.append(boton);return;
+            }
             if(planes.length>1){cell.dataset.coincidencias=String(planes.length);cell.tabIndex=0;cell.setAttribute('aria-label',`${planes.length} asignaturas coincidentes; desplázate para verlas`);}
             planes.forEach(plan=>{const item=document.createElement('div');item.className='grid-cell';llenarCeldaPlanificada(item,plan,'docente',data);item.title=textoNN(plan,data,indice);const vinculadas=seccionesNN(plan,data,indice);const linea=item.lastElementChild;if(linea&&vinculadas) linea.textContent=vinculadas;cell.appendChild(item);});
         }
@@ -844,7 +859,7 @@
                 ctx.DIAS.forEach((d,di)=>{
                     const cell=document.createElement('div'); cell.className='grid-cell';
                     const matches=planes.filter(p=>Number(p.dia)===di&&Number(p.bloque)===b.n);
-                    llenarCeldaVista(cell,matches,tipo,data,tipo==='docente'&&esVistaNN(entId),indiceNN);
+                    llenarCeldaVista(cell,matches,tipo,data,tipo==='docente'&&esVistaNN(entId),indiceNN,true);
                     grid.appendChild(cell);
                 });
             });
@@ -1198,7 +1213,8 @@
             sincronizarModoVista();
         }
 
-        return { actualizarVista, construirVistaGrid, exportarVistaExcel, exportarVistaJPG, exportarVistaPDF, exportarPdf, init };
+        const nnVista={opciones:opcionesNN,areas:data=>[...new Set(data.carreras.map(areaCarrera))],es:esVistaNN,planes:planesDocenteVista,secciones:seccionesNN,indice:indiceVinculosNN};
+        return { actualizarVista, construirVistaGrid, exportarVistaExcel, exportarVistaJPG, exportarVistaPDF, exportarPdf, nnVista, init };
     }
 
     window.PlanificadorVistaHorario = { create: createVistaHorario };

@@ -1,5 +1,4 @@
 'use strict';
-// Presentación únicamente: no modifica datos, planificación ni tamaño mínimo de la app.
 (() => {
  const button=document.getElementById('btnPantallaCompleta');
  if(!button)return;
@@ -9,7 +8,6 @@
  notice.append(message,close);document.body.append(notice);
  let dismissed=false,lockOwned=false,changing=false,attempt=0,lockUnavailable=false;
  const mobile=()=>((navigator.maxTouchPoints||0)>0||window.matchMedia('(any-pointer: coarse)').matches)&&Math.min(screen.width,screen.height)<=900;
- // El viewport de Planhor es fijo: consultar pantalla física CSS, no el ancho del documento.
  const portrait=()=>screen.orientation?.type?screen.orientation.type.startsWith('portrait'):screen.height>screen.width;
  const updateNotice=()=>{
   notice.hidden=dismissed||!mobile()||!portrait();
@@ -44,7 +42,6 @@
    if(document.fullscreenElement)await document.exitFullscreen();
    else{
     await document.documentElement.requestFullscreen();
-    // La orientación es opcional y puede quedar pendiente. No bloquear Salir.
     void lockLandscape();
    }
   }catch{

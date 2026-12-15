@@ -1,4 +1,3 @@
-// Aplicación historial. Estado y servicios compartidos inyectados, sin copias de datos.
 (function(){
     window.PlanhorAplicaciones=window.PlanhorAplicaciones||{};
     window.PlanhorAplicaciones["historial"]={create(shared){
@@ -23,7 +22,7 @@ function renderHistorial(){
             };
             const temporadaEvento=(ev)=>{
                 const temporada=data.temporadas?.find(t=>String(t.id)===String(ev?.temporadaId));
-                return temporada?`${temporada.temporada} ${temporada.anio}`:(ev?.temporadaId||'Sin temporada');
+                return temporada?`${window.PlanificadorUtils.etiquetaTemporada(temporada,data)} ${temporada.anio}`:(ev?.temporadaId||'Sin temporada');
             };
             const diaBloque=(plan)=>{
                 if(!plan||plan.dia===undefined) return '';

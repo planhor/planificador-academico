@@ -1,14 +1,11 @@
 'use strict';
-// Conserva los botones y manejadores originales de Planhor. No accede a sus datos.
 (() => {
  const navigation=document.getElementById('navegacionAplicaciones');
  const toggle=document.getElementById('btnPlegarNavegacion');
  const announcement=document.querySelector('.navigation-status');
  if(!navigation||!toggle)return;
  const buttons=[...navigation.querySelectorAll('.tab-btn')];
- // Reubicar los controles existentes, conservando sus eventos e identificadores.
  const sidebar=navigation.closest('.application-sidebar');
- // La rueda sobre el lateral pertenece al lateral, también en sus extremos.
  sidebar.addEventListener('wheel',event=>{
   if(event.ctrlKey||!event.deltaY)return;
   const scroller=event.target.closest('.dropdown-menu')||navigation;
@@ -33,7 +30,6 @@
   }
  };
  new MutationObserver(normalizeFloatingActions).observe(document.getElementById('modalContainer'),{childList:true,subtree:true});normalizeFloatingActions();
- // Cierre común, también para diálogos secundarios creados fuera de modalContainer.
  const addFloatingClose=()=>{
   for(const modal of document.querySelectorAll('.modal-overlay .modal')){
    if(modal.querySelector(':scope>.floating-close'))continue;
@@ -43,7 +39,6 @@
    close.addEventListener('click',()=>{
     const cancel=[...modal.querySelectorAll('button')].find(button=>button!==close&&/^(cancelar|cerrar|volver)$/i.test(button.textContent.trim())&&!button.disabled);
     if(cancel){cancel.click();return;}
-    // Diálogos informativos sin acción Cancelar: cerrar solo su superficie.
     const overlay=modal.closest('.modal-overlay');
     overlay?.click();
     if(overlay?.isConnected)overlay.remove();
@@ -52,18 +47,9 @@
   }
  };
  new MutationObserver(addFloatingClose).observe(document.body,{childList:true,subtree:true});addFloatingClose();
- const brand=header.querySelector('.app-logo');
- const brandStatus=document.createElement('div');brandStatus.className='header-brand-status';
- brand.before(brandStatus);brandStatus.append(brand,document.getElementById('syncStatus'),document.getElementById('syncLastRemote'));
- const season=document.createElement('section');season.className='application-season';season.setAttribute('aria-label','Temporada de trabajo');
- const seasonContent=document.createElement('div');seasonContent.className='application-season-content';
- const seasonLabel=document.createElement('label');seasonLabel.htmlFor='selectorTemporada';seasonLabel.textContent='Temporada activa';
  const seasonSelect=document.getElementById('selectorTemporada');
- const manageSeasons=document.getElementById('btnGestionarTemps');manageSeasons.textContent='📅 +';manageSeasons.title='Gestionar temporadas';manageSeasons.setAttribute('aria-label','Gestionar temporadas');
- seasonContent.append(seasonLabel,seasonSelect,manageSeasons);
- header.querySelector('.header-actions').prepend(document.getElementById('indicadorPaleta'));
- const compactSeason=document.createElement('button');compactSeason.type='button';compactSeason.className='application-season-compact';compactSeason.textContent='📅';compactSeason.setAttribute('aria-label','Seleccionar temporada');
- compactSeason.addEventListener('click',()=>{if(sidebarMode==='auto')setSidebarExpanded(true);seasonSelect.focus();});
+ const compactSeason=sidebar.querySelector('.application-season-compact');
+ compactSeason.addEventListener('click',()=>{manualOverride=true;setSidebarExpanded(true);seasonSelect.focus();});
  const updateSeasonTitle=()=>{compactSeason.title='Temporada: '+(seasonSelect.selectedOptions[0]?.textContent||'Seleccionar');seasonSelect.title=compactSeason.title;};
  seasonSelect.addEventListener('change',updateSeasonTitle);new MutationObserver(updateSeasonTitle).observe(seasonSelect,{childList:true,subtree:true,characterData:true});updateSeasonTitle();
  const updateProfessionalTheme=()=>{
@@ -74,54 +60,41 @@
  new MutationObserver(updateProfessionalTheme).observe(document.documentElement,{attributes:true,attributeFilter:['style']});
  seasonSelect.addEventListener('change',updateProfessionalTheme);
  new MutationObserver(updateProfessionalTheme).observe(seasonSelect,{childList:true,subtree:true});updateProfessionalTheme();
- season.append(seasonContent,compactSeason);navigation.before(season);
  const settingsButton=document.getElementById('btnMenu');
  const settingsMenu=document.getElementById('menuDropdown');
- const settingsGroup=settingsButton.closest('.dropdown');
  const exportButton=document.getElementById('btnExportar');
  const exportMenu=document.getElementById('exportDropdown');
- const oldExportGroup=exportButton.closest('.dropdown');
- const settingsDock=document.createElement('div');settingsDock.className='application-settings';
- settingsDock.append(settingsGroup);navigation.after(settingsDock);
- settingsButton.classList.add('application-settings-button');settingsButton.replaceChildren();
- const settingsIcon=document.createElement('span');settingsIcon.className='navigation-icon';settingsIcon.textContent='⚙';settingsIcon.setAttribute('aria-hidden','true');
- const settingsLabel=document.createElement('span');settingsLabel.className='navigation-label';settingsLabel.textContent='Configuración';
- settingsButton.append(settingsIcon,settingsLabel);settingsButton.title='Configuración';settingsButton.setAttribute('aria-label','Configuración');settingsButton.setAttribute('aria-controls','menuDropdown');
- // Los dos menús son hermanos: evita ejecutar dos veces sus acciones delegadas.
- settingsGroup.append(exportMenu);settingsMenu.prepend(exportButton);exportButton.classList.add('dropdown-item');
- oldExportGroup.remove();
- const preferences=settingsMenu.querySelector('[data-action="abrirConfiguracion"]');if(preferences)preferences.textContent='⚙ Ajustes de la app';
- const accountStatus=document.createElement('div');accountStatus.className='application-account-status';
  const syncBox=document.getElementById('syncStatus');
  const saveStatus=document.getElementById('saveStatus');
- syncBox.append(saveStatus);
  const updateSyncDescription=()=>{syncBox.title=saveStatus.classList.contains('visible')?saveStatus.textContent:document.getElementById('syncStatusText').textContent;};
  new MutationObserver(updateSyncDescription).observe(syncBox,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:['class']});
  updateSyncDescription();
- accountStatus.append(document.getElementById('headerUsuario'));settingsMenu.append(accountStatus);
- const exportBack=document.createElement('button');exportBack.type='button';exportBack.className='dropdown-item application-export-back';exportBack.textContent='← Volver a Configuración';exportBack.addEventListener('click',()=>settingsButton.click());exportMenu.prepend(exportBack);
+ exportMenu.querySelector('.application-export-back').addEventListener('click',()=>settingsButton.click());
  const updateExpanded=()=>{settingsButton.setAttribute('aria-expanded',String(settingsMenu.classList.contains('show')));exportButton.setAttribute('aria-expanded',String(exportMenu.classList.contains('show')));};
- exportButton.setAttribute('aria-controls','exportDropdown');updateExpanded();
+ updateExpanded();
  new MutationObserver(updateExpanded).observe(settingsMenu,{attributes:true,attributeFilter:['class']});new MutationObserver(updateExpanded).observe(exportMenu,{attributes:true,attributeFilter:['class']});
- for(const button of buttons){
-  const text=button.textContent.trim();
-  const space=text.indexOf(' ');
-  const symbol=space<0?'':text.slice(0,space);
-  const label=space<0?text:text.slice(space+1);
-  const icon=document.createElement('span');icon.className='navigation-icon';icon.textContent=symbol;icon.setAttribute('aria-hidden','true');
-  const caption=document.createElement('span');caption.className='navigation-label';caption.textContent=label;
-  button.replaceChildren(icon,caption);
-  button.type='button';button.title=label;button.setAttribute('aria-label',label);
+
+ const applicationTooltip=document.createElement('div');applicationTooltip.id='application-navigation-tooltip';applicationTooltip.className='application-navigation-tooltip';applicationTooltip.setAttribute('role','tooltip');applicationTooltip.hidden=true;document.body.append(applicationTooltip);
+ function hideApplicationTooltip(){applicationTooltip.hidden=true;buttons.forEach(b=>{if(b.getAttribute('aria-describedby')===applicationTooltip.id)b.removeAttribute('aria-describedby');});}
+ function showApplicationTooltip(button){
+  if(!document.documentElement.classList.contains('application-menu-collapsed'))return;
+  hideApplicationTooltip();applicationTooltip.textContent=button.getAttribute('aria-label')||'';if(!applicationTooltip.textContent)return;
+  applicationTooltip.hidden=false;button.setAttribute('aria-describedby',applicationTooltip.id);
+  const anchor=button.getBoundingClientRect(),edge=sidebar.getBoundingClientRect(),tip=applicationTooltip.getBoundingClientRect();
+  applicationTooltip.style.left=Math.max(4,Math.min(edge.right+8,window.innerWidth-tip.width-4))+'px';
+  applicationTooltip.style.top=Math.max(4,Math.min(anchor.top+(anchor.height-tip.height)/2,window.innerHeight-tip.height-4))+'px';
  }
- const searchBox=document.createElement('div');searchBox.className='application-search';
- const searchContent=document.createElement('div');searchContent.className='application-search-content';
- const searchLabel=document.createElement('label');searchLabel.htmlFor='buscarAplicacion';searchLabel.textContent='Buscar aplicación';
- const searchInput=document.createElement('input');searchInput.type='search';searchInput.id='buscarAplicacion';searchInput.placeholder='Nombre de aplicación';searchInput.autocomplete='off';searchInput.setAttribute('aria-controls',navigation.id);searchInput.setAttribute('aria-describedby','resultadoBusquedaAplicaciones');
- const searchCount=document.createElement('small');searchCount.id='resultadoBusquedaAplicaciones';
- const compactSearch=document.createElement('button');compactSearch.type='button';compactSearch.className='application-search-compact';compactSearch.textContent='⌕';compactSearch.setAttribute('aria-label','Buscar aplicación');compactSearch.title='Buscar aplicación';
- compactSearch.addEventListener('click',()=>{if(sidebarMode==='auto')setSidebarExpanded(true);searchInput.focus();});
- searchContent.append(searchLabel,searchInput,searchCount);searchBox.append(searchContent,compactSearch);navigation.before(searchBox);
- const emptySearch=document.createElement('p');emptySearch.className='application-search-empty';emptySearch.textContent='No hay aplicaciones que coincidan.';emptySearch.hidden=true;navigation.append(emptySearch);
+ navigation.addEventListener('pointerover',e=>{const b=e.target.closest('.tab-btn');if(b&&navigation.contains(b))showApplicationTooltip(b);});
+ navigation.addEventListener('pointerout',e=>{const b=e.target.closest('.tab-btn');if(b&&!b.contains(e.relatedTarget))hideApplicationTooltip();});
+ navigation.addEventListener('focusin',e=>{const b=e.target.closest('.tab-btn');if(b)showApplicationTooltip(b);});
+ navigation.addEventListener('focusout',hideApplicationTooltip);
+ navigation.addEventListener('scroll',()=>{const b=buttons.find(x=>x===document.activeElement);if(b)showApplicationTooltip(b);else hideApplicationTooltip();},{passive:true});
+ const searchBox=sidebar.querySelector('.application-search');
+ const searchInput=document.getElementById('buscarAplicacion');
+ const searchCount=document.getElementById('resultadoBusquedaAplicaciones');
+ const compactSearch=searchBox.querySelector('.application-search-compact');
+ compactSearch.addEventListener('click',()=>{manualOverride=true;setSidebarExpanded(true);searchInput.focus();});
+ const emptySearch=navigation.querySelector('.application-search-empty');
  const normalizeSearch=value=>value.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLocaleLowerCase('es').trim();
  const filterApplications=()=>{
   const terms=normalizeSearch(searchInput.value).split(/\s+/).filter(Boolean);
@@ -209,28 +182,26 @@
  };
  updateCurrent();
  new MutationObserver(updateCurrent).observe(navigation,{subtree:true,attributes:true,attributeFilter:['class']});
- let sidebarMode='auto';
- try{sidebarMode=localStorage.getItem('planhor:menu:modo')||'auto';}catch(e){}
- if(!['auto','expanded','collapsed'].includes(sidebarMode))sidebarMode='auto';
+ let sidebarMode='collapsed',manualOverride=null;
+ try{sidebarMode=localStorage.getItem('planhor:menu:modo')||'collapsed';}catch(e){}
+ if(!['auto','expanded','collapsed'].includes(sidebarMode))sidebarMode='collapsed';
  let seasonSelectionActive=false;
  const sidebarHasInteraction=()=>seasonSelectionActive||sidebar.contains(document.activeElement);
- const closeAutomaticSidebar=()=>{if(sidebarMode==='auto'&&!sidebarHasInteraction()&&!sidebar.matches(':hover'))setSidebarExpanded(false);};
+ const closeAutomaticSidebar=()=>{if(sidebarMode==='auto'&&manualOverride===null&&!sidebarHasInteraction()&&!sidebar.matches(':hover'))setSidebarExpanded(false);};
  const setSidebarExpanded=expanded=>{
+  hideApplicationTooltip();
   document.documentElement.classList.toggle('application-menu-collapsed',!expanded);
-
+  toggle.setAttribute('aria-expanded',String(expanded));toggle.setAttribute('aria-label',expanded?'Contraer menú de aplicaciones':'Expandir menú de aplicaciones');toggle.title=toggle.getAttribute('aria-label');
+  toggle.innerHTML=`<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M8 4v16"/><path d="${expanded?'M15 9l-3 3 3 3':'M12 9l3 3-3 3'}"/></svg>`;
  };
- const pinMenu=document.createElement('div');pinMenu.id='sidebarPinMenu';pinMenu.className='sidebar-pin-menu';pinMenu.hidden=true;toggle.setAttribute('aria-controls',pinMenu.id);toggle.setAttribute('aria-expanded','false');
- pinMenu.setAttribute('role','group');pinMenu.setAttribute('aria-label','Comportamiento del menú');
+ const pinMenu=document.getElementById('sidebarPinMenu');
  const canvas=document.querySelector('.navigation-canvas');
  let canvasMotion=null;
  const applySidebarMode=()=>{
   const previousBounds=canvas?.getBoundingClientRect();
-  setSidebarExpanded(sidebarMode==='expanded'||(sidebarMode==='auto'&&(sidebar.matches(':hover')||sidebarHasInteraction())));
-  toggle.setAttribute('aria-label','Fijar menú de aplicaciones');toggle.title='Fijar menú de aplicaciones';
-  toggle.setAttribute('aria-pressed',String(sidebarMode!=='auto'));
-  // Conservar el rectángulo visible completo: trasladar solamente dejaba
-  // un hueco o un recorte a la derecha al aplicar el ancho final de golpe.
-  if(canvas){
+  setSidebarExpanded(manualOverride??(sidebarMode==='expanded'||(sidebarMode==='auto'&&(sidebar.matches(':hover')||sidebarHasInteraction()))));
+  toggle.dataset.sidebarFixed=String(sidebarMode!=='auto');toggle.removeAttribute('aria-pressed');
+  if(canvas&&!canvas.inert){
    canvasMotion?.cancel();
    const bounds=canvas.getBoundingClientRect();
    const delta=previousBounds.left-bounds.left;
@@ -245,21 +216,24 @@
   announcement.textContent=sidebarMode==='auto'?'Menú automático al pasar el puntero.':sidebarMode==='expanded'?'Menú fijado expandido.':'Menú fijado contraído.';
   for(const button of pinMenu.children)button.setAttribute('aria-pressed',String(button.dataset.mode===sidebarMode));
  };
- for(const [mode,label] of [['auto','Automático'],['expanded','Fijar expandido'],['collapsed','Fijar contraído']]){
-  const button=document.createElement('button');button.type='button';button.className='btn';button.dataset.mode=mode;button.textContent=label;
-  button.addEventListener('click',()=>{sidebarMode=mode;try{localStorage.setItem('planhor:menu:modo',mode);}catch(e){}pinMenu.hidden=true;toggle.setAttribute('aria-expanded','false');applySidebarMode();});pinMenu.append(button);
+ for(const button of pinMenu.children){
+  button.addEventListener('click',()=>{sidebarMode=button.dataset.mode;manualOverride=null;try{localStorage.setItem('planhor:menu:modo',sidebarMode);}catch(e){}applySidebarMode();closePinMenu();});
  }
- sidebar.append(pinMenu);
- toggle.innerHTML='<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m16 3 5 5-4 2-3 5-2 1-4-4 1-2 5-3zM8 16l-5 5"/></svg>';
- toggle.addEventListener('click',()=>{pinMenu.hidden=!pinMenu.hidden;toggle.setAttribute('aria-expanded',String(!pinMenu.hidden));});
+ const pinSummary=settingsMenu.querySelector('.sidebar-pin-trigger');
+ function closePinMenu(){pinMenu.hidden=true;pinSummary.setAttribute('aria-expanded','false');}
+ function placePinMenu(){const anchor=pinSummary.getBoundingClientRect(),menu=pinMenu.getBoundingClientRect(),margin=6;const right=anchor.right+4,left=anchor.left-menu.width-4;pinMenu.style.left=Math.max(margin,Math.min(right+menu.width<=innerWidth-margin?right:left,innerWidth-menu.width-margin))+'px';pinMenu.style.top=Math.max(margin,Math.min(anchor.top,innerHeight-menu.height-margin))+'px';}
+ pinSummary.addEventListener('click',event=>{event.stopPropagation();if(!pinMenu.hidden){closePinMenu();return;}pinMenu.hidden=false;pinSummary.setAttribute('aria-expanded','true');placePinMenu();requestAnimationFrame(()=>{if(!pinMenu.hidden)placePinMenu();});});
+ settingsMenu.addEventListener('scroll',()=>{if(!pinMenu.hidden)placePinMenu();});window.addEventListener('resize',()=>{if(!pinMenu.hidden)placePinMenu();});
+ new MutationObserver(()=>{if(!settingsMenu.classList.contains('show'))closePinMenu();}).observe(settingsMenu,{attributes:true,attributeFilter:['class']});
+
+ toggle.addEventListener('click',()=>{manualOverride=document.documentElement.classList.contains('application-menu-collapsed');setSidebarExpanded(manualOverride);});
  const enterSidebar=event=>{
-  if(sidebarMode!=='auto')return;
+  if(sidebarMode!=='auto'||manualOverride!==null)return;
   const bounds=sidebar.getBoundingClientRect();
   if(event.clientX>=bounds.left&&event.clientX<bounds.right&&event.clientY>=bounds.top&&event.clientY<bounds.bottom)setSidebarExpanded(true);
  };
  sidebar.addEventListener('pointerenter',enterSidebar);
  sidebar.addEventListener('pointermove',event=>{if(document.documentElement.classList.contains('application-menu-collapsed'))enterSidebar(event);});
- // El desplegable nativo puede extenderse fuera del lateral y emitir pointerleave.
  seasonSelect.addEventListener('pointerdown',event=>{
   if(seasonSelectionActive){
    seasonSelectionActive=false;
@@ -276,23 +250,22 @@
  document.addEventListener('pointerdown',event=>{
   if(event.target===seasonSelect)return;
   seasonSelectionActive=false;
-  if(sidebarMode==='auto'&&!sidebar.contains(event.target)&&!sidebar.matches(':hover'))setSidebarExpanded(false);
+  if(sidebarMode==='auto'&&manualOverride===null&&!sidebar.contains(event.target)&&!sidebar.matches(':hover'))setSidebarExpanded(false);
  },true);
- sidebar.addEventListener('pointerleave',()=>{closeAutomaticSidebar();pinMenu.hidden=true;});
- sidebar.addEventListener('focusin',()=>{if(sidebarMode==='auto')setSidebarExpanded(true);});
+ sidebar.addEventListener('pointerleave',()=>{closeAutomaticSidebar();});
+ sidebar.addEventListener('focusin',()=>{if(sidebarMode==='auto'&&manualOverride===null)setSidebarExpanded(true);});
  sidebar.addEventListener('focusout',event=>{
   if(seasonSelectionActive&&event.relatedTarget===null)return;
   if(event.relatedTarget&&!sidebar.contains(event.relatedTarget))seasonSelectionActive=false;
   queueMicrotask(closeAutomaticSidebar);
  });
- document.addEventListener('click',event=>{if(!pinMenu.contains(event.target)&&!toggle.contains(event.target))pinMenu.hidden=true;});
- sidebar.addEventListener('keydown',event=>{if(event.key==='Escape'&&!pinMenu.hidden){pinMenu.hidden=true;toggle.focus();}});
+ sidebar.addEventListener('keydown',event=>{if(event.key==='Escape'&&!pinMenu.hidden){event.stopPropagation();closePinMenu();pinSummary.focus();}});
  applySidebarMode();
  let planningWasActive=false;
  const collapseOnPlanningEntry=()=>{
   const active=selectionPanel.classList.contains('plan-mode-active');
   if(!active)automation.open=false;
-  if(active&&!planningWasActive&&sidebarMode==='auto')setSidebarExpanded(false);
+  if(active&&!planningWasActive&&sidebarMode==='auto'&&manualOverride===null)setSidebarExpanded(false);
   planningWasActive=active;
  };
  new MutationObserver(collapseOnPlanningEntry).observe(selectionPanel,{attributes:true,attributeFilter:['class']});
@@ -301,16 +274,12 @@
   const button=event.target.closest('.tab-btn');
   if(button&&navigation.contains(button)){
    announcement.textContent='Módulo '+button.getAttribute('aria-label')+'.';
-   // El clic deja foco en el módulo; retirarlo evita retener abierto el lateral.
-   // Con teclado se conserva para que la navegación siga siendo accesible.
    if(inputMethod==='pointer'){
     button.blur();
     queueMicrotask(closeAutomaticSidebar);
    }
   }
  });
- // Al completar una elección con puntero, retirar solo el foco transitorio.
- // El teclado conserva su foco para seguir recorriendo opciones y controles.
  let inputMethod='keyboard';
  document.addEventListener('pointerdown',()=>{inputMethod='pointer';},true);
  document.addEventListener('keydown',event=>{if(!['Shift','Control','Alt','Meta'].includes(event.key))inputMethod='keyboard';},true);

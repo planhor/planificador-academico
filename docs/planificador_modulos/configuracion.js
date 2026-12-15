@@ -1,8 +1,7 @@
 (function(){
     function createConfiguracion(ctx){
         const getData = ctx.getData;
-        const AUTOR_PROYECTO='Gerald Andrade Roldán';
-        const CORREO_PROYECTO='andrade_ing@outlook.es';
+        const AUTOR_PROYECTO='Equipo de Planhor';
         const SITIO_PROYECTO='https://planhor.github.io/planificador-academico/';
 
         function resumenMemoriaPlanificacion(){
@@ -39,23 +38,25 @@
             return {senales,filas,labelTipo};
         }
 
-        function abrirAyudaApp(){
+        function abrirAyudaApp(opciones={}){
             const existente=document.getElementById('helpOverlay');
             if(existente) existente.remove();
+            const origen=document.activeElement;
             const cont=document.createElement('div');
             cont.id='helpOverlay';
-            cont.className='modal-overlay help-overlay';
+            cont.className='modal-overlay help-overlay'+(opciones.retornoGuardado?' ayuda-retorno-guardado':'');
             cont.innerHTML=`
-                <div class="modal modal-wide help-modal">
+                <div class="modal modal-wide help-modal" role="dialog" aria-modal="true" aria-labelledby="planhorAyudaTitulo">
                     <div class="modal-header help-header">
                         <div>
-                            <h3>Ayuda de Planificador Académico</h3>
+                            <h3 id="planhorAyudaTitulo">Ayuda de Planificador Académico</h3>
                             <p>Guía práctica para cargar datos, planificar, optimizar, revisar y respaldar tu trabajo.</p>
                         </div>
                         <button class="btn btn-sm" id="btnCerrarAyuda" type="button">Cerrar</button>
                     </div>
                     <div class="help-layout">
                         <nav class="help-nav">
+                            <a href="#ayuda-primer-uso" data-abrir-primer-uso>Primeros pasos</a>
                             <a href="#ayuda-flujo">Flujo recomendado</a>
                             <a href="#ayuda-configuracion">Configuración</a>
                             <a href="#ayuda-secciones">Secciones</a>
@@ -71,6 +72,8 @@
                             <a href="#ayuda-buenas">Buenas prácticas</a>
                         </nav>
                         <div class="help-content">
+                            <section id="ayuda-primer-uso" hidden></section>
+                            <template id="ayuda-manual-plantilla">
                             <section id="ayuda-flujo">
                                 <h4>Flujo recomendado de trabajo</h4>
                                 <p>Para evitar inconsistencias, trabaja siempre desde la estructura base hacia la planificación.</p>
@@ -239,18 +242,38 @@
                                 </ul>
                                 <div class="dev-facts">
                                     <div><strong>Proyecto</strong><span>Planhor · Planificador Académico</span></div>
-                                    <div><strong>Autor y dirección</strong><span>${ctx.escapeHTML(AUTOR_PROYECTO)}</span></div>
-                                    <div><strong>Contacto</strong><span><a href="mailto:${ctx.escapeAttr(CORREO_PROYECTO)}">${ctx.escapeHTML(CORREO_PROYECTO)}</a></span></div>
+                                    <div><strong>Equipo responsable</strong><span>${ctx.escapeHTML(AUTOR_PROYECTO)}</span></div>
                                     <div><strong>Sitio web</strong><span><a href="${ctx.escapeAttr(SITIO_PROYECTO)}" target="_blank" rel="noopener noreferrer">${ctx.escapeHTML(SITIO_PROYECTO)}</a></span></div>
                                 </div>
                             </section>
+                            </template>
                         </div>
                     </div>
                 </div>`;
+            const cargarManual=()=>{
+                const plantilla=cont.querySelector('#ayuda-manual-plantilla');
+                if(plantilla) plantilla.replaceWith(plantilla.content);
+            };
             document.getElementById('modalContainer').appendChild(cont);
-            const cerrar=()=>ctx.cerrarFlotante(cont);
+            const cerrar=async({devolverFoco=true}={})=>{
+                await ctx.cerrarFlotante(cont);
+                if(devolverFoco){
+                    if(origen?.isConnected&&origen!==document.body&&origen.getClientRects().length&&getComputedStyle(origen).visibility==='visible') origen.focus();
+                    else document.getElementById('btnAyudaContextual')?.focus();
+                }
+            };
             cont.addEventListener('click',(e)=>{if(e.target===cont) cerrar();});
-            cont.querySelector('#btnCerrarAyuda')?.addEventListener('click',cerrar);
+            cont.querySelector('#btnCerrarAyuda')?.addEventListener('click',()=>cerrar());
+            cont.addEventListener('keydown',e=>{
+                if(e.key==='Escape'){e.preventDefault();e.stopPropagation();cerrar();return;}
+                if(e.key!=='Tab')return;
+                const controles=[...cont.querySelectorAll('button:not(:disabled), a[href]')].filter(el=>el.getClientRects().length);
+                const primero=controles[0], ultimo=controles.at(-1);
+                if(e.shiftKey&&document.activeElement===primero){e.preventDefault();ultimo?.focus();}
+                else if(!e.shiftKey&&document.activeElement===ultimo){e.preventDefault();primero?.focus();}
+            });
+            if(opciones.guia) opciones.guia.montar(cont,{...opciones,cerrar,cargarManual});
+            else {cargarManual();cont.querySelector('#btnCerrarAyuda')?.focus();}
             cont.querySelectorAll('.help-nav a').forEach(a=>a.addEventListener('click',()=>{
                 cont.querySelectorAll('.help-nav a').forEach(x=>x.classList.remove('active'));
                 a.classList.add('active');
@@ -268,7 +291,7 @@
                     <div class="modal-header help-header">
                         <div>
                             <h3>Desarrollo de Planificador Académico</h3>
-                            <p>Memoria técnica y metodológica del proyecto creado y dirigido por ${ctx.escapeHTML(AUTOR_PROYECTO)}.</p>
+                            <p>Información técnica y funcional del proyecto Planhor.</p>
                         </div>
                         <button class="btn btn-sm" id="btnCerrarDesarrollo" type="button">Cerrar</button>
                     </div>
@@ -286,18 +309,17 @@
                             <a href="#dev-reportes">Reportes y exportación</a>
                             <a href="#dev-seguridad">Respaldo y sincronización</a>
                             <a href="#dev-codigo">Descripción del código</a>
-                            <a href="#dev-prompt">Prompt maestro</a>
+
                             <a href="#dev-creditos">Créditos</a>
                         </nav>
                         <div class="help-content">
                             <section id="dev-resumen">
                                 <h4>Resumen ejecutivo</h4>
                                 <p><strong>Planificador Académico</strong> es una aplicación especializada para crear, revisar, optimizar y exportar planificación horaria académica. Fue construida como una herramienta real de coordinación, no como una maqueta: incorpora carreras, niveles, jornadas, secciones, asignaturas, docentes, salas, gestor institucional, reportes, respaldo, sincronización y solver de optimización.</p>
-                                <p>El proyecto fue guiado por ${ctx.escapeHTML(AUTOR_PROYECTO)} mediante una iteración continua basada en problemas reales de planificación: fusiones, secciones madre, asignaturas heredadas, Docente NN, TRO2, bloques virtuales, jornada diurna/vespertina, cargas docentes, transversales, electivas y criterios humanos de planificación.</p>
+                                <p>El proyecto evoluciona mediante mejoras continuas basadas en necesidades de planificación: fusiones, secciones madre, asignaturas heredadas, Docente NN, TRO2, bloques virtuales, jornada diurna/vespertina, cargas docentes, transversales, electivas y criterios humanos de planificación.</p>
                                 <div class="dev-facts">
                                     <div><strong>Nombre</strong><span>Planificador Académico</span></div>
-                                    <div><strong>Autor y dirección funcional</strong><span>${ctx.escapeHTML(AUTOR_PROYECTO)}</span></div>
-                                    <div><strong>Contacto</strong><span><a href="mailto:${ctx.escapeAttr(CORREO_PROYECTO)}">${ctx.escapeHTML(CORREO_PROYECTO)}</a></span></div>
+                                    <div><strong>Equipo responsable</strong><span>${ctx.escapeHTML(AUTOR_PROYECTO)}</span></div>
                                     <div><strong>Sitio web</strong><span><a href="${ctx.escapeAttr(SITIO_PROYECTO)}" target="_blank" rel="noopener noreferrer">${ctx.escapeHTML(SITIO_PROYECTO)}</a></span></div>
                                     <div><strong>Iteraciones</strong><span>Más de 200 ajustes y decisiones acumuladas</span></div>
                                     <div><strong>Estado</strong><span>Aplicación web modular con sincronización y optimización heurística, matemática e híbrida</span></div>
@@ -306,7 +328,7 @@
 
                             <section id="dev-origen">
                                 <h4>Origen del proyecto</h4>
-                                <p>La primera etapa nació como una app de planificación horaria apoyada inicialmente por DeepSeek. Esa base permitió levantar una primera estructura funcional, pero requería madurar fuertemente para responder a la realidad académica: datos institucionales incompletos, criterios humanos, fusiones, relaciones entre secciones, docentes desconocidos, salas provisionales y exportaciones útiles.</p>
+                                <p>Planhor nació para apoyar la planificación horaria y evolucionó para responder a necesidades académicas como datos institucionales incompletos, fusiones, relaciones entre secciones, docentes desconocidos, salas provisionales y exportaciones útiles.</p>
                                 <p>La evolución posterior transformó esa base en una app modular y especializada. Se mejoraron la estructura visual, la persistencia de datos, la seguridad de respaldo, las importaciones, la exportación, la lógica de planificación automática, la validación, los reportes y el solver.</p>
                                 <p><strong>Qué se debió mejorar desde la base inicial:</strong> modularización del código, separación de responsabilidades, compatibilidad con Excel, control de errores, modelos de jornada y sección, integración con Firebase, reportes profesionales, dashboard interactivo, manejo de Gestor Secciones, relaciones heredadas/fusionadas y un solver explicable.</p>
                             </section>
@@ -434,33 +456,12 @@
                                 </ul>
                             </section>
 
-                            <section id="dev-prompt">
-                                <h4>Prompt maestro para crear una app equivalente</h4>
-                                <p>Este prompt resume el alcance completo del sistema. Sirve como especificación inicial para reconstruir una app similar desde cero.</p>
-                                <pre class="dev-prompt">Crea una aplicación web llamada Planificador Académico para planificación horaria de educación superior. Debe funcionar como app modular en HTML, CSS y JavaScript, con opción de sincronización en Firebase, respaldo JSON e importación/exportación Excel.
-
-La app debe permitir gestionar temporadas, áreas/especialidades, carreras con plan de estudio, niveles, jornadas, secciones regulares, fusionadas y equivalentes. Debe administrar asignaturas con código, nombre, horas presenciales, horas virtuales, modalidad presencial, semipresencial u Online TEAMS, tipo lectiva/práctica, condición normal/crítica/ayudantía, sala sugerida y relaciones con carrera, nivel y sección.
-
-Debe gestionar docentes con nombre, apellido, especialidad, contrato, horas, disponibilidad semanal, asignaturas que puede dictar e idoneidad preferente/apto/apoyo. Debe gestionar salas con número, nombre, capacidad y tipo de espacio: sala de clases, laboratorio de computación, laboratorio de especialidad o taller de especialidad.
-
-Debe incluir una pestaña Gestor Secciones para importar una planilla institucional con periodo, sede, programa, plan, jornada, nivel, código de asignatura, asignatura, ID sección, sección, alumnos, horas, horas presenciales, horas virtuales, tipo asignatura, área, modalidad asignatura y modalidad sección. Debe interpretar IDs, secciones Fusionada, secciones madre, heredadas, equivalencias y relaciones manuales.
-
-Debe tener un planificador visual por carrera, nivel, jornada y sección, con grilla de lunes a sábado y bloques B1 a B18. Debe permitir asignar, eliminar, mover y fijar bloques. Debe distinguir bloques presenciales y virtuales. Online y virtual no son lo mismo: Online TEAMS es remoto; virtual es autoaprendizaje de una asignatura.
-
-Debe incluir Docente NN y TRO2 como recursos provisorios. Debe mostrar asignaturas heredadas desde una sección madre y permitir navegar a la sección que planifica. Debe incluir dashboard, reportes, ficha docente, vista horario y exportación a Excel, PDF y JPG.
-
-Debe incluir auto-planificación por asignatura, sección y general, con criterios configurables. Debe ofrecer tres motores de optimización seleccionables: heurístico, matemático con GLPK ejecutado localmente mediante WebAssembly e híbrido heurístico-matemático. Debe funcionar sin backend de optimización, aislar el cálculo pesado en Web Worker cuando sea posible, conservar fallback seguro, aplicar restricciones duras y blandas, pesos configurables, función objetivo, escenarios, auditoría, memoria, diagnóstico y confirmación humana antes de aplicar propuestas.
-
-Restricciones duras: topes de docente, topes de sala, disponibilidad, descanso docente, jornada, bloque fijo, sección ocupada y máximo diario docente de 13 bloques totales incluyendo presenciales y virtuales. Restricciones blandas: ventanas de estudiantes, ventanas docentes, compactación de asignatura, distribución semanal, Docente NN, TRO2, virtuales fuera de preferencia y carga diaria alta.
-
-La interfaz debe ser profesional, sobria, modular, con desplazamiento horizontal/vertical cuando sea necesario, sin romper la estructura al reducir ventana. Debe incluir ayuda de usuario y documentación de desarrollo dentro del menú Configuración.</pre>
-                            </section>
 
                             <section id="dev-creditos">
                                 <h4>Créditos y dirección del proyecto</h4>
-                                <p>Proyecto creado y dirigido funcionalmente por <strong>${ctx.escapeHTML(AUTOR_PROYECTO)}</strong>, construido a partir de necesidades reales de planificación académica y madurado mediante más de 200 iteraciones de prueba, corrección y mejora.</p>
-                                <p><strong>Correo:</strong> <a href="mailto:${ctx.escapeAttr(CORREO_PROYECTO)}">${ctx.escapeHTML(CORREO_PROYECTO)}</a><br><strong>Sitio web:</strong> <a href="${ctx.escapeAttr(SITIO_PROYECTO)}" target="_blank" rel="noopener noreferrer">${ctx.escapeHTML(SITIO_PROYECTO)}</a></p>
-                                <p>La primera base fue explorada con apoyo de DeepSeek. La evolución posterior incorporó criterios de planificación reales, arquitectura modular, validaciones, exportaciones, gestor institucional, dashboard, reportes, memoria, auditoría y un solver local avanzado.</p>
+                                <p>Planhor es un proyecto del <strong>${ctx.escapeHTML(AUTOR_PROYECTO)}</strong>, desarrollado a partir de necesidades de planificación académica y mejorado mediante ciclos de prueba y corrección.</p>
+                                <p><strong>Sitio web:</strong> <a href="${ctx.escapeAttr(SITIO_PROYECTO)}" target="_blank" rel="noopener noreferrer">${ctx.escapeHTML(SITIO_PROYECTO)}</a></p>
+                                <p>Su evolución incorpora criterios de planificación, arquitectura modular, validaciones, exportaciones, gestor institucional, dashboard, reportes, memoria, auditoría y optimización local.</p>
                                 <p>El valor principal del proyecto está en convertir conocimiento experto de coordinación académica en reglas, interfaces y automatizaciones utilizables por otras personas.</p>
                             </section>
                         </div>
@@ -478,7 +479,19 @@ La interfaz debe ser profesional, sobria, modular, con desplazamiento horizontal
 
         function abrirConfiguracion(){
             const data = getData();
-            const cfg=JSON.parse(JSON.stringify(data.configuracion||{}));
+            const {preferenciasCalendario}=window.PlanificadorUtils;
+            const cfgInicial=JSON.stringify(data.configuracion||{});
+            const calendarioInicial=JSON.stringify(preferenciasCalendario(data));
+            const cambiosExternos=()=>cfgInicial!==JSON.stringify(data.configuracion||{})||calendarioInicial!==JSON.stringify(preferenciasCalendario(data));
+            const avisarCambiosExternos=()=>ctx.toast('La configuración cambió mientras editabas. Vuelve a abrirla antes de guardar.','error');
+            const cfg=JSON.parse(cfgInicial);
+            const preferencias=JSON.parse(calendarioInicial);
+            const codigosPaises='AD AE AF AG AI AL AM AO AQ AR AS AT AU AW AX AZ BA BB BD BE BF BG BH BI BJ BL BM BN BO BQ BR BS BT BV BW BY BZ CA CC CD CF CG CH CI CK CL CM CN CO CR CU CV CW CX CY CZ DE DJ DK DM DO DZ EC EE EG EH ER ES ET FI FJ FK FM FO FR GA GB GD GE GF GG GH GI GL GM GN GP GQ GR GS GT GU GW GY HK HM HN HR HT HU ID IE IL IM IN IO IQ IR IS IT JE JM JO JP KE KG KH KI KM KN KP KR KW KY KZ LA LB LC LI LK LR LS LT LU LV LY MA MC MD ME MF MG MH MK ML MM MN MO MP MQ MR MS MT MU MV MW MX MY MZ NA NC NE NF NG NI NL NO NP NR NU NZ OM PA PE PF PG PH PK PL PM PN PR PS PT PW PY QA RE RO RS RU RW SA SB SC SD SE SG SH SI SJ SK SL SM SN SO SR SS ST SV SX SY SZ TC TD TF TG TH TJ TK TL TM TN TO TR TT TV TW TZ UA UG UM US UY UZ VA VC VE VG VI VN VU WF WS YE YT ZA ZM ZW'.split(' ');
+            let nombresPaises;
+            try { nombresPaises=new Intl.DisplayNames(['es'],{type:'region'}); } catch (_) { nombresPaises=null; }
+            const paises=codigosPaises.map(c=>({codigo:c,nombre:nombresPaises?.of(c)||c})).sort((a,b)=>a.nombre.localeCompare(b.nombre,'es'));
+            const paisGuardado=String(preferencias.pais||'');
+            const paisSeleccionado=paises.find(p=>p.codigo===paisGuardado||p.nombre.toLocaleLowerCase('es')===paisGuardado.toLocaleLowerCase('es'))?.codigo||paisGuardado;
             const emailActual=window._fb?.auth?.currentUser?.email || window._usuarioActual || '';
             cfg.perfilesUsuarios=cfg.perfilesUsuarios||{};
             cfg.especialidades=Array.isArray(cfg.especialidades)?cfg.especialidades:[];
@@ -685,13 +698,15 @@ La interfaz debe ser profesional, sobria, modular, con desplazamiento horizontal
                 if(id==='usuario') return temaUsuarioSeguro(cfg.temaUsuario?.basadoEn||'planhor');
                 return TEMAS_VISUALES[id]||TEMAS_VISUALES.planhor;
             };
-            const valoresTemporada=(temaId,temp)=>{
-                const tema=obtenerTemaVisual(temaId);
-                return Object.assign({},tema?.temporadas?.[temp]?.css||{});
-            };
             const abrirEditorTemas=()=>{
-                let temporadaEdit=data.temporadas.find(t=>t.id===(data.sel?.temporadaId||cfg.temporadaActualId))?.temporada||'Otoño';
+                let temporadaIdEdit=data.sel?.temporadaId||cfg.temporadaActualId||data.temporadas[0]?.id;
+                let temporadaEdit=data.temporadas.find(t=>t.id===temporadaIdEdit)?.temporada||'Otoño';
                 if(!temporadasTema.includes(temporadaEdit)) temporadaEdit='Otoño';
+                const valoresSeleccionados=(temaId,temp)=>{
+                    const tema=obtenerTemaVisual(temaId);
+                    const individual=temaId==='usuario'&&temporadaIdEdit?preferencias.temas[temporadaIdEdit]:null;
+                    return {css:Object.assign({},tema?.temporadas?.[temp]?.css||{},individual?.css||{}),extras:Object.assign({},tema?.extras||{},individual?.extras||{}),colores:(individual?.colores||tema?.colores||[]).slice(),espColor:Object.assign({},tema?.espColor||{},individual?.espColor||{})};
+                };
                 const renderColorRow=({scope,key,label,value,index})=>{
                     const color=normalizarHex(value)||'#102840';
                     const inputColor=scope==='overlay'?'':`<input type="color" class="theme-color-picker" data-scope="${scope}" data-key="${ctx.escapeAttr(key)}" ${index!==undefined?`data-index="${index}"`:''} value="${color}">`;
@@ -703,10 +718,10 @@ La interfaz debe ser profesional, sobria, modular, con desplazamiento horizontal
                     </label>`;
                 };
                 const previewHTML=(temaId,temp)=>{
-                    const tema=obtenerTemaVisual(temaId);
-                    const css=Object.assign({},tema?.temporadas?.[temp]?.css||{});
-                    const extras=Object.assign({},tema?.extras||{});
-                    const colors=(tema?.colores||[]).slice(0,6);
+                    const seleccionado=valoresSeleccionados(temaId,temp);
+                    const css=seleccionado.css;
+                    const extras=seleccionado.extras;
+                    const colors=seleccionado.colores.slice(0,6);
                     const styleVars=Object.entries(Object.assign({},css,extras)).map(([k,v])=>`--${k}:${v}`).join(';');
                     return `<div class="theme-preview" style="${ctx.escapeAttr(styleVars)}">
                         <div class="theme-preview-header">
@@ -733,9 +748,10 @@ La interfaz debe ser profesional, sobria, modular, con desplazamiento horizontal
                 const render=()=>{
                     const temaId=cfg.temaVisualActivo||'planhor';
                     const tema=obtenerTemaVisual(temaId);
-                    const css=valoresTemporada(temaId,temporadaEdit);
-                    const extras=Object.assign({},tema?.extras||{});
-                    const colores=Array.isArray(tema?.colores)?tema.colores:[];
+                    const seleccionado=valoresSeleccionados(temaId,temporadaEdit);
+                    const css=seleccionado.css;
+                    const extras=seleccionado.extras;
+                    const colores=seleccionado.colores;
                     const existente=document.getElementById('themeOverlay');
                     if(existente) existente.remove();
                     document.body.insertAdjacentHTML('beforeend',`
@@ -759,7 +775,7 @@ La interfaz debe ser profesional, sobria, modular, con desplazamiento horizontal
                                         <div class="form-group">
                                             <label class="form-label">Temporada a editar</label>
                                             <select class="form-select" id="themeSeasonSelect">
-                                                ${temporadasTema.map(t=>ctx.optionHTML(t,t,t===temporadaEdit)).join('')}
+                                                ${data.temporadas.map(t=>ctx.optionHTML(`id:${t.id}`,`${window.PlanificadorUtils.etiquetaTemporada(t,data)} ${t.anio} · ${t.temporada}`,t.id===temporadaIdEdit)).join('')}${temporadasTema.map(t=>ctx.optionHTML(`base:${t}`,`Paleta base: ${t}`,!temporadaIdEdit&&t===temporadaEdit)).join('')}
                                             </select>
                                         </div>
                                         ${previewHTML(temaId,temporadaEdit)}
@@ -784,7 +800,7 @@ La interfaz debe ser profesional, sobria, modular, con desplazamiento horizontal
                                                 <div class="theme-color-grid">${colores.map((c,i)=>renderColorRow({scope:'colores',key:'color',label:`Asignatura ${i+1}`,value:c,index:i})).join('')}</div>
                                             </details>
                                             <details class="theme-group"><summary>Especialidades / áreas</summary>
-                                                <div class="theme-color-grid">${Object.entries(tema.espColor||{}).map(([k,v])=>renderColorRow({scope:'espColor',key:k,label:k,value:v})).join('')}</div>
+                                                <div class="theme-color-grid">${Object.entries(seleccionado.espColor||{}).map(([k,v])=>renderColorRow({scope:'espColor',key:k,label:k,value:v})).join('')}</div>
                                             </details>`}
                                     </div>
                                 </div>
@@ -800,7 +816,7 @@ La interfaz debe ser profesional, sobria, modular, con desplazamiento horizontal
                     const cerrar=()=>ctx.cerrarFlotante(overlay);
                     overlay.addEventListener('click',e=>{if(e.target===overlay) cerrar();});
                     document.getElementById('btnCerrarTemas')?.addEventListener('click',cerrar);
-                    document.getElementById('themeSeasonSelect')?.addEventListener('change',e=>{temporadaEdit=e.target.value; render();});
+                    document.getElementById('themeSeasonSelect')?.addEventListener('change',e=>{const v=e.target.value; temporadaIdEdit=v.startsWith('id:')?v.slice(3):null; const elegida=data.temporadas.find(t=>t.id===temporadaIdEdit); const paleta=temporadaIdEdit?elegida?.temporada:v.slice(5); temporadaEdit=temporadasTema.includes(paleta)?paleta:'Otoño'; render();});
                     document.getElementById('themeActiveSelect')?.addEventListener('change',e=>{cfg.temaVisualActivo=e.target.value; if(cfg.temaVisualActivo==='usuario') temaUsuarioSeguro(cfg.temaUsuario?.basadoEn||'planhor'); render();});
                     document.getElementById('btnPersonalizarTema')?.addEventListener('click',()=>{
                         const base=cfg.temaVisualActivo==='usuario'?(cfg.temaUsuario?.basadoEn||'planhor'):cfg.temaVisualActivo||'planhor';
@@ -814,14 +830,16 @@ La interfaz debe ser profesional, sobria, modular, con desplazamiento horizontal
                         const ok=ctx.confirmarAccionCritica?await ctx.confirmarAccionCritica({
                             titulo:'Restaurar tema Usuario',
                             mensaje:'El tema Usuario volverá a copiar los colores del tema base.',
-                            queHara:`Reemplazará los colores personalizados por los de ${temaLabels[base]||base}.`,
+                            queHara:`Restablecerá los colores generales y de cada temporada a los de ${temaLabels[base]||base}.`,
                             afectara:'Solo el borrador visual del tema Usuario.',
                             noTocara:'No cambiará planificación, datos, docentes, salas ni reportes.',
                             confirmarTexto:'Restaurar tema',
                             peligro:false
                         }):confirm('¿Restaurar tema Usuario?');
                         if(!ok) return;
+                        preferencias.temas={};
                         cfg.temaUsuario=ctx.clonarTemaVisualBase?ctx.clonarTemaVisualBase(base):temaUsuarioSeguro(base);
+                        delete cfg.temaUsuario.porTemporada;
                         cfg.temaUsuario.basadoEn=base;
                         render();
                     });
@@ -836,11 +854,20 @@ La interfaz debe ser profesional, sobria, modular, con desplazamiento horizontal
                         const key=el.dataset.key;
                         const idx=el.dataset.index!==undefined?parseInt(el.dataset.index):null;
                         const val=el.value;
+                        const actual=temporadaIdEdit?valoresSeleccionados('usuario',temporadaEdit):null;
                         const tema=temaUsuarioSeguro(cfg.temaUsuario?.basadoEn||'planhor');
-                        if(scope==='css') tema.temporadas[temporadaEdit].css[key]=val;
-                        if(scope==='extras') tema.extras[key]=val;
-                        if(scope==='colores'&&Number.isInteger(idx)) tema.colores[idx]=val;
-                        if(scope==='espColor') tema.espColor[key]=val;
+                        if(temporadaIdEdit){
+                            const individual=preferencias.temas[temporadaIdEdit]||(preferencias.temas[temporadaIdEdit]=actual);
+                            if(scope==='css') individual.css[key]=val;
+                            if(scope==='extras') individual.extras[key]=val;
+                            if(scope==='colores'&&Number.isInteger(idx)) individual.colores[idx]=val;
+                            if(scope==='espColor') individual.espColor[key]=val;
+                        }else{
+                            if(scope==='css') tema.temporadas[temporadaEdit].css[key]=val;
+                            if(scope==='extras') tema.extras[key]=val;
+                            if(scope==='colores'&&Number.isInteger(idx)) tema.colores[idx]=val;
+                            if(scope==='espColor') tema.espColor[key]=val;
+                        }
                         const row=el.closest('.theme-color-row');
                         const hex=row?.querySelector('.theme-hex-input');
                         const picker=row?.querySelector('.theme-color-picker');
@@ -930,6 +957,7 @@ La interfaz debe ser profesional, sobria, modular, con desplazamiento horizontal
                     <h4>App y sincronización</h4>
                     <div class="config-subsection">
                         <h5>Preferencias generales</h5>
+                        <div class="form-group"><label class="form-label" for="cfgPaisCalendario">País para el calendario</label><select class="form-select" id="cfgPaisCalendario"><option value="">Seleccionar país</option>${paisSeleccionado&&!paises.some(p=>p.codigo===paisSeleccionado)?ctx.optionHTML(paisSeleccionado,`${paisSeleccionado} (valor anterior)`,true):''}${paises.map(p=>ctx.optionHTML(p.codigo,p.nombre,p.codigo===paisSeleccionado)).join('')}</select><small>Referencia para futuras funciones de calendario. No agrega feriados ni modifica horarios.</small></div>
                         <div class="form-row config-two-cols">
                             <div class="form-group"><label class="form-label">Excel predeterminado</label><select class="form-select" id="cfgExportacionExcel">
                                 <option value="xlsx" ${(cfg.exportacionExcel||'xlsx')==='xlsx'?'selected':''}>Avanzado (.xlsx)</option>
@@ -1045,7 +1073,7 @@ La interfaz debe ser profesional, sobria, modular, con desplazamiento horizontal
             </div></div>`;
             document.getElementById('modalOverlay').addEventListener('click',(e)=>{if(e.target===e.currentTarget)ctx.cerrarModal();});
             document.getElementById('btnCancelarConfig').addEventListener('click',ctx.cerrarModal);
-            document.getElementById('btnAbrirAyudaApp')?.addEventListener('click',abrirAyudaApp);
+            document.getElementById('btnAbrirAyudaApp')?.addEventListener('click',()=>ctx.abrirCentroAyuda?.('manual')||abrirAyudaApp());
             document.getElementById('btnAbrirDesarrolloApp')?.addEventListener('click',abrirDesarrolloApp);
             document.getElementById('btnAbrirEditorTemas')?.addEventListener('click',abrirEditorTemas);
             function abrirMotorPlanificacion(){
@@ -1187,12 +1215,14 @@ La interfaz debe ser profesional, sobria, modular, con desplazamiento horizontal
                 if(lista) lista.innerHTML='<p class="memory-empty">La memoria quedará vacía cuando guardes los cambios.</p>';
             });
             document.getElementById('btnGuardarConfig').addEventListener('click',async()=>{
+                if(cambiosExternos()) return avisarCambiosExternos();
                 const configAnterior=JSON.parse(JSON.stringify(data.configuracion||{}));
                 cfg.bloquesDiariosMax=parseInt(document.getElementById('cfgBloquesDiarios').value)||13;
                 cfg.bloquesSemestralesMax=parseInt(document.getElementById('cfgBloquesSemestral').value)||47;
                 const horasDescanso=parseInt(document.getElementById('cfgHorasDescanso').value,10);
                 cfg.horasDescanso=Number.isFinite(horasDescanso)&&horasDescanso>=0?horasDescanso:12;
                 cfg.sabadoHastaBloque=parseInt(document.getElementById('cfgSabadoBloque').value)||16;
+                preferencias.pais=(document.getElementById('cfgPaisCalendario')?.value||'').trim().slice(0,100);
                 cfg.exportacionExcel=document.getElementById('cfgExportacionExcel').value;
                 cfg.formatoTextoBloque=document.getElementById('cfgFormatoTextoBloque')?.value||'codigo_nombre_resumido';
                 cfg.formatoTextoBloqueVistaHorario=document.getElementById('cfgFormatoTextoBloqueVista')?.value||'codigo';
@@ -1241,15 +1271,18 @@ La interfaz debe ser profesional, sobria, modular, con desplazamiento horizontal
                         : confirm('Estás modificando reglas críticas. ¿Guardar cambios?');
                     if(!ok) return;
                 }
+                if(cambiosExternos()) return avisarCambiosExternos();
                 data.configuracion=cfg;
+                data.preferenciasCalendario=preferencias;
                 ctx.aplicarFuente();
                 ctx.aplicarPaleta();
-                ctx.guardar();
-                ctx.cerrarModal();
+                const guardado=ctx.guardar();
+                const guardadoGuiado=ctx.alGuardarDesdeGuia?.('ajustes',guardado);
+                if(!guardadoGuiado) ctx.cerrarModal();
                 ctx.refrescarTodo?.();
                 ctx.renderDashboard();
                 ctx.detectarConflictos();
-                ctx.toast('Configuración actualizada','success');
+                if(!guardadoGuiado) ctx.toast('Configuración actualizada','success');
             });
         }
 
@@ -1258,7 +1291,7 @@ La interfaz debe ser profesional, sobria, modular, con desplazamiento horizontal
             const sel=document.getElementById('selectorTemporada');
             if(!sel) return;
             ctx.ordenarTemporadas?.();
-            sel.innerHTML=data.temporadas.map(t=>ctx.optionHTML(t.id, `${t.temporada} ${t.anio}`, t.id===data.sel.temporadaId)).join('');
+            sel.innerHTML=data.temporadas.map(t=>ctx.optionHTML(t.id, `${window.PlanificadorUtils.etiquetaTemporada(t,data)} ${t.anio}`, t.id===data.sel.temporadaId)).join('');
             sel.onchange=()=>{
                 ctx.switchTemporada(sel.value);
                 ctx.aplicarPaleta();
@@ -1276,15 +1309,19 @@ La interfaz debe ser profesional, sobria, modular, con desplazamiento horizontal
             const id=data.sel.temporadaId||data.configuracion.temporadaActualId||data.temporadas[0]?.id;
             const t=data.temporadas.find(tmp=>tmp.id===id);
             const iconos={Otoño:'🍂',Invierno:'❄️',Primavera:'🌿',Verano:'☀️'};
-            el.textContent=t?`${iconos[t.temporada]||''} ${t.temporada} ${t.anio}`:'';
+            el.textContent=t?`${iconos[t.temporada]||''} ${window.PlanificadorUtils.etiquetaTemporada(t,data)} ${t.anio}`:'';
         }
 
         function abrirGestionTemporadas(){
             const data = getData();
             ctx.ordenarTemporadas?.();
-            let html='<div class="modal-overlay" id="modalOverlay"><div class="modal"><h3>📅 Gestionar Temporadas</h3><table style="width:100%;border-collapse:collapse;"><tr><th style="text-align:left;padding:6px;">Temporada</th><th style="text-align:left;padding:6px;">Año</th><th></th></tr>';
-            data.temporadas.forEach((t,i)=>html+=`<tr><td style="padding:4px;"><select class="form-select" data-idx="${i}" id="tempSel_${i}">${ctx.TEMPORADAS.map(tt=>`<option value="${tt}" ${tt===t.temporada?'selected':''}>${tt}</option>`).join('')}</select></td><td style="padding:4px;"><input class="form-input" type="number" id="tempAnio_${i}" value="${t.anio}" style="width:80px;"></td><td style="padding:4px;"><button class="btn btn-xs btn-eliminar-temp" data-idx="${i}">🗑️</button></td></tr>`);
-            html+=`</table><button class="btn btn-sm" id="btnAgregarTemp">+ Agregar temporada</button><button class="btn btn-primary btn-sm" id="btnGuardarTemps" style="margin-left:8px;">Guardar</button></div></div>`;
+            const {preferenciasCalendario}=window.PlanificadorUtils;
+            const calendarioActual=()=>JSON.stringify([data.temporadas,preferenciasCalendario(data).temporadas]);
+            const calendarioInicial=calendarioActual();
+            const detalles=preferenciasCalendario(data).temporadas;
+            let html='<div class="modal-overlay" id="modalOverlay"><div class="modal"><h3>📅 Gestionar Temporadas</h3><p class="modal-help">El nombre personalizado es opcional; si está vacío se usa el nombre automático. Las fechas no crean semanas ni modifican horarios.</p><div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;"><tr><th>Nombre automático / apariencia</th><th>Nombre personalizado</th><th>Año</th><th>Inicio</th><th>Término</th><th></th></tr>';
+            data.temporadas.forEach((t,i)=>{const detalle=detalles[t.id]||{};html+=`<tr><td style="padding:4px;"><select class="form-select" data-idx="${i}" id="tempSel_${i}">${ctx.TEMPORADAS.map(tt=>ctx.optionHTML(tt,tt,tt===t.temporada)).join('')}</select></td><td style="padding:4px;"><input class="form-input" aria-label="Nombre personalizado" maxlength="100" id="tempNombre_${i}" value="${ctx.escapeAttr(detalle.nombre||'')}" placeholder="Automático"></td><td style="padding:4px;"><input class="form-input" type="number" id="tempAnio_${i}" value="${Number(t.anio)||''}" style="width:80px;"></td><td><input class="form-input" type="date" aria-label="Fecha de inicio" id="tempInicio_${i}" value="${ctx.escapeAttr(detalle.inicio||'')}"></td><td><input class="form-input" type="date" aria-label="Fecha de término" id="tempFin_${i}" value="${ctx.escapeAttr(detalle.fin||'')}"></td><td style="padding:4px;"><button class="btn btn-xs btn-eliminar-temp" data-idx="${i}">🗑️</button></td></tr>`;});
+            html+=`</table></div><button class="btn btn-sm" id="btnAgregarTemp">+ Agregar temporada</button><button class="btn btn-primary btn-sm" id="btnGuardarTemps" style="margin-left:8px;">Guardar</button></div></div>`;
             document.getElementById('modalContainer').innerHTML=html;
             document.getElementById('btnAgregarTemp').onclick=()=>{
                 const temp=prompt('Temporada (Otoño/Invierno/Primavera/Verano):','Otoño');
@@ -1348,20 +1385,28 @@ La interfaz debe ser profesional, sobria, modular, con desplazamiento horizontal
                 }
             });
             document.getElementById('btnGuardarTemps').onclick=()=>{
+                if(calendarioActual()!==calendarioInicial) return ctx.toast('Las temporadas cambiaron mientras editabas. Vuelve a abrirlas antes de guardar.','error');
+                const cambios=data.temporadas.map((t,i)=>({id:t.id,temporada:document.getElementById(`tempSel_${i}`)?.value,anio:Number(document.getElementById(`tempAnio_${i}`)?.value),nombre:(document.getElementById(`tempNombre_${i}`)?.value||'').trim().slice(0,100),inicio:document.getElementById(`tempInicio_${i}`)?.value||'',fin:document.getElementById(`tempFin_${i}`)?.value||''}));
+                if(cambios.some(x=>!Number.isInteger(x.anio)||x.anio<1||x.anio>9999)) return ctx.toast('Indica un año válido para cada temporada','error');
+                if(cambios.some(x=>(!!x.inicio!==!!x.fin)||(x.inicio&&x.fin<x.inicio))) return ctx.toast('Indica ambas fechas y un término igual o posterior al inicio','error');
                 const activaAntes=data.sel.temporadaId;
+                const preferencias=preferenciasCalendario(data);
+                const detalles={...preferencias.temporadas};
                 data.temporadas.forEach((t,i)=>{
-                    const sel2=document.getElementById(`tempSel_${i}`);
-                    const anio2=document.getElementById(`tempAnio_${i}`);
-                    if(sel2) t.temporada=sel2.value;
-                    if(anio2) t.anio=parseInt(anio2.value);
+                    const cambio=cambios[i];
+                    t.temporada=cambio.temporada;
+                    t.anio=cambio.anio;
+                    const previo=detalles[t.id]||{};
+                    if(cambio.nombre||cambio.inicio||cambio.fin||Object.keys(previo).length) detalles[t.id]={...previo,nombre:cambio.nombre,inicio:cambio.inicio,fin:cambio.fin};
                 });
+                data.preferenciasCalendario={...preferencias,temporadas:detalles};
                 ctx.ordenarTemporadas?.();
                 if(activaAntes) data.configuracion.temporadaActualId=activaAntes;
-                ctx.guardar();
+                const guardado=ctx.guardar();
                 actualizarSelectorTemporada();
                 ctx.aplicarPaleta();
                 actualizarIndicadorPaleta();
-                ctx.cerrarModal();
+                if(!ctx.alGuardarDesdeGuia?.('temporadas',guardado)) ctx.cerrarModal();
                 ctx.reconstruirIndices();
                 ctx.refrescarTodo();
             };
@@ -1372,7 +1417,7 @@ La interfaz debe ser profesional, sobria, modular, con desplazamiento horizontal
             if(btn) btn.onclick=abrirGestionTemporadas;
         }
 
-        return { abrirConfiguracion, actualizarSelectorTemporada, actualizarIndicadorPaleta, init };
+        return { abrirConfiguracion, abrirAyudaApp, abrirGestionTemporadas, actualizarSelectorTemporada, actualizarIndicadorPaleta, init };
     }
 
     window.PlanificadorConfiguracion = { create: createConfiguracion };

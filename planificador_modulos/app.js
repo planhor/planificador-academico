@@ -1,4 +1,3 @@
-// El script principal se ejecuta cuando Firebase autoriza al usuario
 window._iniciarApp = function() {
 if (window._appRuntimeInicializada) return;
 window._appRuntimeInicializada = true;
@@ -122,16 +121,14 @@ window._appRuntimeInicializada = true;
         redoStack=[];
         actualizarBotonesUndoRedo();
     }
-    // Parsea código de sección con formato: TIPO-CARRERA-NIVEL-PLAN-CURSO
-    // Ej: D-ING-N1-2023-A => { tipo:'D', carrera:'ING', nivel:'N1', plan:'2023', curso:'A' }
     function parsearCodigoSeccion(codigo) {
         if (!codigo || typeof codigo !== 'string') return null;
         const partes = codigo.split('-');
         if (partes.length < 3) return null;
         return {
-            tipo: partes[0] || '',         // D=diurno, V=vespertino
+            tipo: partes[0] || '',
             carrera: partes[1] || '',
-            nivel: partes[2] || '',         // N1, N2...
+            nivel: partes[2] || '',
             plan: partes[3] || '',
             curso: partes[4] || ''
         };
@@ -1857,7 +1854,6 @@ window._appRuntimeInicializada = true;
 
     function validarDatosImportados(d) {
         if (!d || typeof d !== 'object' || Array.isArray(d)) return false;
-        // Verificar que las colecciones principales existen y son arrays
         const arraysClave = ['carreras','niveles','secciones','asignaturas','docentes','salas','asignaturaCarreraNivel','planificaciones'];
         for (const campo of arraysClave) {
             if (!Array.isArray(d[campo])) return false;
@@ -1868,7 +1864,6 @@ window._appRuntimeInicializada = true;
         if(d.gruposElectivos!==undefined && (!Array.isArray(d.gruposElectivos) || d.gruposElectivos.length>5000)) return false;
         if(d.vinculosElectivos!==undefined && (!Array.isArray(d.vinculosElectivos) || d.vinculosElectivos.length>10000)) return false;
         if(d.cargasExternasDocente!==undefined && (!Array.isArray(d.cargasExternasDocente) || d.cargasExternasDocente.length>5000)) return false;
-        // Verificar que configuracion es un objeto (no null ni array)
         if (!d.configuracion || typeof d.configuracion !== 'object' || Array.isArray(d.configuracion)) return false;
         return true;
     }
@@ -4816,7 +4811,6 @@ window._appRuntimeInicializada = true;
             }
         }
     });
-    // Cerrar sesión Firebase
     document.getElementById('btnCerrarSesion').addEventListener('click', async ()=>{
         if (confirm('¿Cerrar sesión?')) {
             try { await window._fb.signOut(window._fb.auth); } catch(e) {}
@@ -5029,8 +5023,6 @@ window._appRuntimeInicializada = true;
         toast(sec?`Sección ${detalle} localizada para revisión`:`Abriendo Secciones para revisar ${detalle}`,'info');
     }
     document.querySelectorAll('.tab-btn').forEach(btn=>btn.addEventListener('click',()=>activarTab(btn.dataset.tab)));
-    // ─── Navegación por teclado ────────────────────────────────────────────────
-    // Helpers para mover foco dentro de listas y popups
     function kbNavList(items, currentIndex, direction) {
         if (!items.length) return -1;
         let next = currentIndex + direction;
@@ -5045,12 +5037,10 @@ window._appRuntimeInicializada = true;
             items[idx].scrollIntoView({ block:'nearest' });
         }
     }
-    // Obtiene el índice actualmente enfocado en una colección de elementos
     function kbCurrentIndex(items) {
         return Array.from(items).findIndex(el => el.classList.contains('kb-focus'));
     }
 
-    // Navegación dentro de un popup de acción abierto
     function kbPopupNav(direction) {
         if (!App._popupAbierto) return false;
         const btns = Array.from(App._popupAbierto.querySelectorAll('button'));
@@ -5062,13 +5052,11 @@ window._appRuntimeInicializada = true;
         if (!App._popupAbierto) return false;
         const focused = App._popupAbierto.querySelector('button.kb-focus');
         if (focused) { focused.click(); return true; }
-        // Si no hay ninguno enfocado aún, activar el primero
         const first = App._popupAbierto.querySelector('button');
         if (first) { first.click(); return true; }
         return false;
     }
 
-    // Navegación dentro de una lista .search-results visible
     function kbSearchNav(listEl, direction) {
         if (!listEl || !listEl.classList.contains('show')) return false;
         const items = Array.from(listEl.querySelectorAll('li'));
@@ -5080,13 +5068,11 @@ window._appRuntimeInicializada = true;
         if (!listEl || !listEl.classList.contains('show')) return false;
         const focused = listEl.querySelector('li.kb-focus');
         if (focused) { focused.click(); inputEl?.blur(); return true; }
-        // Sin foco explícito: activar el primero visible
         const first = listEl.querySelector('li');
         if (first) { first.click(); inputEl?.blur(); return true; }
         return false;
     }
 
-    // Detecta qué search-results está activo según el input con foco
     function getActiveSearchPair() {
         const active = document.activeElement;
         if (!active) return null;
@@ -5096,11 +5082,9 @@ window._appRuntimeInicializada = true;
         return list ? { input: active, list } : null;
     }
 
-    // Detecta si hay un modal abierto y encuentra su botón principal (Guardar/Aceptar/Confirmar)
     function getModalPrimaryBtn() {
         const overlay = document.getElementById('modalOverlay');
         if (!overlay) return null;
-        // Buscar por clase primaria primero, luego por ID conocidos
         return overlay.querySelector('.btn-primary') ||
                overlay.querySelector('button[id*="Guardar"]') ||
                overlay.querySelector('button[id*="guardar"]') ||
@@ -5117,46 +5101,32 @@ window._appRuntimeInicializada = true;
         const keyLower = String(e.key||'').toLowerCase();
         const searchPair = getActiveSearchPair();
 
-        // ── Undo / Redo ──────────────────────────────────────────────────────
         if(!editable && (e.ctrlKey||e.metaKey) && keyLower==='z' && !e.shiftKey){ e.preventDefault(); deshacer(); return; }
         if(!editable && (e.ctrlKey||e.metaKey) && ((keyLower==='z' && e.shiftKey) || keyLower==='y')){ e.preventDefault(); rehacer(); return; }
 
-        // ── Escape: cerrar capas de afuera hacia adentro ─────────────────────
         if (e.key === 'Escape') {
             const modalOverlay = document.getElementById('modalOverlay');
             if (hayMovimiento() && !modalOverlay) { cancelarMovimiento(); e.preventDefault(); return; }
-            // 1. Popup de acción de celda
             if (App._popupAbierto) { cerrarPopupAccion(); e.preventDefault(); return; }
-            // 2. Listas de búsqueda abiertas
             const openList = document.querySelector('.search-results.show');
             if (openList) { openList.classList.remove('show'); openList.querySelectorAll('li').forEach(li=>li.classList.remove('kb-focus')); e.preventDefault(); return; }
-            // 3. Dropdowns de menú abiertos
             const openDropdown = document.querySelector('.dropdown-menu.show');
             if (openDropdown) { openDropdown.classList.remove('show'); e.preventDefault(); return; }
-            // 4. Modal abierto
             if (modalOverlay) { cerrarModal(); e.preventDefault(); return; }
             return;
         }
 
-        // ── Flechas: navegación en popup y listas de búsqueda ────────────────
         if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
             const dir = e.key === 'ArrowDown' ? 1 : -1;
-            // Popup de acción
             if (App._popupAbierto) { e.preventDefault(); kbPopupNav(dir); return; }
-            // Lista de búsqueda activa
             if (searchPair) { e.preventDefault(); kbSearchNav(searchPair.list, dir); return; }
         }
 
-        // ── Enter: confirmar selección o acción principal ────────────────────
         if (e.key === 'Enter' && !inTextArea) {
-            // 1. Popup de acción abierto
             if (App._popupAbierto) { e.preventDefault(); kbPopupEnter(); return; }
-            // 2. Lista de búsqueda activa con foco (tiene prioridad sobre el modal)
             if (searchPair && searchPair.list.classList.contains('show')) {
                 e.preventDefault(); kbSearchEnter(searchPair.input, searchPair.list); return;
             }
-            // 3. Modal abierto: Enter confirma siempre, incluso desde un input de texto
-            //    Excepción: si el foco está en un <select> con lista desplegable nativa, no interferir
             const modalBtn = getModalPrimaryBtn();
             if (modalBtn && e.target.tagName !== 'SELECT') {
                 e.preventDefault(); modalBtn.click(); return;
@@ -5265,8 +5235,6 @@ window._appRuntimeInicializada = true;
         inicializarAnimacionesResultados();
         refrescarInicial();
         window._planhorStartupSync?.hide();
-        // Sin autoguardado por intervalo — cada acción llama a guardar() directamente
-        // Esto evita que un usuario pise los cambios del otro en entorno multiusuario
     }).catch(error=>{
         console.error('No se pudo iniciar Planhor:', error);
         window._planhorStartupSync?.hide();
@@ -5279,7 +5247,7 @@ window._appRuntimeInicializada = true;
         });
     });
 })();
-}; // fin window._iniciarApp
+};
 
 if (window._appDebeIniciar && !window._appIniciada) {
     window._appDebeIniciar = false;

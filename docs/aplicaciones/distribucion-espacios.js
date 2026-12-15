@@ -1,4 +1,3 @@
-/* Análisis independiente de recomendaciones de espacios. No modifica el estado de Planhor. */
 (function(){
  'use strict';
  const texto=v=>String(v??'').trim();
@@ -69,8 +68,6 @@
   });
   return {ok:true,encabezado:indice+1,columnas,asignaturas,alertas,filasLeidas:asignaturas.reduce((n,g)=>n+g.filas.length,0)};
  }
- // Compara solo la semana ideal. No atribuye un bloque a una ubicación concreta
- // cuando hay varias recomendaciones activas: los resultados son por sección.
  function evaluarSeccion(espacios,planificaciones,salas,semana=1){
   if(semana!==1)return {estado:'sin_datos',motivo:'La planificación actual representa una semana ideal; solo se compara con S1.'};
   const activos=(espacios||[]).filter(e=>Number(e.semanas?.[semana-1])>0);
@@ -92,8 +89,6 @@
   return {estado:sinSalaAsignada.length?'revision_parcial':'coincide',pendientes,distintos,coincidentes,espaciosSinSalaAsignada:sinSalaAsignada};
  }
  const identificador=v=>texto(v).normalize('NFC').toLocaleUpperCase('es');
- // La fuente única vive en la raíz, separada de gestorSecciones: las versiones
- // anteriores reconstruyen el Gestor y descartarían campos desconocidos allí.
  function obtenerDistribucion(data,temporadaId){
   const id=String(temporadaId??data?.sel?.temporadaId??'');
   const coleccion=data?.distribucionesEspaciosPorTemporada;

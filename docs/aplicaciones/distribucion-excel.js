@@ -1,4 +1,3 @@
-/* Copia XLSX: añade observaciones en AR sin reescribir los demás archivos ZIP. */
 (function(){
  'use strict';
  const dec=new TextDecoder('utf-8',{fatal:true}), enc=new TextEncoder();

@@ -1,5 +1,3 @@
-// Ajuste exclusivo de presentación. Las medidas viven en el panel, nunca
-// en la grilla clonada por los exportadores de ancho fijo.
 (() => {
  const ficha=document.getElementById('panelFichaDocente');
  const horarios=document.getElementById('panelVistaHorarios');

@@ -1,5 +1,3 @@
-/* Solo pantalla y solo bajo los paneles originales. Las copias de PDF/JPG
-   cuelgan de body fuera de estos paneles y conservan sus tamaños originales. */
 @media screen {
  #contenidoPrincipal :is(#panelFichaDocente,#panelVistaHorarios).active[data-screen-fit=true]{height:var(--screen-panel-height);min-height:0;display:flex;flex-direction:column;gap:0;}
  #contenidoPrincipal #panelFichaDocente[data-screen-fit=true]>.selection-panel{flex:none;margin:0 0 4px;padding:6px;gap:6px;}

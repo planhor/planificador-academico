@@ -35,7 +35,23 @@
         return null;
     }
 
+    function preferenciasCalendario(data){
+        const preferencias=data?.preferenciasCalendario;
+        const cfg=data?.configuracion;
+        return {
+            temporadas:preferencias?preferencias.temporadas||{}:cfg?.temporadasPorId||{},
+            temas:preferencias?preferencias.temas||{}:cfg?.temasPorTemporadaId||cfg?.temaUsuario?.porTemporada||{},
+            pais:preferencias?preferencias.pais||'':cfg?.paisCalendario||''
+        };
+    }
+    function etiquetaTemporada(t, data){
+        if(!t) return '';
+        const detalle=preferenciasCalendario(data).temporadas[t.id];
+        return String(detalle?.nombre||t.temporada||'').trim();
+    }
     window.PlanificadorUtils = {
+        preferenciasCalendario,
+        etiquetaTemporada,
         genId,
         escapeHTML,
         escapeAttr,

@@ -1,4 +1,3 @@
-/* Vista previa independiente. No guarda ni modifica planificación. */
 (function(){
  'use strict';
  const html=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -128,7 +127,7 @@
    if(action?.dataset.distAccion==='copiar'){
     const opciones=(data().temporadas||[]).filter(t=>String(t.id)!==String(data().sel?.temporadaId)&&window.PlanhorDistribucionEspacios.obtenerDistribucion(data(),t.id)?.filas?.length);
     if(!opciones.length){mostrarEstado('No hay otras temporadas con recomendaciones guardadas.',true);return;}
-    const elegir=prompt('Escribe el número de la temporada que quieres copiar:\n'+opciones.map((t,i)=>`${i+1}. ${t.temporada} ${t.anio}`).join('\n'));if(elegir===null)return;
+    const elegir=prompt('Escribe el número de la temporada que quieres copiar:\n'+opciones.map((t,i)=>`${i+1}. ${window.PlanificadorUtils.etiquetaTemporada(t,data())} ${t.anio}`).join('\n'));if(elegir===null)return;
     const origen=opciones[Number(elegir)-1];if(!origen){mostrarEstado('Selecciona una temporada válida.',true);return;}
     if(almacen()?.filas?.length){mostrarEstado('Ya existe una distribución en esta temporada; no se reemplazó.',true);return;}
     const temporadaOrigen=data().temporadaData[origen.id],copia=JSON.parse(JSON.stringify(window.PlanhorDistribucionEspacios.obtenerDistribucion(data(),origen.id)));copia.observaciones=[];

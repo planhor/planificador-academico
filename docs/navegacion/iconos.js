@@ -1,5 +1,4 @@
 'use strict';
-// Iconos del primer prototipo y extensiones con el mismo trazo. Sin dependencias ni red.
 (() => {
  const paths={
   dashboard:'<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>',
@@ -95,7 +94,6 @@
   root.querySelectorAll('input').forEach(normalizeSearchField);
   const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);const texts=[];while(walker.nextNode())texts.push(walker.currentNode);texts.forEach(decorateText);
  };
- // Mismos símbolos exactos del primer prototipo para los once accesos.
  document.querySelectorAll('#navegacionAplicaciones .tab-btn').forEach(button=>{const box=button.querySelector('.navigation-icon');if(box)box.replaceChildren(icon(button.dataset.tab));});
  const search=document.getElementById('buscarAplicacion');
  if(search){const field=document.createElement('div');field.className='application-search-field';search.before(field);field.append(icon('search'),search);search.placeholder='Buscar aplicación';}

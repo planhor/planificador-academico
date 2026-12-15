@@ -336,7 +336,7 @@
 </footer>
 <div class="toast-container" id="toastContainer"></div>
 <div id="modalContainer"></div>
-</div><!-- fin appRoot -->
+</div>
 <div id="startupSyncOverlay" class="startup-sync-overlay" style="display:none;" role="status" aria-live="polite" aria-modal="true">
     <div class="startup-sync-card">
         <img src="planificador_modulos/assets/brand/planhor_logo_horizontal_transparente.png" alt="Planhor">
@@ -347,7 +347,6 @@
     </div>
 </div>
 
-<!-- Firebase SDK -->
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
 import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged, sendPasswordResetEmail, EmailAuthProvider, reauthenticateWithCredential, updatePassword } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
@@ -366,7 +365,6 @@ const firebaseApp = initializeApp(firebaseConfig);
 const auth = getAuth(firebaseApp);
 const db = getFirestore(firebaseApp);
 
-// Exponer al scope global para que el script principal los use
 window._fb = { auth, db, doc, setDoc, getDoc, onSnapshot, runTransaction, signInWithEmailAndPassword, signOut, onAuthStateChanged, sendPasswordResetEmail, EmailAuthProvider, reauthenticateWithCredential, updatePassword };
 
 window._planhorStartupSync = {
@@ -391,7 +389,6 @@ window._planhorStartupSync = {
     }
 };
 
-// Pantalla de login
 function mostrarLogin(error='') {
     document.getElementById('appRoot').style.display = 'none';
     let loginEl = document.getElementById('loginScreen');
@@ -484,7 +481,6 @@ function mostrarLogin(error='') {
             btn.disabled = false;
         }
     };
-    // Enter en cualquier campo del login
     ['loginEmail','loginPass'].forEach(id => {
         document.getElementById(id).addEventListener('keydown', e => { if(e.key==='Enter') doLogin(); });
     });
@@ -495,7 +491,6 @@ function ocultarLogin(user) {
     const loginEl = document.getElementById('loginScreen');
     if (loginEl) loginEl.style.display = 'none';
     document.getElementById('appRoot').style.display = '';
-    // Mostrar usuario en la app
     window._usuarioActual = user.email;
     const headerUser = document.getElementById('headerUsuario');
     const headerUserText = document.getElementById('headerUsuarioTexto');
@@ -506,12 +501,10 @@ function ocultarLogin(user) {
     }
 }
 
-// Observador de sesión — controla qué se muestra
 onAuthStateChanged(auth, async (user) => {
     if (user) {
         ocultarLogin(user);
         window._planhorStartupSync?.show('Validando sesión y datos remotos...');
-        // Iniciar la app solo si aún no fue iniciada
         if (!window._appIniciada) {
             if (window._iniciarApp) {
                 window._appIniciada = true;

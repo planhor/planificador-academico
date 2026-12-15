@@ -5,14 +5,11 @@
  const passwordSource=document.querySelector('#menuDropdown [data-action="cambiarPassword"]');
  const logout=document.getElementById('btnCerrarSesion');
  if(!headerActions||!container||!passwordSource||!logout)return;
- passwordSource.hidden=true;passwordSource.classList.add('account-action-source');
- document.querySelector('#menuDropdown hr')?.remove();
- const control=document.createElement('details');control.className='account-control dropdown';
- const trigger=document.createElement('summary');trigger.className='account-avatar';trigger.setAttribute('aria-label','Mi cuenta');
- const menu=document.createElement('div');menu.className='account-menu';
- const identity=document.createElement('div');identity.className='account-identity';
- const fullName=document.createElement('strong');const emailLabel=document.createElement('span');
- identity.append(fullName,emailLabel);menu.append(identity);control.append(trigger,menu);headerActions.append(control);
+ const control=headerActions.querySelector('.account-control');
+ const trigger=control.querySelector('.account-avatar');
+ const menu=control.querySelector('.account-menu');
+ const fullName=menu.querySelector('.account-identity strong');
+ const emailLabel=menu.querySelector('.account-identity span');
  let account={nombre:'Usuario',email:''};
  const close=()=>{control.open=false;};
  const update=event=>{
@@ -25,13 +22,13 @@
  };
  document.addEventListener('planhor:cuenta:actualizada',update);
  document.addEventListener('planhor:cuenta:guardada',event=>{
-  if(window._pruebaAislada&&event.detail?.ok){try{localStorage.setItem('planhor:demo:perfil:prueba@example.invalid',account.nombre);}catch(error){/* El guardado normal sigue a cargo de Sync. */}}
+  if(window._pruebaAislada&&event.detail?.ok){try{localStorage.setItem('planhor:demo:perfil:prueba@example.invalid',account.nombre);}catch(error){ }}
  });
  const request=()=>document.dispatchEvent(new CustomEvent('planhor:cuenta:leer'));
  control.addEventListener('toggle',()=>{trigger.setAttribute('aria-expanded',String(control.open));if(control.open){request();document.querySelectorAll('.dropdown-menu.show').forEach(m=>m.classList.remove('show'));}});
  document.addEventListener('click',event=>{if(!control.contains(event.target))close();});
  control.addEventListener('keydown',event=>{if(event.key==='Escape'){event.preventDefault();event.stopPropagation();close();trigger.focus();}});
- const addAction=(label,handler)=>{const b=document.createElement('button');b.type='button';b.className='account-menu-action';b.textContent=label;b.addEventListener('click',()=>{close();handler();});menu.append(b);return b;};
+ const addAction=(label,handler)=>{const b=document.createElement('button');b.type='button';b.className='account-menu-action';b.textContent=label;b.addEventListener('click',()=>{close();handler();});logout.before(b);return b;};
  const showDialog=(title)=>{
   container.innerHTML='<div class="modal-overlay" id="modalOverlay"><div class="modal account-profile-modal"><div class="modal-header"><h3></h3></div><div class="account-profile-body"></div><div class="modal-actions"></div></div></div>';
   const overlay=container.firstElementChild;overlay.querySelector('h3').textContent=title;
@@ -65,9 +62,8 @@
  addAction('🔐 Cambiar contraseña',()=>passwordSource.click());
  const demoSessionNotice=()=>{const dialog=showDialog('Sesión de prueba');const text=document.createElement('p');text.textContent='Esta copia utiliza una cuenta ficticia. El cambio de cuenta y el cierre de sesión se completarán con el acceso real al integrar esta interfaz.';dialog.body.append(text);dialog.actions.append(actionButton('Entendido',dialog.dismiss,true));};
  addAction('⇄ Cambiar de cuenta',()=>{if(window._pruebaAislada)demoSessionNotice();else logout.click();});
- logout.classList.add('account-menu-action','account-signout');menu.append(logout);
+
  logout.addEventListener('click',event=>{close();if(window._pruebaAislada){event.preventDefault();event.stopImmediatePropagation();demoSessionNotice();}},true);
- // El destino original de identidad se conserva para el observador de Firebase.
  const oldIdentity=document.getElementById('headerUsuarioTexto');
  if(oldIdentity)new MutationObserver(request).observe(oldIdentity,{childList:true,characterData:true,subtree:true});
  request();trigger.setAttribute('aria-expanded','false');

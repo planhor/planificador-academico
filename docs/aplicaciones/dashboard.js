@@ -1,4 +1,3 @@
-// Aplicación dashboard. Estado y servicios compartidos inyectados, sin copias de datos.
 (function(){
     window.PlanhorAplicaciones=window.PlanhorAplicaciones||{};
     window.PlanhorAplicaciones["dashboard"]={create(shared){
@@ -542,7 +541,6 @@ function renderDashboard(){
             const cont=document.getElementById('dashboardContenido');
             if(!cont) return;
             const seguimiento=window.PlanhorDistribucionEspacios?.obtenerSeguimiento?.(data)||[];
-            // Las relaciones y observaciones pueden cambiar sin variar los conteos generales.
             const resumenEspacios=seguimiento.reduce((cuentas,x)=>(cuentas[x.estado]=(cuentas[x.estado]||0)+1,cuentas),{});
             const sinRelacion=window.PlanhorDistribucionEspacios?.espaciosSinRelacion?.(data)?.length||0;
             const conflictosEspacios=window.PlanhorDistribucionEspacios?.catalogoEspacios?.(window.PlanhorDistribucionEspacios.obtenerDistribucion(data)?.filas||[]).filter(g=>g.conflicto).length||0;

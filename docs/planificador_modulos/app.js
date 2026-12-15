@@ -1,9 +1,7 @@
-// El script principal se ejecuta cuando Firebase autoriza al usuario
 window._iniciarApp = function() {
 if (window._appRuntimeInicializada) return;
 window._appRuntimeInicializada = true;
 (() => {
-    // Adaptador de compatibilidad: las aplicaciones comparten el estado existente.
     const applicationInstances=Object.create(null);
     const applicationServices={
 get PLANHOR_COLORES(){return PLANHOR_COLORES;},
@@ -105,7 +103,7 @@ get vincularSeccionAGrupo(){return vincularSeccionAGrupo;},
         return applicationInstances[name]||(applicationInstances[name]=window.PlanhorAplicaciones[name].create(applicationServices));
     }
 
-    const { genId, escapeHTML, escapeAttr, optionHTML, limpiarTexto, colorSeguro, limpiarImportado } = window.PlanificadorUtils || {};
+    const { genId, escapeHTML, escapeAttr, optionHTML, limpiarTexto, colorSeguro, limpiarImportado, preferenciasCalendario } = window.PlanificadorUtils || {};
     const DIAS = ['Lunes','Martes','Miércoles','Jueves','Viernes','Sábado'];
     const BLOQUES = [
         {n:1,inicio:'08:00',fin:'08:45',hIni:480,hFin:525},{n:2,inicio:'08:45',fin:'09:30',hIni:525,hFin:570},
@@ -227,16 +225,14 @@ get vincularSeccionAGrupo(){return vincularSeccionAGrupo;},
         redoStack=[];
         actualizarBotonesUndoRedo();
     }
-    // Parsea código de sección con formato: TIPO-CARRERA-NIVEL-PLAN-CURSO
-    // Ej: D-ING-N1-2023-A => { tipo:'D', carrera:'ING', nivel:'N1', plan:'2023', curso:'A' }
     function parsearCodigoSeccion(codigo) {
         if (!codigo || typeof codigo !== 'string') return null;
         const partes = codigo.split('-');
         if (partes.length < 3) return null;
         return {
-            tipo: partes[0] || '',         // D=diurno, V=vespertino
+            tipo: partes[0] || '',
             carrera: partes[1] || '',
-            nivel: partes[2] || '',         // N1, N2...
+            nivel: partes[2] || '',
             plan: partes[3] || '',
             curso: partes[4] || ''
         };
@@ -326,7 +322,8 @@ get vincularSeccionAGrupo(){return vincularSeccionAGrupo;},
         if(temaId==='usuario'&&data.configuracion?.temaUsuario?.temporadas){
             const usuario=data.configuracion.temaUsuario;
             const paleta=usuario.temporadas[nombreTemp]||usuario.temporadas.Otoño||PALETAS[nombreTemp]||PALETAS.Otoño;
-            return Object.assign({},paleta,{colores:Array.isArray(usuario.colores)&&usuario.colores.length?usuario.colores:PLANHOR_COLORES,espColor:usuario.espColor||PLANHOR_ESP_COLOR,extras:usuario.extras||TEMA_EXTRAS});
+            const individual=preferenciasCalendario(data).temas[id]||{};
+            return Object.assign({},paleta,{css:Object.assign({},paleta.css||{},individual.css||{}),colores:Array.isArray(individual.colores)&&individual.colores.length?individual.colores:(Array.isArray(usuario.colores)&&usuario.colores.length?usuario.colores:PLANHOR_COLORES),espColor:individual.espColor||usuario.espColor||PLANHOR_ESP_COLOR,extras:individual.extras||usuario.extras||TEMA_EXTRAS});
         }
         const tema=TEMAS_VISUALES[temaId]||TEMAS_VISUALES.planhor;
         const paleta=tema.temporadas[nombreTemp]||tema.temporadas.Otoño||PALETAS[nombreTemp]||PALETAS.Otoño;
@@ -750,6 +747,7 @@ get vincularSeccionAGrupo(){return vincularSeccionAGrupo;},
 
     const FichaDocente = window.PlanificadorFichaDocente.create({
         getData: () => data,
+        nnVista: VistaHorario.nnVista,
         DIAS,
         BLOQUES,
         SALA_VIRTUAL_ID,
@@ -930,6 +928,8 @@ get vincularSeccionAGrupo(){return vincularSeccionAGrupo;},
     }
 
     const Configuracion = window.PlanificadorConfiguracion.create({
+        abrirCentroAyuda,
+        alGuardarDesdeGuia,
         getData: () => data,
         TEMPORADAS,
         FUENTES_APP,
@@ -956,6 +956,34 @@ get vincularSeccionAGrupo(){return vincularSeccionAGrupo;},
         toast
     });
     const abrirConfiguracion = Configuracion.abrirConfiguracion;
+    const guiaInicial=window.PlanhorPrimerUso?.crear({
+        identidad:()=>window._fb?.auth?.currentUser?.uid||'',
+        realizado:accion=>{
+            if(accion==='secciones'&&data.niveles.length&&data.secciones.length)return 'Ya tienes un nivel y una sección.';
+            if(accion==='asignaturas'&&data.asignaturas.length)return 'Ya tienes una asignatura.';
+            if(accion==='docentes'&&data.docentes.some(d=>d.id!==DOCENTE_NN_ID))return 'Ya tienes un docente.';
+            if(accion==='salas'&&data.salas.some(s=>s.id!==SALA_VIRTUAL_ID&&s.id!==SALA_TRO2_ID))return 'Ya tienes una sala.';
+            if(accion==='planificacion'&&data.planificaciones.length)return 'Ya tienes un bloque en la planificación.';
+            if(accion==='vistaHorarios'&&data.planificaciones.length&&document.querySelector('#panelVistaHorarios.active'))return 'Vista Horarios abierta. Confirma si ya revisaste tu clase.';
+            return '';
+        },
+        ir:accion=>{
+            if(accion==='temporadas'){ Configuracion.abrirGestionTemporadas(); document.querySelector('#tempNombre_0')?.focus(); return; }
+            if(accion==='ajustes'){ abrirConfiguracion(); document.querySelector('#cfgBloquesDiarios')?.focus(); return; }
+            if(Object.hasOwn(PANEL_POR_TAB,accion)&&activarTab(accion)) document.querySelector(`.tab-btn[data-tab="${accion}"]`)?.focus();
+        }
+    });
+    function abrirCentroAyuda(modo='indice',retornoGuardado=false){
+        const tab=document.querySelector('.tab-btn.active')?.dataset.tab||'dashboard';
+        Configuracion.abrirAyudaApp({modo,tab,guia:guiaInicial,retornoGuardado});
+        return true;
+    }
+    function alGuardarDesdeGuia(accion,guardado){
+        if(!guiaInicial?.seguirGuardado(accion,guardado))return false;
+        document.querySelector('#modalContainer > #modalOverlay')?.remove();
+        abrirCentroAyuda('paso',true);
+        return true;
+    }
     const actualizarSelectorTemporada = Configuracion.actualizarSelectorTemporada;
     const actualizarIndicadorPaleta = Configuracion.actualizarIndicadorPaleta;
 
@@ -1008,7 +1036,7 @@ get vincularSeccionAGrupo(){return vincularSeccionAGrupo;},
                     <div class="form-group">
                         <label class="form-label">Temporada activa</label>
                         <select class="form-select" id="inicioTemporadaSelect">
-                            ${temporadas.map(t=>optionHTML(t.id,`${t.temporada} ${t.anio}`,t.id===actual)).join('')}
+                            ${temporadas.map(t=>optionHTML(t.id,`${window.PlanificadorUtils.etiquetaTemporada(t,data)} ${t.anio}`,t.id===actual)).join('')}
                         </select>
                     </div>
                     <div class="modal-actions">
@@ -1343,6 +1371,7 @@ get vincularSeccionAGrupo(){return vincularSeccionAGrupo;},
     }
     function normalizarDatos() {
         data.configuracion = Object.assign(JSON.parse(JSON.stringify(CONFIG_DEFAULT)), data.configuracion || {});
+        data.preferenciasCalendario=preferenciasCalendario(data);
         ordenarTemporadas();
         data.configuracion.dashboard = Object.assign({}, CONFIG_DEFAULT.dashboard, data.configuracion.dashboard || {});
         if(!data.configuracion.perfilesUsuarios || typeof data.configuracion.perfilesUsuarios!=='object' || Array.isArray(data.configuracion.perfilesUsuarios)) data.configuracion.perfilesUsuarios={};
@@ -1800,7 +1829,6 @@ get vincularSeccionAGrupo(){return vincularSeccionAGrupo;},
         renderTabActual();
     }
 
-    // Contrato de presentación: expone solo la identidad de la sesión actual.
     function publicarCuentaActual(){
         const user=window._fb?.auth?.currentUser;
         const email=user?.email||window._usuarioActual||'';
@@ -2037,7 +2065,6 @@ get vincularSeccionAGrupo(){return vincularSeccionAGrupo;},
 
     function validarDatosImportados(d) {
         if (!d || typeof d !== 'object' || Array.isArray(d)) return false;
-        // Verificar que las colecciones principales existen y son arrays
         const arraysClave = ['carreras','niveles','secciones','asignaturas','docentes','salas','asignaturaCarreraNivel','planificaciones'];
         for (const campo of arraysClave) {
             if (!Array.isArray(d[campo])) return false;
@@ -2048,7 +2075,6 @@ get vincularSeccionAGrupo(){return vincularSeccionAGrupo;},
         if(d.gruposElectivos!==undefined && (!Array.isArray(d.gruposElectivos) || d.gruposElectivos.length>5000)) return false;
         if(d.vinculosElectivos!==undefined && (!Array.isArray(d.vinculosElectivos) || d.vinculosElectivos.length>10000)) return false;
         if(d.cargasExternasDocente!==undefined && (!Array.isArray(d.cargasExternasDocente) || d.cargasExternasDocente.length>5000)) return false;
-        // Verificar que configuracion es un objeto (no null ni array)
         if (!d.configuracion || typeof d.configuracion !== 'object' || Array.isArray(d.configuracion)) return false;
         return true;
     }
@@ -2056,6 +2082,7 @@ get vincularSeccionAGrupo(){return vincularSeccionAGrupo;},
         const limpio=limpiarImportado(raw);
         if (!validarDatosImportados(limpio)) return null;
         limpio.configuracion = Object.assign({}, JSON.parse(JSON.stringify(CONFIG_DEFAULT)), limpio.configuracion);
+        limpio.preferenciasCalendario=preferenciasCalendario(limpio);
         limpio.modoPlan=false;
         limpio.temporadas = Array.isArray(limpio.temporadas) ? limpio.temporadas.map(t=>({
             id:limpiarTexto(t.id)||genId(),
@@ -2478,7 +2505,7 @@ get vincularSeccionAGrupo(){return vincularSeccionAGrupo;},
                 <h3>Importar respaldo</h3>
                 <p style="font-size:0.85rem;color:var(--text-secondary);margin:0 0 10px;">Archivo: <strong>${escapeHTML(nombreArchivo)}</strong></p>
                 <table style="width:100%;border-collapse:collapse;font-size:0.82rem;margin-bottom:12px;">${filas}</table>
-                <p style="font-size:0.8rem;color:var(--text-secondary);margin:0 0 12px;">Se guardará un respaldo local del estado actual antes de reemplazar los datos.</p>
+                <p style="font-size:0.8rem;color:var(--text-secondary);margin:0 0 12px;">Se verificará un punto de recuperación local antes de reemplazar los datos e intentar sincronizar el respaldo importado.</p>
                 <div style="display:flex;gap:8px;justify-content:flex-end;">
                     <button class="btn btn-sm" id="btnCancelarImportacion">Cancelar</button>
                     <button class="btn btn-primary btn-sm" id="btnConfirmarImportacion">Importar</button>
@@ -2509,11 +2536,13 @@ get vincularSeccionAGrupo(){return vincularSeccionAGrupo;},
                     if (!imported) { toast('El respaldo no tiene el formato esperado','error'); return; }
                     const confirmado = await confirmarImportacion(imported, file.name);
                     if(!confirmado) { toast('Importación cancelada','info'); return; }
-                    guardarRespaldoAntesDeImportar();
-                    crearPuntoRecuperacion('antes_importar_respaldo_json');
+                    const respaldoPrevio=await crearPuntoRecuperacion('antes_importar_respaldo_json');
+                    if(!respaldoPrevio) return toast('Importación cancelada: no se pudo proteger el estado actual. Descarga un respaldo antes de volver a intentar.','error');
                     aplicarDatosImportados(imported);
                     asegurarEstructuraImportada();
-                    normalizarDatos(); reconstruirIndices(); guardar({forzar:true}); actualizarSelectorTemporada(); aplicarPaleta(); aplicarFuente(); actualizarIndicadorPaleta(); refrescarTodo();
+                    normalizarDatos(); reconstruirIndices(); actualizarSelectorTemporada(); aplicarPaleta(); aplicarFuente(); actualizarIndicadorPaleta(); refrescarTodo();
+                    const guardado=await guardar({forzar:true});
+                    if(!guardado) return toast('No se confirmó la sincronización del respaldo importado. El punto anterior sigue disponible en Configuración.','error');
                     toast('Respaldo importado correctamente','success');
                 } catch(err) {
                     toast('No se pudo importar el respaldo','error');
@@ -2950,11 +2979,10 @@ get vincularSeccionAGrupo(){return vincularSeccionAGrupo;},
             }
         }
     });
-    // Cerrar sesión Firebase
     document.getElementById('btnCerrarSesion').addEventListener('click', async ()=>{
         if (confirm('¿Cerrar sesión?')) {
-            try { await window._fb.signOut(window._fb.auth); } catch(e) {}
-            window._usuarioActual = null;
+            try { await window._fb.signOut(window._fb.auth); }
+            catch(e) { toast('No se pudo cerrar la sesión. Inténtalo nuevamente.','error'); }
         }
     });
     async function ejecutarAccionMenu(action) {
@@ -2972,6 +3000,7 @@ get vincularSeccionAGrupo(){return vincularSeccionAGrupo;},
                 break;
             case 'cambiarPassword': abrirCambioPassword(); break;
             case 'abrirConfiguracion': abrirConfiguracion(); break;
+            case 'abrirCentroAyuda': abrirCentroAyuda(); break;
             case 'abrirMenuLimpiar': abrirMenuLimpiar(); break;
             case 'limpiarPlanificacion': await limpiarPlanificacion(); break;
             case 'limpiarTemporada': await limpiarTemporada(); break;
@@ -2999,6 +3028,11 @@ get vincularSeccionAGrupo(){return vincularSeccionAGrupo;},
         document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active')); btn.classList.add('active');
         document.querySelectorAll('.tab-panel').forEach(p=>p.classList.remove('active'));
         document.getElementById(PANEL_POR_TAB[tab]).classList.add('active');
+        const btnAyuda=document.getElementById('btnAyudaContextual');
+        if(btnAyuda&&guiaInicial){
+            const nombre='Ayuda de '+guiaInicial.etiqueta(tab);
+            btnAyuda.title=nombre; btnAyuda.setAttribute('aria-label',nombre);
+        }
         renderTabActual();
         return true;
     }
@@ -3163,8 +3197,6 @@ get vincularSeccionAGrupo(){return vincularSeccionAGrupo;},
         toast(sec?`Sección ${detalle} localizada para revisión`:`Abriendo Secciones para revisar ${detalle}`,'info');
     }
     document.querySelectorAll('.tab-btn').forEach(btn=>btn.addEventListener('click',()=>activarTab(btn.dataset.tab)));
-    // ─── Navegación por teclado ────────────────────────────────────────────────
-    // Helpers para mover foco dentro de listas y popups
     function kbNavList(items, currentIndex, direction) {
         if (!items.length) return -1;
         let next = currentIndex + direction;
@@ -3179,12 +3211,10 @@ get vincularSeccionAGrupo(){return vincularSeccionAGrupo;},
             items[idx].scrollIntoView({ block:'nearest' });
         }
     }
-    // Obtiene el índice actualmente enfocado en una colección de elementos
     function kbCurrentIndex(items) {
         return Array.from(items).findIndex(el => el.classList.contains('kb-focus'));
     }
 
-    // Navegación dentro de un popup de acción abierto
     function kbPopupNav(direction) {
         if (!App._popupAbierto) return false;
         const btns = Array.from(App._popupAbierto.querySelectorAll('button'));
@@ -3196,13 +3226,11 @@ get vincularSeccionAGrupo(){return vincularSeccionAGrupo;},
         if (!App._popupAbierto) return false;
         const focused = App._popupAbierto.querySelector('button.kb-focus');
         if (focused) { focused.click(); return true; }
-        // Si no hay ninguno enfocado aún, activar el primero
         const first = App._popupAbierto.querySelector('button');
         if (first) { first.click(); return true; }
         return false;
     }
 
-    // Navegación dentro de una lista .search-results visible
     function kbSearchNav(listEl, direction) {
         if (!listEl || !listEl.classList.contains('show')) return false;
         const items = Array.from(listEl.querySelectorAll('li'));
@@ -3214,13 +3242,11 @@ get vincularSeccionAGrupo(){return vincularSeccionAGrupo;},
         if (!listEl || !listEl.classList.contains('show')) return false;
         const focused = listEl.querySelector('li.kb-focus');
         if (focused) { focused.click(); inputEl?.blur(); return true; }
-        // Sin foco explícito: activar el primero visible
         const first = listEl.querySelector('li');
         if (first) { first.click(); inputEl?.blur(); return true; }
         return false;
     }
 
-    // Detecta qué search-results está activo según el input con foco
     function getActiveSearchPair() {
         const active = document.activeElement;
         if (!active) return null;
@@ -3230,11 +3256,9 @@ get vincularSeccionAGrupo(){return vincularSeccionAGrupo;},
         return list ? { input: active, list } : null;
     }
 
-    // Detecta si hay un modal abierto y encuentra su botón principal (Guardar/Aceptar/Confirmar)
     function getModalPrimaryBtn() {
         const overlay = document.getElementById('modalOverlay');
         if (!overlay) return null;
-        // Buscar por clase primaria primero, luego por ID conocidos
         return overlay.querySelector('.btn-primary') ||
                overlay.querySelector('button[id*="Guardar"]') ||
                overlay.querySelector('button[id*="guardar"]') ||
@@ -3251,46 +3275,38 @@ get vincularSeccionAGrupo(){return vincularSeccionAGrupo;},
         const keyLower = String(e.key||'').toLowerCase();
         const searchPair = getActiveSearchPair();
 
-        // ── Undo / Redo ──────────────────────────────────────────────────────
+        const ayuda=document.getElementById('helpOverlay');
+        if(ayuda){
+            if(e.key==='Escape'){e.preventDefault(); ayuda.querySelector('#btnCerrarAyuda')?.click();}
+            return;
+        }
+
         if(!editable && (e.ctrlKey||e.metaKey) && keyLower==='z' && !e.shiftKey){ e.preventDefault(); deshacer(); return; }
         if(!editable && (e.ctrlKey||e.metaKey) && ((keyLower==='z' && e.shiftKey) || keyLower==='y')){ e.preventDefault(); rehacer(); return; }
 
-        // ── Escape: cerrar capas de afuera hacia adentro ─────────────────────
         if (e.key === 'Escape') {
             const modalOverlay = document.getElementById('modalOverlay');
             if (hayMovimiento() && !modalOverlay) { cancelarMovimiento(); e.preventDefault(); return; }
-            // 1. Popup de acción de celda
             if (App._popupAbierto) { cerrarPopupAccion(); e.preventDefault(); return; }
-            // 2. Listas de búsqueda abiertas
             const openList = document.querySelector('.search-results.show');
             if (openList) { openList.classList.remove('show'); openList.querySelectorAll('li').forEach(li=>li.classList.remove('kb-focus')); e.preventDefault(); return; }
-            // 3. Dropdowns de menú abiertos
             const openDropdown = document.querySelector('.dropdown-menu.show');
             if (openDropdown) { openDropdown.classList.remove('show'); e.preventDefault(); return; }
-            // 4. Modal abierto
             if (modalOverlay) { cerrarModal(); e.preventDefault(); return; }
             return;
         }
 
-        // ── Flechas: navegación en popup y listas de búsqueda ────────────────
         if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
             const dir = e.key === 'ArrowDown' ? 1 : -1;
-            // Popup de acción
             if (App._popupAbierto) { e.preventDefault(); kbPopupNav(dir); return; }
-            // Lista de búsqueda activa
             if (searchPair) { e.preventDefault(); kbSearchNav(searchPair.list, dir); return; }
         }
 
-        // ── Enter: confirmar selección o acción principal ────────────────────
         if (e.key === 'Enter' && !inTextArea) {
-            // 1. Popup de acción abierto
             if (App._popupAbierto) { e.preventDefault(); kbPopupEnter(); return; }
-            // 2. Lista de búsqueda activa con foco (tiene prioridad sobre el modal)
             if (searchPair && searchPair.list.classList.contains('show')) {
                 e.preventDefault(); kbSearchEnter(searchPair.input, searchPair.list); return;
             }
-            // 3. Modal abierto: Enter confirma siempre, incluso desde un input de texto
-            //    Excepción: si el foco está en un <select> con lista desplegable nativa, no interferir
             const modalBtn = getModalPrimaryBtn();
             if (modalBtn && e.target.tagName !== 'SELECT') {
                 e.preventDefault(); modalBtn.click(); return;
@@ -3399,9 +3415,14 @@ get vincularSeccionAGrupo(){return vincularSeccionAGrupo;},
         inicializarModuloSeguro('Distribución semanal de espacios',()=>{distribucionEspaciosUI=window.PlanhorDistribucionEspaciosUI.create({container:document.getElementById('gestorDistribucionEspacios'),asegurarXLSX,getData:()=>data,guardar,pushUndo,irPlanificador:(id,opciones)=>irASeccion(id,opciones),irOptimizador:()=>activarTab('organizarSalas')});});
         inicializarAnimacionesResultados();
         refrescarInicial();
-        window._planhorStartupSync?.hide();
-        // Sin autoguardado por intervalo — cada acción llama a guardar() directamente
-        // Esto evita que un usuario pise los cambios del otro en entorno multiusuario
+        document.getElementById('btnAyudaContextual')?.addEventListener('click',()=>abrirCentroAyuda('modulo'));
+        const areas=['carreras','niveles','secciones','asignaturas','planificaciones','cargasExternasDocente'];
+        const hayTrabajo=[data,...Object.values(data.temporadaData||{})].some(t=>areas.some(k=>t?.[k]?.length)||t?.docentes?.some(d=>d.id!==DOCENTE_NN_ID)||t?.salas?.some(s=>s.id!==SALA_VIRTUAL_ID&&s.id!==SALA_TRO2_ID));
+        if(guiaInicial&&!guiaInicial.leer().visto&&!data._revisionId&&!data._version&&!hayTrabajo){
+            guiaInicial.guardar(0);
+            abrirCentroAyuda();
+        }
+        window._planhorStartupSync?.completar();
     }).catch(error=>{
         console.error('No se pudo iniciar Planhor:', error);
         window._planhorStartupSync?.hide();
@@ -3414,7 +3435,7 @@ get vincularSeccionAGrupo(){return vincularSeccionAGrupo;},
         });
     });
 })();
-}; // fin window._iniciarApp
+};
 
 if (window._appDebeIniciar && !window._appIniciada) {
     window._appDebeIniciar = false;

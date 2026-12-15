@@ -1356,13 +1356,31 @@
             const bloqueInfo=ctx.getBloque(plan.bloque);
             const idGestor=idGestorBloqueVisible(plan,visible);
             const titulo=[asig?.codigo,asig?.nombre].filter(Boolean).join(' - ')||'Asignatura';
+            const grupos=(ctx.getGruposDictacion?.()||data.gruposDictacion||[]).filter(g=>
+                !g.fusionDesvinculada && mismoId(g.seccionMadreId,plan.seccionId) &&
+                [g.asignaturaId,...(g.asignaturasEquivalentesIds||[])].some(id=>mismoId(id,plan.asignaturaId))
+            );
+            const grupo=!visible.electivaObjetivo?(visible.grupo|| (grupos.length===1?grupos[0]:null)):null;
+            const rel=(data.asignaturaSeccion||[]).find(r=>mismoId(r.asignaturaId,plan.asignaturaId)&&mismoId(r.seccionId,plan.seccionId));
+            const gestor=data.gestorSecciones||{};
+            const norm=v=>String(v??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().toUpperCase();
+            const referencias=(!grupo&&!visible.vinculado&&!rel?.fusionDesvinculada&&rel?.idGestor&&asig?.codigo&&gestor.ultimaCargaId)
+                ? (gestor.ids||[]).filter(x=>mismoId(x.cargaId,gestor.ultimaCargaId)&&String(x.idSeccion??'').trim()===String(rel.idGestor).trim()&&norm(x.asignaturaCodigo)===norm(asig.codigo)) : [];
+            const registroPendiente=referencias.length===1&&referencias[0].estado==='pendiente_externa'?referencias[0]:null;
+            const referencia=registroPendiente?.madreDetectada?registroPendiente:null;
+            const madresEnFilas=referencia?[...new Set((gestor.filas||[]).filter(f=>
+                mismoId(f.cargaId,gestor.ultimaCargaId)&&String(f.idSeccion??'').trim()===String(rel.idGestor).trim()&&
+                norm(f.codigoAsignatura)===norm(asig.codigo)&&norm(f.tipo).includes('PLANIFICADA')&&norm(f.seccion)
+            ).map(f=>norm(f.seccion)))]:[];
+            const externa=referencia&&(madresEnFilas.length===0||(madresEnFilas.length===1&&madresEnFilas[0]===norm(referencia.madreDetectada)))?referencia:null;
+            const pendienteExterna=!!(!grupo&&!visible.vinculado&&!rel?.fusionDesvinculada&&(referencias.some(x=>x.estado==='pendiente_externa')||String(rel?.origen||'').includes('heredada-externa')));
             const subtitulo=[
                 `${ctx.DIAS[plan.dia]} B${plan.bloque}${bloqueInfo?` · ${bloqueInfo.inicio}-${bloqueInfo.fin}`:''}`,
                 plan.tipoPresencial===false?'Virtual':'Presencial',
-                visible.electivaObjetivo?'Ventana electiva':visible.vinculado?'Heredada':'Se dicta aquí'
+                visible.electivaObjetivo?'Ventana electiva':visible.vinculado?'Heredada':pendienteExterna?'Madre externa pendiente':'Se dicta aquí'
             ].filter(Boolean).join(' · ');
             const filas=[
-                ['Sección', visible.electivaObjetivo?`${nombreSeccion(secId)} · origen ${nombreSeccion(plan.seccionId)}`:visible.vinculado?`${nombreSeccion(secId)} · madre ${nombreSeccion(plan.seccionId)}`:nombreSeccion(plan.seccionId)],
+                ['Sección', pendienteExterna?(externa?.madreDetectada||'Pendiente de identificar'):nombreSeccion((visible.vinculado||visible.electivaObjetivo)?(visible.seccionOrigenId||plan.seccionId):plan.seccionId)],
                 idGestor?['ID sección', idGestor]:null,
                 (plan.revisionMarcada||plan.estadoGestionExterna)?['Seguimiento', plan.estadoGestionExterna==='acordada'?'Acordada':plan.estadoGestionExterna==='gestion'?'En gestión':'Marcada para revisión']:null,
                 ['Docente', docenteNombre(doc)],
@@ -1586,6 +1604,9 @@
                 : {ocupada:secId&&seccionOcupadaVisible(secId,dia,bloque,Object.assign({},opciones,{planes})),seccionId:secId};
             const doc=data.docentes.find(d=>d.id===docId); if(!doc) return {ok:false};
             if(dia===5 && bloque>data.configuracion.sabadoHastaBloque) return {ok:false};
+            const salaNN=opciones.salaId ?? data.sel.salaId;
+            const tipoNN=opciones.tipo ?? data.sel.tipo;
+            if(docId===ctx.DOCENTE_NN_ID && tipoNN==='presencial' && salaNN && salaNN!==ctx.SALA_VIRTUAL_ID && salaNN!==ctx.SALA_TRO2_ID && planes.some(p=>String(p.salaId)===String(salaNN) && Number(p.dia)===Number(dia) && Number(p.bloque)===Number(bloque))) return {ok:false};
             if(docId===ctx.DOCENTE_NN_ID){
                 if(ocupacionSec.ocupada) return {ok:false,msg:`Tope en ${nombreSeccion(ocupacionSec.seccionId)}`};
                 return {ok:true,sug:true,nn:true};
@@ -1959,6 +1980,32 @@
             if(top<minTop) top=minTop;
             popup.style.left=`${Math.round(left)}px`;
             popup.style.top=`${Math.round(top)}px`;
+            popup.querySelectorAll('.action-popup-submenu').forEach(submenu=>{
+                const panel=submenu.querySelector('.action-popup-submenu-panel');
+                if(!panel) return;
+                const ajustar=()=>{
+                    const previoDisplay=panel.style.display, previoVisibility=panel.style.visibility;
+                    panel.style.display='block';
+                    panel.style.visibility='hidden';
+                    panel.style.boxSizing='border-box';
+                    panel.style.minWidth=`${Math.min(210,Math.max(0,window.innerWidth-2*margen))}px`;
+                    panel.style.maxWidth=`${Math.max(0,window.innerWidth-2*margen)}px`;
+                    panel.style.maxHeight=`${Math.max(0,window.innerHeight-2*margen)}px`;
+                    panel.style.overflowY='auto';
+                    const rect=submenu.getBoundingClientRect();
+                    const anchoPanel=panel.offsetWidth, altoPanel=panel.offsetHeight;
+                    let xPanel=rect.right-2;
+                    if(xPanel+anchoPanel>window.innerWidth-margen) xPanel=rect.left-anchoPanel+2;
+                    xPanel=Math.max(margen,Math.min(xPanel,window.innerWidth-anchoPanel-margen));
+                    const yPanel=Math.max(margen,Math.min(rect.top,window.innerHeight-altoPanel-margen));
+                    panel.style.left=`${Math.round(xPanel-rect.left)}px`;
+                    panel.style.top=`${Math.round(yPanel-rect.top)}px`;
+                    panel.style.display=previoDisplay;
+                    panel.style.visibility=previoVisibility;
+                };
+                submenu.addEventListener('mouseenter',ajustar);
+                submenu.addEventListener('focusin',ajustar);
+            });
         }
 
         function mostrarPopupAlternativasCelda(cell, visibles, evento=null){
@@ -2397,7 +2444,7 @@
                         aplicarOcupacionDocenteCelda(cell,di,b.n,planExistente,docId);
                         aplicarOcupacionSalaCelda(cell,di,b.n,planExistente,mm.salaId);
                     } else if(!planExistente){
-                        const disp=checkDisponibilidad(docId,di,b.n,secId,{ignorarIds:[mm.plan.id],asignaturaId:mm.plan.asignaturaId});
+                        const disp=checkDisponibilidad(docId,di,b.n,secId,{ignorarIds:[mm.plan.id],asignaturaId:mm.plan.asignaturaId,salaId:mm.salaId,tipo:mm.plan.tipoPresencial===false?'virtual':'presencial'});
                         const docenteOcupado=aplicarOcupacionDocenteCelda(cell,di,b.n,null,docId);
                         const salaOcupada=aplicarOcupacionSalaCelda(cell,di,b.n,null,mm.salaId);
                         if(docenteOcupado||salaOcupada){
@@ -2469,7 +2516,7 @@
                 const idsCambiar = planesCambiar.map(p=>p.id);
                 const docenteNuevo = data.docentes.find(d=>d.id===nuevoDocenteId);
                 const planesRestantes = ctx.getPlanificacionesFiltradas(idsCambiar);
-                if (docenteNuevo && !docenteNuevo.autorizadoExceder) {
+                if (docenteNuevo && nuevoDocenteId!==ctx.DOCENTE_NN_ID && !docenteNuevo.autorizadoExceder) {
                     const totalTrasCambio = planesRestantes.filter(p=>p.docenteId===nuevoDocenteId).length + planesCambiar.length;
                     if (totalTrasCambio > data.configuracion.bloquesSemestralesMax) {
                         ctx.toast('Error: límite semestral excedido', 'error');
@@ -2507,7 +2554,6 @@
             document.getElementById('modalOverlay').onclick=(e)=>{if(e.target===e.currentTarget)ctx.cerrarModal();};
         }
 
-        // Servicio compartido por Organizar salas. Solo cambia salaId; conserva horario y relaciones.
         function grupoOrganizarSalas(planId,modo){
             const data=getData();
             const origen=data.planificaciones.find(p=>mismoId(p.id,planId));
@@ -2558,13 +2604,11 @@
             });
             ctx.auditoria?.('salas_reorganizadas',{cantidad:cambios.length,cambios});
             ctx.reconstruirIndices();
-            // Mostrar el cambio validado sin esperar la transacción remota.
             ctx.refrescarTodo?.();
             const guardado=await ctx.guardar();
             return {ok:true,cantidad:cambios.length,guardado,msg:guardado===false?'Traslado guardado localmente; sincronización pendiente.':'Sala actualizada. Puedes deshacer desde la barra superior.'};
         }
 
-        // Mismo tramo contiguo que el movimiento grupal del Planificador.
         function grupoContinuoManual(planId){
             const planes=getData().planificaciones, p=planes.find(x=>mismoId(x.id,planId));
             if(!p||p.fijo||p.esCargaExterna)return [];
@@ -2575,7 +2619,6 @@
             for(let b=Number(p.bloque)+1;porBloque.has(b);b++)grupo.push(porBloque.get(b));
             return grupo;
         }
-        // Ajuste fino individual: conserva identidad, docente, sala y relaciones.
         function validarMovimientoManual(planId,dia,bloque,esperado){
             const data=getData(),plan=data.planificaciones.find(p=>mismoId(p.id,planId));
             const falla=msg=>({ok:false,msg});

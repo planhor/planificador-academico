@@ -1,6 +1,3 @@
-/* Movimiento de la capa visual local de Planhor.
- * Duraciones, curvas, transiciones y keyframes. Ver MANTENIMIENTO.md.
- * Mantener el orden de las reglas: conserva los efectos actuales. */
 .application-settings .dropdown-menu{transition:opacity 140ms ease,visibility 140ms!important;}
 .planning-automation[open] .planning-automation-options{animation:planhorFloatingIn 140ms ease-out both;}
 @media (prefers-reduced-motion:reduce){.application-settings .dropdown-menu{transition:none!important;}
@@ -43,7 +40,6 @@ html[data-planhor-motion=full] :where(#appRoot,#modalContainer,#motorOverlay,#th
 .navigation-canvas{transition:none!important;}
 :root{--sidebar-motion:180ms;--sidebar-ease:cubic-bezier(.25,.1,.25,1);}
 html[data-planhor-motion=full] .application-sidebar :is(.tab-nav,.application-settings-button){transition:clip-path var(--sidebar-motion) var(--sidebar-ease)!important;}
-/* El modo full explícito mantiene el mismo movimiento en fondo y recorte. */
 html[data-planhor-motion=full] .application-sidebar::before{transition:transform var(--sidebar-motion) var(--sidebar-ease)!important;}
 html[data-planhor-motion=full] .application-sidebar :is(.navigation-label,.application-sidebar-heading>span,.application-season-content,.application-search-content,.application-season-compact,.application-search-compact){transition:opacity var(--sidebar-motion) var(--sidebar-ease),visibility 0s linear!important;}
 html[data-planhor-motion=full].application-menu-collapsed .application-sidebar :is(.navigation-label,.application-sidebar-heading>span,.application-season-content,.application-search-content){transition:opacity var(--sidebar-motion) var(--sidebar-ease),visibility 0s linear var(--sidebar-motion)!important;}

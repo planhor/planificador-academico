@@ -1,4 +1,3 @@
-// Organizar salas: vista de la semana ideal sobre el estado compartido de Planhor.
 (function(){
     window.PlanhorAplicaciones=window.PlanhorAplicaciones||{};
     window.PlanhorAplicaciones['organizar-salas']={create(ctx){
@@ -106,7 +105,8 @@
                         html+=`<div class="slot" data-room="${attr(s.id)}" data-block="${b.n}" style="grid-column:${i+1};grid-row:${index+2}">${items.map(p=>{
                             const sec=data().secciones.find(s=>String(s.id)===String(p.seccionId));
                             const title=[nombre(p),sec?.nombre||'',s.nombre,ctx.DIAS[state.day]+' B'+b.n,p.fijo?'Bloque fijo':''].filter(Boolean).join(' · ');
-                            return `<button type="button" class="lesson" style="--om-subject-color:${attr(ctx.colorAsignaturaPlanhor?.(data().asignaturas.find(a=>String(a.id)===String(p.asignaturaId)))||'#dce4ec')}" data-os-plan="${attr(p.id)}" aria-label="${attr(title)}" aria-pressed="false">${p.fijo?'🔒 ':''}<span class="lesson-name">${h(data().asignaturas.find(a=>String(a.id)===String(p.asignaturaId))?.nombre||nombre(p))}</span><span class="lesson-section">${h(sec?.nombre||'Sin sección')}</span></button>`;
+                            const contenido=ctx.contenidoBloqueOptimizador?ctx.contenidoBloqueOptimizador(p):`${p.fijo?'🔒 ':''}<span class="lesson-name">${h(data().asignaturas.find(a=>String(a.id)===String(p.asignaturaId))?.nombre||nombre(p))}</span><span class="lesson-section">${h(sec?.nombre||'Sin sección')}</span>`;
+                            return `<button type="button" class="lesson" style="--om-subject-color:${attr(ctx.colorAsignaturaPlanhor?.(data().asignaturas.find(a=>String(a.id)===String(p.asignaturaId)))||'#dce4ec')}" data-os-plan="${attr(p.id)}" title="${attr(title)}" aria-label="${attr(title)}" aria-pressed="false">${contenido}</button>`;
                         }).join('')}</div>`;
                     });
                 });
@@ -264,6 +264,12 @@
         window.addEventListener('resize',ajustarAltura);
         window.addEventListener('blur',()=>{if(drag){cleanup();paint();notify('Traslado cancelado.');}});
         if(window.ResizeObserver)new ResizeObserver(ajustarAltura).observe(root);
-        return {render};
+        function seleccionarCoincidencia(id){
+            const p=plan(id);if(!p)return false;
+            cleanup();state.selected=p.id;state.keyboardRoom=null;state.moveMode='single';paint();
+            notify(`${nombre(p)} seleccionado. Arrastra el indicador o usa las flechas para elegir sala.`);
+            return true;
+        }
+        return {render,seleccionarCoincidencia};
     }};
 })();

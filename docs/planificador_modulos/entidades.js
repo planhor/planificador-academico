@@ -1,6 +1,5 @@
 (function(){
     function createEntidades(ctx){
-    // Adaptador de compatibilidad: las aplicaciones comparten el estado existente.
     const applicationInstances=Object.create(null);
     const applicationServices={
 get CRITERIOS_ASIGNATURA(){return CRITERIOS_ASIGNATURA;},
@@ -510,7 +509,7 @@ get vinculosElectivosSeccion(){return vinculosElectivosSeccion;},
         function renderAsignaturas(...args){ return applicationModule('asignaturas').renderAsignaturas(...args); }
 
         function etiquetaTemporada(t){
-            return t ? `${t.temporada} ${t.anio}` : 'Temporada';
+            return t ? `${window.PlanificadorUtils.etiquetaTemporada(t,getData())} ${t.anio}` : 'Temporada';
         }
 
         function temporadasOrigenDisponibles(){

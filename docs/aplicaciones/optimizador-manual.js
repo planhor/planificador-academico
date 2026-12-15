@@ -1,11 +1,9 @@
-/* Ajuste fino sobre el estado y los servicios de Planificación. Sin copia de datos. */
 (function(){
  window.PlanhorAplicaciones=window.PlanhorAplicaciones||{};
  window.PlanhorAplicaciones['optimizador-manual']={create(ctx){
   const root=document.getElementById('panelOptimizadorManual'),h=ctx.escapeHTML,a=ctx.escapeAttr;
   let mode='salas',filter='',specialty='',query='',selected=null,expected=null,busy=false,season=null,menu=null;
   root.innerHTML=`<div class="om-toolbar"><strong>Optimizador manual</strong><div role="group" aria-label="Vista del optimizador">${[['salas','Salas'],['docentes','Docentes'],['asignaturas','Asignaturas']].map(([v,n])=>`<button class="btn" data-om-view="${v}" aria-pressed="${v==='salas'}">${n}</button>`).join('')}</div></div><div id="panelOrganizarSalas" class="tab-panel active"></div><div class="om-temporal" hidden><aside class="om-controls"><label id="om-label" for="om-filter">Docente</label><select id="om-filter" class="form-select"></select><p>Selecciona un bloque y arrástralo a un horario disponible, o selecciona el destino con un clic.</p><div id="om-selection" role="status" aria-live="polite"></div></aside><div class="om-grid-wrap"><div class="om-grid" role="group" aria-label="Horario de ajuste manual"></div></div></div>`;
-  // Sustituir el control inicial por filtros y ayudas propias de cada vista.
   const controls=root.querySelector('.om-controls');
   const toolbar=root.querySelector('.om-toolbar');
   const viewTooltip=document.createElement('div');viewTooltip.id='om-view-tooltip';viewTooltip.className='om-view-tooltip';viewTooltip.setAttribute('role','tooltip');viewTooltip.hidden=true;document.body.append(viewTooltip);
@@ -35,7 +33,13 @@
   controls.querySelectorAll('#om-specialty-field,#om-search-field').forEach(field=>field.classList.add('om-field'));
   const gridWrap=root.querySelector('.om-grid-wrap'),schedule=document.createElement('div');schedule.className='om-schedule';gridWrap.before(schedule);schedule.append(gridWrap);
   schedule.insertAdjacentHTML('beforeend','<div class="om-legend" aria-label="Leyenda de la grilla"><span><i class="om-key om-key-class"></i>Clase</span><span><i class="om-key om-key-available"></i>Destino disponible</span><span><i class="om-key om-key-blocked"></i>Destino no permitido</span><span><i class="om-key om-key-selected"></i>Bloque seleccionado</span><small>Esc cancela</small></div>');
-  const salas=window.PlanhorAplicaciones['organizar-salas'].create({...ctx,mostrarDetalle:(...args)=>{if(!menu)ctx.mostrarDetalle?.(...args);}});
+  function contenidoBloque(p){
+   const d=ctx.getData(),igual=(x,y)=>String(x)===String(y);
+   const asig=d.asignaturas.find(x=>igual(x.id,p.asignaturaId)),doc=d.docentes.find(x=>igual(x.id,p.docenteId)),sec=d.secciones.find(x=>igual(x.id,p.seccionId));
+   const nombreDoc=[doc?.nombre,doc?.apellido].filter(Boolean).join(' ')||'Sin docente';
+   return `<strong>${h(asig?.codigo||p.nombreExterno||'Actividad')}</strong><span>${h(nombreDoc)}</span><span>${h(sec?.nombre||'Sin sección')}</span>${p.fijo?'<span>Fijo</span>':''}`;
+  }
+  const salas=window.PlanhorAplicaciones['organizar-salas'].create({...ctx,contenidoBloqueOptimizador:contenidoBloque,mostrarDetalle:(...args)=>{if(!menu)ctx.mostrarDetalle?.(...args);}});
   const $=s=>root.querySelector(s),data=()=>ctx.getData();
   const eq=(x,y)=>String(x)===String(y);
   const plan=()=>data().planificaciones.find(p=>eq(p.id,selected));
@@ -44,17 +48,64 @@
   const seccion=p=>data().secciones.find(x=>eq(x.id,p.seccionId));
   const docName=d=>[d?.nombre,d?.apellido].filter(Boolean).join(' ')||'Sin docente';
   const normal=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+  let coincidenceMenu=null,coincidenceTrigger=null;
+  function closeCoincidences(){coincidenceMenu?.remove();coincidenceMenu=null;}
+  function compactCoincidences(){
+   root.querySelectorAll('.om-slot,#panelOrganizarSalas .slot').forEach(cell=>{
+    const lessons=[...cell.children].filter(x=>!x.hasAttribute('data-om-coincidencias')&&x.matches('[data-om-plan],[data-os-plan]'));
+    const compact=lessons.length>1&&cell.clientHeight<lessons.length*24;
+    cell.classList.toggle('om-compressed',compact);
+    let trigger=cell.querySelector(':scope > [data-om-coincidencias]');
+    if(compact&&!trigger){trigger=document.createElement('button');trigger.type='button';trigger.dataset.omCoincidencias='';cell.append(trigger);}
+    if(trigger){
+     trigger.hidden=!compact;
+     const chosen=lessons.find(x=>x.getAttribute('aria-pressed')==='true');
+     delete trigger.dataset.omPlan;delete trigger.dataset.osPlan;
+     if(chosen){if(chosen.dataset.omPlan)trigger.dataset.omPlan=chosen.dataset.omPlan;else trigger.dataset.osPlan=chosen.dataset.osPlan;}
+     trigger.draggable=!!chosen&&!!chosen.draggable;
+     const text=chosen?`${lessons.length} clases · ${chosen.title}`:`${lessons.length} clases`;
+     if(trigger.textContent!==text)trigger.textContent=text;
+     trigger.setAttribute('aria-label',chosen?`${text}. Seleccionada; arrastra o abre la lista`:`${lessons.length} clases coincidentes; mostrar lista`);
+     trigger.setAttribute('aria-pressed',String(!!chosen));
+    }
+   });
+  }
+  function openCoincidences(trigger){
+   closeCoincidences();coincidenceTrigger=trigger;ctx.ocultarDetalle?.();const cell=trigger.parentElement;
+   const options=[...cell.children].filter(x=>!x.hasAttribute('data-om-coincidencias')&&x.matches('[data-om-plan],[data-os-plan]'));
+   if(options.length<2)return;
+   coincidenceMenu=document.createElement('div');coincidenceMenu.className='action-popup om-coincidencias-menu';coincidenceMenu.setAttribute('role','group');coincidenceMenu.setAttribute('aria-label','Clases en este horario');
+   const heading=document.createElement('div');heading.className='action-popup-note';heading.textContent='Clases en este horario';coincidenceMenu.append(heading);
+   options.forEach(original=>{const item=original.cloneNode(false);item.className='om-coincidencia-opcion';item.textContent=original.title||original.getAttribute('aria-label')||original.textContent.trim();item.draggable=original.draggable;coincidenceMenu.append(item);});
+   (mode==='salas'?$('#panelOrganizarSalas'):root).append(coincidenceMenu);const anchor=trigger.getBoundingClientRect(),box=coincidenceMenu.getBoundingClientRect();
+   coincidenceMenu.style.left=Math.max(4,Math.min(anchor.left,innerWidth-box.width-4))+'px';coincidenceMenu.style.top=Math.max(4,Math.min(anchor.bottom+4,innerHeight-box.height-4))+'px';
+   coincidenceMenu.querySelector('button')?.focus();
+  }
+  root.addEventListener('click',e=>{const trigger=e.target.closest('[data-om-coincidencias]');if(trigger){e.stopImmediatePropagation();openCoincidences(trigger);}},true);
+  root.addEventListener('click',e=>{
+   const option=e.target.closest('.om-coincidencias-menu .om-coincidencia-opcion');if(!option)return;
+   e.preventDefault();e.stopImmediatePropagation();
+   const trigger=coincidenceTrigger,id=option.dataset.osPlan||option.dataset.omPlan;
+   if(option.dataset.osPlan){salas.seleccionarCoincidencia(id);closeCoincidences();compactCoincidences();trigger?.focus();}
+   else {closeCoincidences();choose(id);requestAnimationFrame(()=>root.querySelector(`[data-om-coincidencias][aria-pressed="true"]`)?.focus());}
+  },true);
+  document.addEventListener('pointerdown',e=>{if(coincidenceMenu&&!coincidenceMenu.contains(e.target)&&!e.target.closest?.('[data-om-coincidencias]'))closeCoincidences();},true);
+  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&coincidenceMenu){e.preventDefault();e.stopImmediatePropagation();closeCoincidences();coincidenceTrigger?.focus();}},true);
+  window.addEventListener('resize',()=>requestAnimationFrame(compactCoincidences));
+  let pendingCompact=false;
+  new MutationObserver(records=>{if(!records.some(r=>r.target.id==='os-grid'||r.target.classList?.contains('om-grid')))return;if(pendingCompact)return;pendingCompact=true;requestAnimationFrame(()=>{pendingCompact=false;compactCoincidences();});}).observe(root,{childList:true,subtree:true});
   function closeMenu(){menu?.remove();menu=null;ctx.ocultarDetalle?.();}
   function clear(){selected=null;expected=null;closeMenu();}
   function choose(id){selected=id;const p=plan();expected=p?{temporadaId:data().sel?.temporadaId,plan:JSON.stringify(p)}:null;render();}
   function render(){
+   closeCoincidences();
    hideViewTooltip();
    if(!eq(season,data().sel?.temporadaId)){season=data().sel?.temporadaId;filter='';specialty='';query='';clear();}
    if(selected&&!plan())clear();
    root.querySelectorAll('[data-om-view]').forEach(b=>b.setAttribute('aria-pressed',String(mode===b.dataset.omView)));
    const roomPanel=$('#panelOrganizarSalas');roomPanel.hidden=mode!=='salas';roomPanel.classList.toggle('active',mode==='salas');
    const temporal=$('.om-temporal');temporal.hidden=mode==='salas';temporal.classList.toggle('active',mode!=='salas');temporal.dataset.view=mode;
-   if(mode==='salas'){roomPanel.querySelector('.room-catalog').prepend(toolbar);salas.render();roomPanel.querySelector('h2').textContent='Salas';return;}
+   if(mode==='salas'){roomPanel.querySelector('.room-catalog').prepend(toolbar);salas.render();roomPanel.querySelector('h2').textContent='Salas';requestAnimationFrame(compactCoincidences);return;}
    controls.prepend(toolbar);
    $('#om-specialty-field').hidden=mode!=='docentes';$('#om-search-field').hidden=mode!=='asignaturas';
    $('#om-search').value=query;
@@ -76,10 +127,10 @@
      const result=source?ctx.validarMovimiento(source.id,day,b.n,expected):null;
      const sectionBusy=source&&data().planificaciones.some(p=>!eq(p.id,source.id)&&eq(p.seccionId,source.seccionId)&&Number(p.dia)===day&&Number(p.bloque)===b.n);
      const items=visible.filter(p=>Number(p.dia)===day&&Number(p.bloque)===b.n);
-     html+=`<div class="om-slot ${result?(result.ok?'om-available':'om-blocked'):''}" data-om-day="${day}" data-om-block="${b.n}" title="${a(result?(result.ok?(result.advertencia||'Destino disponible'):result.msg):'')}">${sectionBusy?'<small class="om-section-busy">Sección ocupada</small>':''}${items.map(p=>`<button class="om-lesson" style="--om-subject-color:${a(ctx.colorAsignaturaPlanhor?.(asignatura(p))||'#dce4ec')}" draggable="${!p.fijo&&!p.esCargaExterna}" data-om-plan="${a(p.id)}" aria-pressed="${eq(p.id,selected)}"><strong>${h(asignatura(p)?.codigo||p.nombreExterno||'Actividad')}</strong><span>${h(docName(docente(p)))}</span><span>${h(seccion(p)?.nombre||'Sin sección')}</span>${p.fijo?'<span>Fijo</span>':''}</button>`).join('')}</div>`;
+     html+=`<div class="om-slot ${result?(result.ok?'om-available':'om-blocked'):''}" data-om-day="${day}" data-om-block="${b.n}" title="${a(result?(result.ok?(result.advertencia||'Destino disponible'):result.msg):'')}">${sectionBusy?'<small class="om-section-busy">Sección ocupada</small>':''}${items.map(p=>`<button class="om-lesson" style="--om-subject-color:${a(ctx.colorAsignaturaPlanhor?.(asignatura(p))||'#dce4ec')}" draggable="${!p.fijo&&!p.esCargaExterna}" data-om-plan="${a(p.id)}" title="${a([asignatura(p)?.codigo||p.nombreExterno||'Actividad',docName(docente(p)),seccion(p)?.nombre||'Sin sección',p.fijo?'Fijo':''].filter(Boolean).join(' · '))}" aria-pressed="${eq(p.id,selected)}">${contenidoBloque(p)}</button>`).join('')}</div>`;
     });
    }
-   $('.om-grid').style.setProperty('--om-days',ctx.DIAS.length);$('.om-grid').style.setProperty('--om-rows',ctx.BLOQUES.length);$('.om-grid').innerHTML=html;adjustHeight();
+   $('.om-grid').style.setProperty('--om-days',ctx.DIAS.length);$('.om-grid').style.setProperty('--om-rows',ctx.BLOQUES.length);$('.om-grid').innerHTML=html;adjustHeight();requestAnimationFrame(compactCoincidences);
   }
   function adjustHeight(){const panel=$('.om-temporal');if(mode!=='salas'&&root.classList.contains('active'))root.style.setProperty('--om-height',Math.max(360,window.innerHeight-panel.getBoundingClientRect().top)+'px');}
   window.addEventListener('resize',adjustHeight);

@@ -844,8 +844,6 @@ body { font-family:var(--font); background:var(--bg); color:var(--text); min-hei
 .nested.open { opacity:1; visibility:visible; }
 .area-section-group { border:1px solid var(--border-light, var(--border)); border-radius:var(--radius-sm); margin:10px 0; background:var(--surface-alt); overflow:hidden; }
 
-/* Virtualizacion nativa: conserva eventos y contenido, pero evita calcular y
-   pintar grupos extensos hasta que se acercan al area visible. */
 @supports (content-visibility:auto) {
     .subject-specialty-group,
     .docentes-specialty-group,
@@ -1171,7 +1169,6 @@ body { font-family:var(--font); background:var(--bg); color:var(--text); min-hei
     .predictive-score-panel, .predictive-summary-grid { grid-template-columns:1fr; }
 }
 
-/* Fase 9: identidad visual y movimiento funcional. */
 .app-footer { width:calc(100% - 48px); min-width:var(--app-canvas-width); max-width:var(--app-content-max-width); margin:0 auto; padding:6px 0 18px; display:flex; align-items:center; justify-content:center; gap:9px; color:var(--text-secondary); font-size:0.66rem; line-height:1.2; }
 .app-footer strong { color:var(--text); font-weight:700; }
 .app-footer i { width:3px; height:3px; flex:0 0 3px; border-radius:1px; background:var(--accent-light); }

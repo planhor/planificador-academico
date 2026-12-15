@@ -1,4 +1,3 @@
-// Aplicación secciones. Estado y servicios compartidos inyectados, sin copias de datos.
 (function(){
     window.PlanhorAplicaciones=window.PlanhorAplicaciones||{};
     window.PlanhorAplicaciones["secciones"]={create(shared){
@@ -300,7 +299,6 @@ async function desvincularFusionAsignatura(seccionId,asignaturaId,opciones={}){
             shared.ctx.toast('Fusión desvinculada. La asignatura se planificará aparte.','success');
         }
 
-// Referencia de solo lectura: no crea grupos ni modifica planificación.
 function referenciaMadreExterna(asignatura,seccion){
             const data=shared.getData(),rel=(data.asignaturaSeccion||[]).find(r=>r.asignaturaId===asignatura.id&&r.seccionId===seccion.id);
             if(!rel?.idGestor||rel.fusionDesvinculada||!asignatura.codigo)return null;

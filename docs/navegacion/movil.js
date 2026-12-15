@@ -1,4 +1,3 @@
-/* Navegación móvil: conserva las acciones originales, sin duplicar lógica de módulos. */
 window.addEventListener('load',()=>{
  const sidebar=document.querySelector('.application-sidebar');
  const nav=document.getElementById('navegacionAplicaciones');

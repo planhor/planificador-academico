@@ -1,4 +1,3 @@
-/* Organizar salas: estilos limitados a su panel, paleta y fuente heredadas de Planhor. */
 #panelOrganizarSalas{--ink:var(--text);--muted:var(--text-secondary);--soft:var(--surface-alt);--purple:color-mix(in srgb,var(--accent) 10%,var(--surface));--motion:180ms;}
 #panelOrganizarSalas *{box-sizing:border-box}
 #panelOrganizarSalas.active{height:var(--os-height,calc(100dvh - 70px));min-height:0;display:flex;flex-direction:column;gap:0;padding:0;}
@@ -83,7 +82,6 @@
 .os-drag-ghost{position:fixed;z-index:500;pointer-events:none;background:color-mix(in srgb,var(--accent) 10%,var(--surface));color:var(--text);border:1px solid var(--accent);border-radius:4px;padding:3px 6px;box-shadow:0 6px 18px #24395126;opacity:.95;will-change:transform;display:flex;align-items:center;overflow:hidden;white-space:nowrap;font:11px var(--font);}
 .os-drag-ghost.invalid{border-color:var(--warning);}
 @media(max-width:1100px){#panelOrganizarSalas .legend small{display:none;}}
-/* El catálogo conserva encabezados legibles bajo la escala global de 12px. */
 #panelOrganizarSalas .room-catalog table :is(th,td){padding:2px 3px!important;font-size:11px!important;line-height:14px;overflow-wrap:normal;word-break:normal;}
 #panelOrganizarSalas .room-catalog th:first-child{width:24px;}
 #panelOrganizarSalas .room-catalog th:nth-child(2){width:44px;}
@@ -96,7 +94,6 @@
 #panelOrganizarSalas .legend>span{flex-shrink:0;}
 #panelOrganizarSalas .organizer-status{margin-top:3px;padding:0;height:15px;min-height:15px;max-height:15px;overflow:hidden;border:0;}
 
-/* Columnas uniformes y navegación horizontal dentro de la grilla. */
 #panelOrganizarSalas .board{overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain;scrollbar-width:thin;scrollbar-color:var(--text-secondary) var(--surface-alt);}
 #panelOrganizarSalas .board::-webkit-scrollbar{height:10px;}
 #panelOrganizarSalas .board::-webkit-scrollbar-track{background:var(--surface-alt);}
@@ -116,10 +113,8 @@
 #panelOrganizarSalas .catalog-nav{display:flex;flex:none;gap:6px;padding:6px;border-top:1px solid var(--border);background:var(--surface);}
 #panelOrganizarSalas .catalog-nav .btn{flex:1;min-width:0;}
 
-/* Prolonga el fondo del encabezado sin cambiar el ancho de las salas. */
 #panelOrganizarSalas .board{background:linear-gradient(to bottom,var(--soft) 0 23px,var(--border) 23px 24px,var(--surface) 24px);}
 
-/* Páginas reales; las salas seleccionadas son independientes del catálogo. */
 #panelOrganizarSalas .catalog-nav{flex-direction:column;align-items:center;gap:3px;padding:5px;}
 #panelOrganizarSalas .catalog-controls{display:grid;grid-template-columns:24px 24px minmax(0,1fr) 24px 24px;align-items:center;gap:2px;width:100%;}
 #panelOrganizarSalas .catalog-nav .btn{display:grid;place-items:center;width:24px;min-height:30px!important;height:30px!important;padding:0!important;font-size:16px!important;line-height:1;margin:0;}
@@ -130,7 +125,6 @@
 #panelOrganizarSalas .lesson{white-space:normal;padding:1px 3px;font-size:11px;line-height:1.2;}
 #panelOrganizarSalas .lesson-name{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere;}
 
-/* Ejes de alineación comunes: encabezados, celdas y controles. */
 #panelOrganizarSalas .room-catalog :is(th,td):nth-child(2),#panelOrganizarSalas .room-catalog :is(th,td):nth-child(4){text-align:left;padding-left:4px!important;padding-right:4px!important;}
 #panelOrganizarSalas .room-catalog thead th{height:24px;}
 #panelOrganizarSalas .room-catalog input[type=checkbox]{display:block;margin:0 auto;width:13px;height:13px;}
@@ -142,11 +136,9 @@
 #panelOrganizarSalas .lesson{display:flex;align-items:center;justify-content:center;}
 #panelOrganizarSalas .lesson-name{width:100%;text-align:center;}
 
-/* Las veinte filas de una página completa reparten la altura del listado. */
 #panelOrganizarSalas .catalog-scroll.full-page table{height:100%;}
 #panelOrganizarSalas .catalog-scroll.full-page thead{height:24px;}
 
-/* Misma escala efectiva que Planificación, ante las reglas generales del shell. */
 #panelOrganizarSalas .grid-heading,#panelOrganizarSalas .grid-heading strong{font-size:12px!important;font-weight:700;line-height:18px;}
 #panelOrganizarSalas .time,#panelOrganizarSalas .time strong,#panelOrganizarSalas .time small{font-size:10px!important;font-weight:400;line-height:11px;}
 #panelOrganizarSalas .time{gap:0;}
@@ -154,7 +146,6 @@
 #panelOrganizarSalas .field-label{font-size:11px;font-weight:500;line-height:12.1px;}
 #panelOrganizarSalas .catalog-page,#panelOrganizarSalas .catalog-page span,#panelOrganizarSalas .catalog-page input,#panelOrganizarSalas #os-catalog-range{font-size:11px!important;line-height:14px;}
 
-/* El paginador responde al ancho real del panel, incluso con el menú abierto. */
 #panelOrganizarSalas .room-catalog{container-type:inline-size;min-width:0;}
 @container (max-width:180px){
  #panelOrganizarSalas .days{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:2px;}
@@ -162,7 +153,6 @@
  #panelOrganizarSalas .catalog-heading{flex-wrap:wrap;}
 }
 
-/* Paginación compacta, alineada en una sola fila con el catálogo de 180 px. */
 #panelOrganizarSalas .catalog-controls{grid-template-columns:20px 20px minmax(0,1fr) 20px 20px;gap:2px;}
 #panelOrganizarSalas .catalog-nav .btn{width:20px;height:26px!important;min-height:26px!important;font-size:14px!important;}
 #panelOrganizarSalas .catalog-page{height:26px;gap:3px;margin:0;}

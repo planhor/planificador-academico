@@ -479,7 +479,7 @@
             const espSelect=document.getElementById('fichaEspFiltro');
             if(espSelect){
                 const espSeleccionada=espSelect.value;
-                const especialidades=[...new Set(data.docentes.filter(d=>d.id!==ctx.DOCENTE_NN_ID).map(d=>d.especialidad).filter(Boolean))].sort((a,b)=>a.localeCompare(b));
+                const especialidades=[...new Set([...data.docentes.filter(d=>d.id!==ctx.DOCENTE_NN_ID).map(d=>d.especialidad).filter(Boolean),...(ctx.nnVista?.areas(data)||[])])].sort((a,b)=>a.localeCompare(b));
                 espSelect.innerHTML='<option value="">-- Especialidad --</option><option value="__todas__">Todas</option>'+especialidades.map(e=>ctx.optionHTML(e,e)).join('');
                 if(espSeleccionada && (espSeleccionada==='__todas__'||especialidades.includes(espSeleccionada))) espSelect.value=espSeleccionada;
             }
@@ -487,9 +487,10 @@
             let docs=data.docentes.filter(d=>d.id!==ctx.DOCENTE_NN_ID);
             if(espFiltro&&espFiltro!=='__todas__') docs=docs.filter(d=>d.especialidad===espFiltro);
             docs.sort((a,b)=>a.apellido?.localeCompare(b.apellido));
+            const opcionesNN=espFiltro?(ctx.nnVista?.opciones(data,espFiltro==='__todas__'?'':espFiltro)||[]):[];
             sel.disabled=!espFiltro;
-            sel.innerHTML=espFiltro?'<option value="">-- Seleccionar docente --</option>'+docs.map(d=>ctx.optionHTML(d.id, `${d.apellido}, ${d.nombre}${d.especialidad?` [${d.especialidad}]`:''}`)).join(''):'<option value="">Selecciona una especialidad primero</option>';
-            if(seleccionado && docs.some(d=>d.id===seleccionado)) sel.value=seleccionado;
+            sel.innerHTML=espFiltro?'<option value="">-- Seleccionar docente --</option>'+opcionesNN.map(o=>ctx.optionHTML(o.id,o.nombre)).join('')+docs.map(d=>ctx.optionHTML(d.id, `${d.apellido}, ${d.nombre}${d.especialidad?` [${d.especialidad}]`:''}`)).join(''):'<option value="">Selecciona una especialidad primero</option>';
+            if(seleccionado && (docs.some(d=>d.id===seleccionado)||opcionesNN.some(o=>o.id===seleccionado))) sel.value=seleccionado;
         }
 
         function renderFichaDocente(docIdForzado=null){
@@ -498,14 +499,19 @@
             const cont=document.getElementById('fichaContenido');
             if(!cont) return;
             if(!docId){ cont.style.display='none'; cont.innerHTML=''; return; }
-            const doc=data.docentes.find(d=>d.id===docId);
+            const esNN=!!ctx.nnVista?.es(docId);
+            const indiceNN=esNN?ctx.nnVista.indice(data):null;
+            const opcionNN=esNN?ctx.nnVista.opciones(data,'').find(o=>o.id===docId):null;
+            const doc=esNN?{nombre:opcionNN?.nombre||'Docente NN',apellido:''}:data.docentes.find(d=>d.id===docId);
             if(!doc) return;
-            const cargasExternas=cargasExternasDocente(data,docId);
-            const p=[...ctx.getPlanificaciones().filter(pl=>pl.docenteId===docId),...planesFichaCargasExternas(cargasExternas)];
+            const cargasExternas=esNN?[]:cargasExternasDocente(data,docId);
+            const p=esNN?ctx.nnVista.planes(data,docId,indiceNN):[...ctx.getPlanificaciones().filter(pl=>pl.docenteId===docId),...planesFichaCargasExternas(cargasExternas)];
             const diasDisponibles=doc.disponibilidad||ctx.DIAS.map(()=>Array(18).fill(false));
-            const cargaDefendible=calcularResumenDefendible(doc,data);
+            const cargaDefendible=esNN?null:calcularResumenDefendible(doc,data);
             let html='<div class="teacher-sheet-layout">';
             html+='<div class="teacher-sheet-main"><div style="font-size:1.1rem;font-weight:600;margin-bottom:8px;">'+ctx.escapeHTML(doc.nombre)+' '+ctx.escapeHTML(doc.apellido)+(doc.especialidad?' <small style="font-size:0.8rem;color:var(--text-secondary)">['+ctx.escapeHTML(doc.especialidad)+']</small>':'')+'</div>';
+            if(esNN) html+='<p>Carga pendiente distribuible · '+p.length+' bloque(s) · '+(p.length*BLOQUE_HORAS_SEMESTRALES)+' horas semestrales de referencia.</p>';
+            if(!esNN){
             html+='<div class="teacher-defensible-panel">';
             html+='<div class="teacher-defensible-header"><div><strong>Carga defendible</strong><span>Resumen ejecutivo para comparar disponibilidad, homólogo y carga actual.</span></div><div style="display:flex;gap:8px;flex-wrap:wrap;"><button type="button" class="btn btn-sm" id="btnFichaCargaExterna">+ Carga externa</button><button type="button" class="btn btn-sm" id="btnFichaCargaDefendible">Ver detalle</button></div></div>';
             html+='<div class="teacher-defensible-metrics">';
@@ -520,6 +526,7 @@
             html+='<span>Día <strong>'+ctx.escapeHTML(lecturaBloques(cargaDefendible.disp.diurno,cargaDefendible.disp.total||null))+'</strong></span>';
             html+='<span>Noche <strong>'+ctx.escapeHTML(lecturaBloques(cargaDefendible.disp.vespertino,cargaDefendible.disp.total||null))+'</strong></span>';
             html+='</div></div>';
+            }
             html+='<div style="overflow-x:auto;border:1px solid var(--border);border-radius:var(--radius);">';
             html+='<table style="border-collapse:collapse;font-size:0.65rem;width:100%;table-layout:fixed;">';
             html+='<colgroup><col style="width:38px;"><col style="width:62px;">';
@@ -531,9 +538,12 @@
             ctx.BLOQUES.forEach(b=>{
                 html+='<tr><td style="padding:2px;border:1px solid var(--border);text-align:center;font-weight:600;font-size:0.6rem;background:var(--surface-alt);height:48px;">B'+b.n+'</td><td style="padding:2px;border:1px solid var(--border);text-align:center;font-size:0.55rem;background:var(--surface-alt);">'+b.inicio+'-'+b.fin+'</td>';
                 ctx.DIAS.forEach((d,di)=>{
-                    const plan=p.find(pl=>pl.dia===di&&pl.bloque===b.n);
+                    const coincidencias=p.filter(pl=>esNN?Number(pl.dia)===di&&Number(pl.bloque)===b.n:pl.dia===di&&pl.bloque===b.n);
+                    const multiples=coincidencias.length>1;
                     const disponible=diasDisponibles[di]?.[b.n-1];
-                    if(plan){
+                    if(coincidencias.length){
+                        if(multiples) html+='<td style="padding:0;border:1px solid var(--border);vertical-align:top;">';
+                        coincidencias.forEach(plan=>{
                         const asig=data.asignaturas.find(a=>a.id===plan.asignaturaId);
                         const sec=data.secciones.find(s=>s.id===plan.seccionId);
                         const sala=data.salas.find(s=>s.id===plan.salaId);
@@ -546,8 +556,12 @@
                             ? ctx.formatearTextoBloqueAsignatura(asig,{formato:data.configuracion?.formatoTextoBloqueFichaDocente||'codigo',maxNombre:24})
                             : (asig?.codigo||'?');
                         const bg=esPlanExterno?'#e6f3f1':(ctx.colorAsignaturaPlanhor?.(asig)||ctx.colorSeguro(asig?.color,'var(--planhor-subject-neutral)'));
-                        html+='<td class="ficha-plan-cell" data-plan-id="'+ctx.escapeAttr(plan.id||'')+'" data-carga-docente="'+ctx.escapeAttr(plan.esCargaDocentePura?plan.asignaturaId:'')+'" data-carga-externa="'+ctx.escapeAttr(esPlanExterno&&!plan.esCargaDocentePura?plan.asignaturaId:'')+'" data-seccion="'+ctx.escapeAttr(plan.seccionId||'')+'" data-asignatura="'+ctx.escapeAttr(plan.asignaturaId||'')+'" data-docente="'+ctx.escapeAttr(plan.docenteId||'')+'" data-sala="'+ctx.escapeAttr(plan.salaId||'')+'" data-tipo="'+(plan.tipoPresencial===false?'virtual':'presencial')+'" data-componente="'+ctx.escapeAttr(plan.componenteId||'')+'" data-dia="'+plan.dia+'" data-bloque="'+plan.bloque+'" style="padding:2px 1px;border:1px solid var(--border);text-align:center;vertical-align:middle;word-wrap:break-word;background:'+bg+';font-size:0.6rem;line-height:1.3;">'+ctx.escapeHTML(textoAsig)+'<br><span style="font-size:0.55rem;">'+ctx.escapeHTML(sala?sala.nombre:(plan.tipoPresencial===false?'Virtual':''))+'</span><br><span style="font-size:0.55rem;">'+ctx.escapeHTML(sec?sec.nombre:(plan.esCargaDocentePura?'Carga docente externa':''))+'</span></td>';
-                    } else if(!disponible){
+                        const tag=multiples?'div':'td';
+                        const nombreSecciones=esNN?ctx.nnVista.secciones(plan,data,indiceNN):(sec?sec.nombre:(plan.esCargaDocentePura?'Carga docente externa':''));
+                        html+='<'+tag+' class="ficha-plan-cell" data-plan-id="'+ctx.escapeAttr(plan.id||'')+'" data-carga-docente="'+ctx.escapeAttr(plan.esCargaDocentePura?plan.asignaturaId:'')+'" data-carga-externa="'+ctx.escapeAttr(esPlanExterno&&!plan.esCargaDocentePura?plan.asignaturaId:'')+'" data-seccion="'+ctx.escapeAttr(plan.seccionId||'')+'" data-asignatura="'+ctx.escapeAttr(plan.asignaturaId||'')+'" data-docente="'+ctx.escapeAttr(plan.docenteId||'')+'" data-sala="'+ctx.escapeAttr(plan.salaId||'')+'" data-tipo="'+(plan.tipoPresencial===false?'virtual':'presencial')+'" data-componente="'+ctx.escapeAttr(plan.componenteId||'')+'" data-dia="'+plan.dia+'" data-bloque="'+plan.bloque+'" style="padding:2px 1px;border:1px solid var(--border);text-align:center;vertical-align:middle;word-wrap:break-word;background:'+bg+';font-size:0.6rem;line-height:1.3;">'+ctx.escapeHTML(textoAsig)+'<br><span style="font-size:0.55rem;">'+ctx.escapeHTML(sala?sala.nombre:(plan.tipoPresencial===false?'Virtual':''))+'</span><br><span style="font-size:0.55rem;">'+ctx.escapeHTML(nombreSecciones)+'</span></'+tag+'>';
+                        });
+                        if(multiples) html+='</td>';
+                    } else if(!disponible&&!esNN){
                         html+='<td style="padding:2px;border:1px solid var(--border);text-align:center;background:var(--planhor-unavailable-bg);color:var(--planhor-unavailable-text);font-size:0.6rem;height:48px;">x</td>';
                     } else {
                         html+='<td style="padding:2px;border:1px solid var(--border);text-align:center;height:48px;"></td>';
@@ -628,7 +642,6 @@
         async function capturarFichaFija(elemento){
             const wrapper=document.createElement('div');
             const clon=elemento.cloneNode(true);
-            // La exportación conserva su composición fija, independiente del viewport.
             const layout=clon.querySelector('.teacher-sheet-layout');
             const principal=clon.querySelector('.teacher-sheet-main');
             const resumen=clon.querySelector('.teacher-sheet-summary');
@@ -678,6 +691,7 @@
             const data = getData();
             const docId=document.getElementById('fichaDocente')?.value;
             if(!docId) return;
+            if(ctx.nnVista?.es(docId)) return ctx.toast('La exportación de ficha NN aún no está disponible. Usa Vista Horarios.','info');
             const doc=data.docentes.find(d=>d.id===docId);
             if(!doc) return;
             if(ctx.asegurarHtml2Canvas && !(await ctx.asegurarHtml2Canvas())) return;
@@ -689,8 +703,8 @@
                 const imgData=canvas.toDataURL('image/jpeg',0.95);
                 const {jsPDF}=window.jspdf;
                 const pdf=new jsPDF('landscape','mm','a4');
-                const iw=297, ih=canvas.height*iw/canvas.width;
-                pdf.addImage(imgData,'JPEG',0,0,iw,Math.min(ih,200));
+                const escala=Math.min(297/canvas.width,200/canvas.height);
+                pdf.addImage(imgData,'JPEG',0,0,canvas.width*escala,canvas.height*escala);
                 pdf.save('Ficha_'+doc.apellido+'_'+doc.nombre+'_'+ctx.getTemporadaLabel()+'.pdf');
                 ctx.toast('PDF exportado','success');
             }catch(error){
@@ -703,6 +717,7 @@
             const data = getData();
             const docId=document.getElementById('fichaDocente')?.value;
             if(!docId) return;
+            if(ctx.nnVista?.es(docId)) return ctx.toast('La exportación de ficha NN aún no está disponible. Usa Vista Horarios.','info');
             const doc=data.docentes.find(d=>d.id===docId);
             if(!doc) return;
             if(ctx.asegurarHtml2Canvas && !(await ctx.asegurarHtml2Canvas())) return;
@@ -753,9 +768,9 @@
                     await new Promise(resolve=>requestAnimationFrame(resolve));
                     const canvas=await capturarFichaFija(cont);
                     const imgData=canvas.toDataURL('image/jpeg',0.95);
-                    const imgH=Math.min(canvas.height*pageW/canvas.width,pageH);
+                    const escala=Math.min(pageW/canvas.width,pageH/canvas.height);
                     if(i>0) pdf.addPage('a4','landscape');
-                    pdf.addImage(imgData,'JPEG',0,0,pageW,imgH);
+                    pdf.addImage(imgData,'JPEG',0,0,canvas.width*escala,canvas.height*escala);
                     ctx.toast(`Exportando ficha ${i+1}/${docs.length}`,'info');
                 }
                 if(select) select.value=docOriginal;

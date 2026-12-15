@@ -198,7 +198,7 @@
             try {
                 const retenida=localStorage.getItem(RESTAURACION_KEY);
                 if(retenida) cacheLocal.restauracion=JSON.parse(retenida);
-            } catch(e) { /* IndexedDB todavía puede recuperar la retención. */ }
+            } catch(e) {   }
             const legado = leerLocalStorageLegado();
             try {
                 await abrirAlmacenLocal();
@@ -350,7 +350,6 @@
             }
         }
         async function guardarRestauracionLocal(motivo='restauracion_local') {
-            // Retener antes del primer await: ni eventos de red ni autoguardado publican esta copia.
             const retencion={id:crearRevisionId(),motivo,fecha:new Date().toISOString()};
             cacheLocal.restauracion=retencion;
             const generacion=++generacionRestauracion;
@@ -368,7 +367,6 @@
             const retencionGuardada=await guardarRetencionRestauracion(retencion);
             if(generacion!==generacionRestauracion) return false;
             if(!retencionGuardada){
-                // Conservar solo en memoria: no crear un pendiente durable sin su bloqueo.
                 cacheLocal.estado={json,fecha:new Date().toISOString()};
                 cacheLocal.pendiente=cacheLocal.estado;
                 avisarPersistenciaFallida();
@@ -395,7 +393,6 @@
             catch(e){ return false; }
         }
         function copiarRetencionAlFallback(){
-            // El contenido retenido nunca debe sobrevivir en otro almacén sin su bloqueo.
             if(cacheLocal.restauracion) localStorage.setItem(RESTAURACION_KEY,JSON.stringify(cacheLocal.restauracion));
         }
         async function liberarRetencionRestauracion(id){

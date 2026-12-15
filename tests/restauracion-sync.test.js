@@ -158,7 +158,6 @@ test('lectura snapshot iniciada antes de restaurar no aplica remoto durante pers
 test('marcador IDB y fallback de estado/pendiente conserva retención al reiniciar sin IDB', async () => {
     const storage = new Map();
     const e = crearEntornoSync({ usarIDB: true, storage }); await e.iniciar();
-    // Base común recuperable incluso si el siguiente arranque carece de IndexedDB.
     storage.set('planificador_v5_8_base', JSON.stringify(e.base));
     storage.set('planificador_v5_8_base_ts', new Date().toISOString());
     e.opciones.abortarClavesIDB = ['estado', 'pendiente'];

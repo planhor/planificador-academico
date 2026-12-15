@@ -1,4 +1,3 @@
-// Aplicación asignaturas. Estado y servicios compartidos inyectados, sin copias de datos.
 (function(){
     window.PlanhorAplicaciones=window.PlanhorAplicaciones||{};
     window.PlanhorAplicaciones["asignaturas"]={create(shared){
