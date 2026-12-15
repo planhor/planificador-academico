@@ -14,15 +14,15 @@ function entorno(){
 }
 test('se conserva la tarjeta original y se muestra la sección madre',()=>{
  const {data,plan,tooltip,mostrar}=entorno();mostrar(plan,{vinculado:true,grupo:data.gruposDictacion[0],seccionOrigenId:'m'},'h',{});
- assert.match(tooltip.innerHTML,/<span>Sección<\/span><strong>D-IMI-N2-P1-C1<\/strong>/);
- assert.doesNotMatch(tooltip.innerHTML,/tooltip-secciones|Sección observada|Secciones vinculadas/);
+ assert.match(tooltip.innerHTML,/<span>Curso<\/span><strong>D-IMI-N2-P1-C1<\/strong>/);
+ assert.doesNotMatch(tooltip.innerHTML,/tooltip-secciones|Curso observado|Cursos vinculados/);
 });
 
 test('la fusión local prevalece sobre una referencia externa antigua',()=>{
  const {data,plan,tooltip,mostrar}=entorno();
  data.asignaturaSeccion=[{asignaturaId:'a',seccionId:'m',idGestor:'123',origen:'gestor-heredada-externa'}];
  data.gestorSecciones={ultimaCargaId:'ultima',ids:[{cargaId:'ultima',idSeccion:'123',asignaturaCodigo:'TRA01',estado:'pendiente_externa',madreDetectada:'MADRE ANTIGUA'}]};
- mostrar(plan,{vinculado:false},'m',{});assert.match(tooltip.innerHTML,/<span>Sección<\/span><strong>D-IMI-N2-P1-C1/);assert.doesNotMatch(tooltip.innerHTML,/MADRE ANTIGUA|Madre externa pendiente/);
+ mostrar(plan,{vinculado:false},'m',{});assert.match(tooltip.innerHTML,/<span>Curso<\/span><strong>D-IMI-N2-P1-C1/);assert.doesNotMatch(tooltip.innerHTML,/MADRE ANTIGUA|Madre externa pendiente/);
 });
 
 test('una referencia desvinculada no se presenta como madre activa',()=>{
@@ -34,13 +34,13 @@ test('una referencia desvinculada no se presenta como madre activa',()=>{
 
 test('una sección madre conserva el campo sección original',()=>{
  const {data,plan,tooltip,mostrar}=entorno();mostrar(plan,{vinculado:false},'m',{});
- assert.match(tooltip.innerHTML,/<span>Sección<\/span><strong>D-IMI-N2-P1-C1/);assert.doesNotMatch(tooltip.innerHTML,/Secciones vinculadas/);
+ assert.match(tooltip.innerHTML,/<span>Curso<\/span><strong>D-IMI-N2-P1-C1/);assert.doesNotMatch(tooltip.innerHTML,/Cursos vinculados/);
 });
 
 test('las electivas vinculadas se muestran como origen y no como herencia',()=>{
  const {data,plan,tooltip,mostrar}=entorno();data.asignaturas[0].area='electiva';
  mostrar(plan,{vinculado:true,electivaObjetivo:true,seccionOrigenId:'m'},'h',{});
- assert.match(tooltip.innerHTML,/Ventana electiva/);assert.match(tooltip.innerHTML,/<span>Sección<\/span><strong>D-IMI-N2-P1-C1/);assert.doesNotMatch(tooltip.innerHTML,/Sección madre|Secciones vinculadas/);
+ assert.match(tooltip.innerHTML,/Ventana electiva/);assert.match(tooltip.innerHTML,/<span>Curso<\/span><strong>D-IMI-N2-P1-C1/);assert.doesNotMatch(tooltip.innerHTML,/Curso madre|Cursos vinculados/);
 });
 
 test('duplicados pendientes sin origen explícito no se muestran como dictados aquí',()=>{
@@ -93,6 +93,6 @@ test('una madre externa pendiente se identifica como referencia, no como herenci
 test('al observar una clase heredada muestra origen sin cambiar campos de tarjeta',()=>{
  const {data,plan,tooltip,mostrar}=entorno();const antes=JSON.stringify(data);
  mostrar(plan,{vinculado:true,grupo:data.gruposDictacion[0],seccionVistaId:'h',seccionOrigenId:'m'},'h',{});
- assert.match(tooltip.innerHTML,/<span>Sección<\/span><strong>D-IMI-N2-P1-C1<\/strong>/);assert.doesNotMatch(tooltip.innerHTML,/Sección observada|Secciones vinculadas|D-IEL-N2-P1-C1|D-OTO-N2-P1-C1/);
+ assert.match(tooltip.innerHTML,/<span>Curso<\/span><strong>D-IMI-N2-P1-C1<\/strong>/);assert.doesNotMatch(tooltip.innerHTML,/Curso observado|Cursos vinculados|D-IEL-N2-P1-C1|D-OTO-N2-P1-C1/);
  assert.equal(JSON.stringify(data),antes);
 });

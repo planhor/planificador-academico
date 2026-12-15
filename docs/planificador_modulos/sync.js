@@ -453,7 +453,7 @@
         }
         function etiquetaRuta(ruta){
             const clave=String(ruta[ruta.length-1]||'dato');
-            const etiquetas={planificaciones:'Planificación',secciones:'Sección',asignaturas:'Asignatura',docentes:'Docente',salas:'Sala',carreras:'Carrera',niveles:'Nivel',gruposDictacion:'Grupo de dictación',configuracion:'Configuración'};
+            const etiquetas={planificaciones:'Planificación',secciones:'Curso',asignaturas:'Asignatura',docentes:'Docente',salas:'Sala',carreras:'Carrera',niveles:'Nivel',gruposDictacion:'Grupo de dictación',configuracion:'Configuración'};
             return etiquetas[clave]||clave.replace(/([A-Z])/g,' $1').replace(/^./,c=>c.toUpperCase());
         }
         function agregarConflicto(conflictos,datos){
@@ -497,7 +497,7 @@
                 const mismoTiempo=Number(l.dia)===Number(r.dia)&&Number(l.bloque)===Number(r.bloque);
                 if(!mismoTiempo) return;
                 const razones=[];
-                if(String(l.seccionId||'')===String(r.seccionId||'')) razones.push('misma sección');
+                if(String(l.seccionId||'')===String(r.seccionId||'')) razones.push('mismo curso');
                 if(l.docenteId&&l.docenteId!==ctx.DOCENTE_NN_ID&&String(l.docenteId)===String(r.docenteId)) razones.push('mismo docente');
                 if(l.salaId&&![ctx.SALA_VIRTUAL_ID,ctx.SALA_TRO2_ID].includes(l.salaId)&&String(l.salaId)===String(r.salaId)) razones.push('misma sala');
                 if(!razones.length) return;
@@ -1005,7 +1005,7 @@
             if(valor===AUSENTE) return 'Eliminado';
             if(!valor||typeof valor!=='object') return String(valor??'Vacío').slice(0,180);
             if(valor.dia!==undefined&&valor.bloque!==undefined){
-                return [`D${Number(valor.dia)+1}-B${valor.bloque}`,valor.asignaturaId&&`Asig. ${valor.asignaturaId}`,valor.seccionId&&`Sección ${valor.seccionId}`,valor.docenteId&&`Docente ${valor.docenteId}`,valor.salaId&&`Sala ${valor.salaId}`].filter(Boolean).join(' · ');
+                return [`D${Number(valor.dia)+1}-B${valor.bloque}`,valor.asignaturaId&&`Asig. ${valor.asignaturaId}`,valor.seccionId&&`Curso ${valor.seccionId}`,valor.docenteId&&`Docente ${valor.docenteId}`,valor.salaId&&`Sala ${valor.salaId}`].filter(Boolean).join(' · ');
             }
             return [valor.codigo,valor.nombre,valor.id&&`ID ${valor.id}`].filter(Boolean).join(' · ')||JSON.stringify(valor).slice(0,180);
         }

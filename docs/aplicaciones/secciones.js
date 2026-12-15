@@ -15,7 +15,7 @@ function renderCarreras(){
                 const items=[
                     ...data.carreras.filter(x=>Array.isArray(x.alertasImportacion)&&x.alertasImportacion.length).map(x=>({tipo:'Carrera',id:x.id,nombre:`${x.codigo} - ${x.nombre}`,detalle:x.alertasImportacion.join(' · '),btn:'btn-editar-carrera'})),
                     ...data.niveles.filter(x=>Array.isArray(x.alertasImportacion)&&x.alertasImportacion.length).map(x=>({tipo:'Nivel',id:x.id,carreraId:x.carreraId,nombre:x.nombre,detalle:x.alertasImportacion.join(' · '),btn:'btn-editar-nivel'})),
-                    ...data.secciones.filter(x=>Array.isArray(x.alertasImportacion)&&x.alertasImportacion.length).map(x=>({tipo:'Sección',id:x.id,nivelId:x.nivelId,nombre:x.nombre,detalle:x.alertasImportacion.join(' · '),btn:'btn-editar-seccion'}))
+                    ...data.secciones.filter(x=>Array.isArray(x.alertasImportacion)&&x.alertasImportacion.length).map(x=>({tipo:'Curso',id:x.id,nivelId:x.nivelId,nombre:x.nombre,detalle:x.alertasImportacion.join(' · '),btn:'btn-editar-seccion'}))
                 ];
                 if(!items.length) return '';
                 return `<div class="import-alert-panel">
@@ -54,7 +54,7 @@ function renderCarreras(){
                             const renderChip=s=>{
                                 const r=resumenAlumnos.get(s.id)||{};
                                 const asignaturasSobrecupo=shared.contarSobrecuposResumen(r);
-                                return `<span class="item-chip section-chip ${asignaturasSobrecupo?'section-overcapacity':''}">${shared.ctx.escapeHTML(s.nombre)} ${shared.badgeAlumnos(r)}${asignaturasSobrecupo?` <small class="import-warning-chip">${asignaturasSobrecupo} asig. con sobrecupo</small>`:''}${s.tipoSeccion&&s.tipoSeccion!=='regular'?` <small>${shared.ctx.escapeHTML(s.tipoSeccion)}</small>`:''}${s.alertasImportacion?.length?` <small class="import-warning-chip">${s.alertasImportacion.length} alerta(s)</small>`:''} <button class="btn btn-xs btn-dictacion-seccion" data-id="${shared.ctx.escapeAttr(s.id)}" title="Asignaturas de la sección">Asignaturas</button> <button class="btn btn-xs btn-editar-seccion" data-nivel="${shared.ctx.escapeAttr(n.id)}" data-id="${shared.ctx.escapeAttr(s.id)}">✎</button> <button class="btn btn-xs btn-eliminar" data-tipo="seccion" data-id="${shared.ctx.escapeAttr(s.id)}">🗑️</button></span>`;
+                                return `<span class="item-chip section-chip ${asignaturasSobrecupo?'section-overcapacity':''}">${shared.ctx.escapeHTML(s.nombre)} ${shared.badgeAlumnos(r)}${asignaturasSobrecupo?` <small class="import-warning-chip">${asignaturasSobrecupo} asig. con sobrecupo</small>`:''}${s.tipoSeccion&&s.tipoSeccion!=='regular'?` <small>${shared.ctx.escapeHTML(s.tipoSeccion)}</small>`:''}${s.alertasImportacion?.length?` <small class="import-warning-chip">${s.alertasImportacion.length} alerta(s)</small>`:''} <button class="btn btn-xs btn-dictacion-seccion" data-id="${shared.ctx.escapeAttr(s.id)}" title="Asignaturas del curso">Asignaturas</button> <button class="btn btn-xs btn-editar-seccion" data-nivel="${shared.ctx.escapeAttr(n.id)}" data-id="${shared.ctx.escapeAttr(s.id)}">✎</button> <button class="btn btn-xs btn-eliminar" data-tipo="seccion" data-id="${shared.ctx.escapeAttr(s.id)}">🗑️</button></span>`;
                             };
                             return `<div style="margin-left:20px;">
                                 <div class="career-header" data-tipo="nivel" data-id="${shared.ctx.escapeAttr(n.id)}"><span class="arrow">▶</span> <em>${shared.ctx.escapeHTML(n.nombre)}</em> <span class="student-total">${shared.ctx.escapeHTML(resumenNivel)}</span>${alertaNivel}
@@ -62,8 +62,8 @@ function renderCarreras(){
                                 </div>
                                 <div class="nested" id="secciones_${shared.ctx.escapeAttr(n.id)}">
                                     ${grupos.map(g=>`<div class="jornada-group">
-                                        <div class="jornada-header"><span>${shared.ctx.escapeHTML(g.nombre)} <small>${shared.ctx.escapeHTML(shared.textoResumenAlumnos(g.items,resumenAlumnos))}</small></span><button class="btn btn-xs btn-nueva-seccion" data-nivel="${shared.ctx.escapeAttr(n.id)}" data-jornada="${shared.ctx.escapeAttr(g.jornada)}">+ Sección</button></div>
-                                        <div class="jornada-sections">${g.items.length?g.items.map(renderChip).join(''):`<span class="jornada-empty">Sin secciones ${shared.ctx.escapeHTML(g.nombre.toLowerCase())}</span>`}</div>
+                                        <div class="jornada-header"><span>${shared.ctx.escapeHTML(g.nombre)} <small>${shared.ctx.escapeHTML(shared.textoResumenAlumnos(g.items,resumenAlumnos))}</small></span><button class="btn btn-xs btn-nueva-seccion" data-nivel="${shared.ctx.escapeAttr(n.id)}" data-jornada="${shared.ctx.escapeAttr(g.jornada)}">+ Curso</button></div>
+                                        <div class="jornada-sections">${g.items.length?g.items.map(renderChip).join(''):`<span class="jornada-empty">Sin cursos ${shared.ctx.escapeHTML(g.nombre.toLowerCase())}</span>`}</div>
                                     </div>`).join('')}
                                 </div>
                             </div>`;
@@ -98,7 +98,7 @@ function renderCarreras(){
 
 function nombreSeccion(seccionId){
             const data=shared.getData();
-            return data.secciones.find(s=>s.id===seccionId)?.nombre||'Sección no encontrada';
+            return data.secciones.find(s=>s.id===seccionId)?.nombre||'Curso no encontrada';
         }
 
 function nombreAsignatura(asignaturaId){
@@ -273,15 +273,15 @@ async function desvincularFusionAsignatura(seccionId,asignaturaId,opciones={}){
             const data=shared.getData();
             const seccion=data.secciones.find(s=>s.id===seccionId);
             const asignatura=data.asignaturas.find(a=>a.id===asignaturaId);
-            if(!seccion||!asignatura) return shared.ctx.toast('No se encontró la asignatura o sección','error');
+            if(!seccion||!asignatura) return shared.ctx.toast('No se encontró la asignatura o curso','error');
             const gruposOrigen=shared.gruposDeAsignaturaSeccion(asignaturaId,seccionId)
                 .filter(g=>g.seccionesVinculadasIds?.includes(seccionId));
             if(!gruposOrigen.length) return shared.ctx.toast('Esta asignatura no tiene una fusión heredada activa','info');
             if(!opciones.omitirConfirmacion){
-                const madre=gruposOrigen[0]?.seccionMadreId ? shared.nombreSeccion(gruposOrigen[0].seccionMadreId) : 'sección madre';
+                const madre=gruposOrigen[0]?.seccionMadreId ? shared.nombreSeccion(gruposOrigen[0].seccionMadreId) : 'curso madre';
                 const ok=await shared.confirmarCambioCritico({
                     titulo:'Desvincular fusión',
-                    mensaje:'La asignatura dejará de depender de la sección madre.',
+                    mensaje:'La asignatura dejará de depender del curso madre.',
                     queHara:`${shared.nombreAsignatura(asignaturaId)} se planificará aparte en ${seccion.nombre}.`,
                     afectara:`Relación con ${madre} y alumnos vinculados de esta asignatura.`,
                     noTocara:'No copiará ni eliminará bloques ya planificados.',
@@ -445,19 +445,19 @@ function renderEstadoDictacion(asignatura,seccion){
             const grupo=estado.grupo;
             const relBase=shared.relacionAsignaturaSeccion(asignatura.id,seccion.id,false);
             if(estado.estado==='vinculada'){
-                return `<span class="dictation-status linked">Heredada desde otra sección</span>
+                return `<span class="dictation-status linked">Heredada desde otro curso</span>
                     <small>${shared.ctx.escapeHTML(shared.nombreSeccion(grupo.seccionMadreId))}</small>`;
             }
             if(!shared.asignaturaAplicaSeccion(asignatura.id,seccion.id)){
                 return `<span class="dictation-status empty">No aplica</span>
-                    <small>No forma parte de esta sección dentro del modelo de planificación.</small>`;
+                    <small>No forma parte de este curso dentro del modelo de planificación.</small>`;
             }
             if(estado.estado==='dictada-aqui'){
                 const vinculadas=(grupo.seccionesVinculadasIds||[]).map(shared.nombreSeccion);
                 const desvinculada=!!grupo.fusionDesvinculada || !!relBase?.fusionDesvinculada;
                 return `<span class="dictation-status own">Se dicta aquí</span>
                     ${desvinculada?`<span class="dictation-status detached">Fusión desvinculada</span>`:''}
-                    ${vinculadas.length?`<small>Compartida con: ${shared.ctx.escapeHTML(vinculadas.join(', '))}</small>`:'<small>Sin secciones vinculadas.</small>'}`;
+                    ${vinculadas.length?`<small>Compartida con: ${shared.ctx.escapeHTML(vinculadas.join(', '))}</small>`:'<small>Sin cursos vinculados.</small>'}`;
             }
             const externo=referenciaMadreExterna(asignatura,seccion);
             if(externo){
@@ -466,10 +466,10 @@ function renderEstadoDictacion(asignatura,seccion){
             if(relBase?.fusionDesvinculada){
                 return `<span class="dictation-status own">Se dicta aquí</span>
                     <span class="dictation-status detached">Fusión desvinculada</span>
-                    <small>Planificada aparte de la sección madre original.</small>`;
+                    <small>Planificada aparte del curso madre original.</small>`;
             }
             return `<span class="dictation-status own">Se dicta aquí</span>
-                <small>Propia de esta sección. Sin secciones vinculadas.</small>`;
+                <small>Propia de este curso. Sin cursos vinculados.</small>`;
         }
 
 function renderAccionesDictacion(asignatura,seccion){
@@ -484,7 +484,7 @@ function renderAccionesDictacion(asignatura,seccion){
             if(!shared.asignaturaAplicaSeccion(asignatura.id,seccion.id)){
                 const compatibles=shared.gruposCompatiblesParaVincular(asignatura.id,seccion.id);
                 return `<button class="btn btn-xs btn-dictar-aqui" data-asig="${shared.ctx.escapeAttr(asignatura.id)}">Se dicta aquí</button>
-                    <button class="btn btn-xs btn-vincular-dictacion" data-asig="${shared.ctx.escapeAttr(asignatura.id)}" ${compatibles.length?'':'disabled title="Primero debe existir una sección madre que dicte esta asignatura"'}>Heredar</button>`;
+                    <button class="btn btn-xs btn-vincular-dictacion" data-asig="${shared.ctx.escapeAttr(asignatura.id)}" ${compatibles.length?'':'disabled title="Primero debe existir un curso madre que dicte esta asignatura"'}>Heredar</button>`;
             }
             if(estado.estado==='dictada-aqui'){
                 const gestionarBtn=(grupo.seccionesVinculadasIds||[]).length
@@ -498,7 +498,7 @@ function renderAccionesDictacion(asignatura,seccion){
             const compatibles=shared.gruposCompatiblesParaVincular(asignatura.id,seccion.id);
             return `${configBtn}
                 <button class="btn btn-xs btn-dictar-aqui" data-asig="${shared.ctx.escapeAttr(asignatura.id)}">Se dicta aquí</button>
-                <button class="btn btn-xs btn-vincular-dictacion" data-asig="${shared.ctx.escapeAttr(asignatura.id)}" ${compatibles.length?'':'disabled title="Primero debe existir una sección madre que dicte esta asignatura"'}>Heredar</button>
+                <button class="btn btn-xs btn-vincular-dictacion" data-asig="${shared.ctx.escapeAttr(asignatura.id)}" ${compatibles.length?'':'disabled title="Primero debe existir un curso madre que dicte esta asignatura"'}>Heredar</button>
                 <button class="btn btn-xs btn-no-aplica" data-asig="${shared.ctx.escapeAttr(asignatura.id)}">No aplica</button>`;
         }
 
@@ -506,7 +506,7 @@ function abrirConfigSubseccionesAsignatura(seccionId,asignaturaId){
             const data=shared.getData();
             const seccion=data.secciones.find(s=>s.id===seccionId);
             const asignatura=data.asignaturas.find(a=>a.id===asignaturaId);
-            if(!seccion||!asignatura) return shared.ctx.toast('No se encontró la asignatura o sección','error');
+            if(!seccion||!asignatura) return shared.ctx.toast('No se encontró la asignatura o curso','error');
             const rel=shared.relacionAsignaturaSeccion(asignaturaId,seccionId,true);
             const totalHoras=Number(asignatura.horasPresenciales)||Number(asignatura.horasTotales)||0;
             const comps=shared.componentesSubseccion(rel);
@@ -523,10 +523,10 @@ function abrirConfigSubseccionesAsignatura(seccionId,asignaturaId){
                 </div>
                 <div class="form-group">
                     <label style="display:flex;gap:8px;align-items:center;font-weight:700;"><input type="checkbox" id="subUsa" ${rel.usaSubsecciones?'checked':''}> Usar subsecciones solo para esta asignatura</label>
-                    <small style="color:var(--text-secondary);font-size:0.74rem;">Activa esto cuando la asignatura tiene horas comunes para toda la sección y horas prácticas/laboratorio divididas por grupo.</small>
+                    <small style="color:var(--text-secondary);font-size:0.74rem;">Activa esto cuando la asignatura tiene horas comunes para toda el curso y horas prácticas/laboratorio divididas por grupo.</small>
                 </div>
                 <div class="form-grid">
-                    <div class="form-group"><label class="form-label">Horas comunes sección madre</label><input class="form-input" id="subHorasComunes" type="number" min="0" step="18" value="${horasComunes}"></div>
+                    <div class="form-group"><label class="form-label">Horas comunes curso madre</label><input class="form-input" id="subHorasComunes" type="number" min="0" step="18" value="${horasComunes}"></div>
                     <div class="form-group"><label class="form-label">Horas por cada subsección</label><input class="form-input" id="subHorasGrupo" type="number" min="0" step="18" value="${horasPorSubseccion}"></div>
                     <div class="form-group"><label class="form-label">Horas oficiales referencia</label><input class="form-input" id="subHorasOficiales" type="number" min="0" step="18" value="${totalHoras}" disabled></div>
                 </div>
@@ -585,7 +585,7 @@ function abrirConfigSubseccionesAsignatura(seccionId,asignaturaId){
                 rel.horasComunes=v.usa?v.hComun:0;
                 rel.horasPorSubseccion=v.usa?v.hGrupo:0;
                 rel.componentesSubseccion=v.usa?[
-                    {id:'comun',nombre:'Sección completa',tipo:'comun',alumnos:alumnosTotal,horas:v.hComun},
+                    {id:'comun',nombre:'Curso completo',tipo:'comun',alumnos:alumnosTotal,horas:v.hComun},
                     ...v.lista.map((g,idx)=>({id:`grupo-${idx+1}`,nombre:g.nombre,tipo:'subseccion',alumnos:g.alumnos,horas:g.horas||v.hGrupo}))
                 ]:[];
                 shared.ctx.guardar(); shared.ctx.reconstruirIndices(); shared.abrirGestionDictacionSeccion(seccionId); shared.ctx.toast('Subsecciones guardadas','success');
@@ -612,7 +612,7 @@ function abrirEditarAlumnosDictacion(seccionId,asignaturaId){
             const data=shared.getData();
             const seccion=data.secciones.find(s=>s.id===seccionId);
             const asignatura=data.asignaturas.find(a=>a.id===asignaturaId);
-            if(!seccion||!asignatura) return shared.ctx.toast('No se encontró la asignatura o sección','error');
+            if(!seccion||!asignatura) return shared.ctx.toast('No se encontró la asignatura o curso','error');
             const grupo=shared.asegurarGrupoParaAlumnos(asignaturaId,seccionId);
             if(!grupo) return shared.ctx.toast('No se pudo preparar el grupo de alumnos','error');
             const base=Number(grupo.alumnosBase)||0;
@@ -692,7 +692,7 @@ function renderElectivasVinculadasSeccion(seccionId){
                     <div>
                         <strong>${shared.ctx.escapeHTML(shared.nombreAsignatura(v.asignaturaId))}</strong>
                         <span class="dictation-status elective">Electiva vinculada</span>
-                        <small>Sección de origen: ${shared.ctx.escapeHTML(shared.nombreSeccion(v.seccionOrigenId))}</small>
+                        <small>Curso de origen: ${shared.ctx.escapeHTML(shared.nombreSeccion(v.seccionOrigenId))}</small>
                     </div>
                     <div class="dictation-actions">
                         <button class="btn btn-xs btn-ir-origen-electiva" data-seccion="${shared.ctx.escapeAttr(v.seccionOrigenId)}">Ir a origen</button>
@@ -704,7 +704,7 @@ function renderElectivasVinculadasSeccion(seccionId){
 function abrirGestionDictacionSeccion(seccionId, opciones={}){
             const data=shared.getData();
             const seccion=data.secciones.find(s=>s.id===seccionId);
-            if(!seccion) return shared.ctx.toast('Sección no encontrada','error');
+            if(!seccion) return shared.ctx.toast('Curso no encontrada','error');
             const nivel=data.niveles.find(n=>n.id===seccion.nivelId);
             const carrera=data.carreras.find(c=>c.id===nivel?.carreraId);
             const asignaturas=shared.asignaturasDeNivel(seccion.nivelId);
@@ -712,8 +712,8 @@ function abrirGestionDictacionSeccion(seccionId, opciones={}){
             document.getElementById('modalContainer').innerHTML=`
             <div class="modal-overlay" id="modalOverlay"><div class="modal modal-wide">
                 <div class="modal-header">
-                    <h3>Asignaturas de la sección</h3>
-                    <p>${shared.ctx.escapeHTML(seccion.nombre)}${carrera?` · ${shared.ctx.escapeHTML(carrera.codigo)} - ${shared.ctx.escapeHTML(carrera.nombre)}`:''}${nivel?` · ${shared.ctx.escapeHTML(nivel.nombre)}`:''}${especificas?` · modelo específico por sección`:''}</p>
+                    <h3>Asignaturas del curso</h3>
+                    <p>${shared.ctx.escapeHTML(seccion.nombre)}${carrera?` · ${shared.ctx.escapeHTML(carrera.codigo)} - ${shared.ctx.escapeHTML(carrera.nombre)}`:''}${nivel?` · ${shared.ctx.escapeHTML(nivel.nombre)}`:''}${especificas?` · modelo específico por curso`:''}</p>
                 </div>
                 ${!asignaturas.length?`<div class="auto-plan-empty">Este nivel aún no tiene asignaturas asociadas.</div>`:`
                 <div class="dictation-list">
@@ -732,7 +732,7 @@ function abrirGestionDictacionSeccion(seccionId, opciones={}){
                 </div>`}
                 <div class="elective-section-panel">
                     <div class="elective-section-head">
-                        <div><strong>Electivas vinculadas</strong><small>Protegen el horario de esta sección sin crear una fusión.</small></div>
+                        <div><strong>Electivas vinculadas</strong><small>Protegen el horario de este curso sin crear una fusión.</small></div>
                         <button class="btn btn-xs btn-primary" id="btnVincularElectivaSeccion">+ Vincular electiva</button>
                     </div>
                     ${shared.renderElectivasVinculadasSeccion(seccion.id)}
@@ -755,7 +755,7 @@ function abrirGestionDictacionSeccion(seccionId, opciones={}){
                 const asigId=btn.dataset.asig;
                 const ok=await shared.confirmarCambioCritico({
                     titulo:'Marcar como dictada aquí',
-                    mensaje:'La sección pasará a dictar esta asignatura directamente.',
+                    mensaje:'El curso pasará a dictar esta asignatura directamente.',
                     queHara:`${shared.nombreAsignatura(asigId)} quedará como propia de ${seccion.nombre}.`,
                     afectara:'Estado de dictación y vínculos activos de esta asignatura.',
                     noTocara:'No cambiará bloques ya planificados ni catálogos.',
@@ -784,7 +784,7 @@ function abrirGestionDictacionSeccion(seccionId, opciones={}){
                 const asigId=btn.dataset.asig;
                 const ok=await shared.confirmarCambioCritico({
                     titulo:'Marcar No aplica',
-                    mensaje:'La asignatura dejará de formar parte del modelo de esta sección.',
+                    mensaje:'La asignatura dejará de formar parte del modelo de este curso.',
                     queHara:`${shared.nombreAsignatura(asigId)} quedará como No aplica en ${seccion.nombre}.`,
                     afectara:'Relación asignatura-sección y vínculo de dictación si existía.',
                     noTocara:'No eliminará bloques ya planificados automáticamente.',
@@ -814,7 +814,7 @@ function ofertasElectivas(){
                 ofertas.push({
                     asignaturaId:asignatura.id,
                     seccionOrigenId,
-                    texto:`${shared.nombreAsignatura(asignatura.id)} · Sección origen: ${shared.nombreSeccion(seccionOrigenId)}`
+                    texto:`${shared.nombreAsignatura(asignatura.id)} · Curso origen: ${shared.nombreSeccion(seccionOrigenId)}`
                 });
             };
             data.asignaturas.filter(a=>a.area==='electiva').forEach(asignatura=>{
@@ -840,8 +840,8 @@ function abrirVincularElectivaSeccion(seccionDestinoId){
             document.getElementById('modalContainer').innerHTML=`
                 <div class="modal-overlay" id="modalOverlay"><div class="modal">
                     <div class="modal-header"><h3>Vincular electiva</h3><p>Destino: ${shared.ctx.escapeHTML(shared.nombreSeccion(seccionDestinoId))}</p></div>
-                    <div class="form-group"><label class="form-label">Electiva y sección de origen</label><select class="form-select" id="ofertaElectivaVincular">${ofertas.map((o,i)=>shared.ctx.optionHTML(String(i),o.texto)).join('')}</select></div>
-                    <p class="criteria-note">Puedes repetir esta acción para agregar electivas de la misma o de otras secciones.</p>
+                    <div class="form-group"><label class="form-label">Electiva y curso de origen</label><select class="form-select" id="ofertaElectivaVincular">${ofertas.map((o,i)=>shared.ctx.optionHTML(String(i),o.texto)).join('')}</select></div>
+                    <p class="criteria-note">Puedes repetir esta acción para agregar electivas de la misma o de otros cursos.</p>
                     <div class="modal-actions"><button class="btn" id="btnVolverVinculoElectivo">Volver</button><button class="btn btn-primary" id="btnConfirmarVinculoElectivo">Vincular</button></div>
                 </div></div>`;
             document.getElementById('modalOverlay').onclick=e=>{if(e.target===e.currentTarget)shared.abrirGestionDictacionSeccion(seccionDestinoId);};
@@ -849,7 +849,7 @@ function abrirVincularElectivaSeccion(seccionDestinoId){
             document.getElementById('btnConfirmarVinculoElectivo').onclick=async()=>{
                 const oferta=ofertas[Number(document.getElementById('ofertaElectivaVincular').value)];
                 if(!oferta) return;
-                const ok=await shared.confirmarCambioCritico({titulo:'Vincular electiva',mensaje:'La sección considerará esta oferta electiva en su horario.',queHara:`${shared.nombreAsignatura(oferta.asignaturaId)} desde ${shared.nombreSeccion(oferta.seccionOrigenId)} se vinculará con ${shared.nombreSeccion(seccionDestinoId)}.`,afectara:'Visualización y validación de topes.',noTocara:'No creará fusiones ni duplicará bloques.',confirmarTexto:'Vincular',peligro:false});
+                const ok=await shared.confirmarCambioCritico({titulo:'Vincular electiva',mensaje:'El curso considerará esta oferta electiva en su horario.',queHara:`${shared.nombreAsignatura(oferta.asignaturaId)} desde ${shared.nombreSeccion(oferta.seccionOrigenId)} se vinculará con ${shared.nombreSeccion(seccionDestinoId)}.`,afectara:'Visualización y validación de topes.',noTocara:'No creará fusiones ni duplicará bloques.',confirmarTexto:'Vincular',peligro:false});
                 if(!ok) return;
                 shared.ctx.pushUndo?.({tipo:'vincular_electiva',resumen:`Vincular electiva · ${shared.nombreAsignatura(oferta.asignaturaId)}`,afecta:shared.nombreSeccion(seccionDestinoId),critica:false});
                 (data.vinculosElectivos||(data.vinculosElectivos=[])).push({id:shared.ctx.genId(),asignaturaId:oferta.asignaturaId,seccionOrigenId:oferta.seccionOrigenId,seccionDestinoId,origen:'manual'});
@@ -861,7 +861,7 @@ async function quitarVinculoElectivo(vinculoId,seccionRetornoId){
             const data=shared.getData();
             const vinculo=(data.vinculosElectivos||[]).find(v=>v.id===vinculoId);
             if(!vinculo) return;
-            const ok=await shared.confirmarCambioCritico({titulo:'Quitar vínculo electivo',mensaje:'La sección dejará de considerar esta oferta electiva.',queHara:`Se quitará ${shared.nombreAsignatura(vinculo.asignaturaId)} desde ${shared.nombreSeccion(vinculo.seccionOrigenId)}.`,afectara:'Solo esta relación electiva.',noTocara:'No eliminará asignaturas ni bloques.',confirmarTexto:'Quitar vínculo'});
+            const ok=await shared.confirmarCambioCritico({titulo:'Quitar vínculo electivo',mensaje:'El curso dejará de considerar esta oferta electiva.',queHara:`Se quitará ${shared.nombreAsignatura(vinculo.asignaturaId)} desde ${shared.nombreSeccion(vinculo.seccionOrigenId)}.`,afectara:'Solo esta relación electiva.',noTocara:'No eliminará asignaturas ni bloques.',confirmarTexto:'Quitar vínculo'});
             if(!ok) return;
             shared.ctx.pushUndo?.({tipo:'quitar_vinculo_electivo',resumen:`Quitar electiva · ${shared.nombreAsignatura(vinculo.asignaturaId)}`,afecta:shared.nombreSeccion(seccionRetornoId),critica:false});
             data.vinculosElectivos=data.vinculosElectivos.filter(v=>v.id!==vinculoId);
@@ -871,10 +871,10 @@ async function quitarVinculoElectivo(vinculoId,seccionRetornoId){
 async function desvincularFusionDesdeMadre(seccionMadreId,grupoId,seccionHijaId,asignaturaId){
             const grupo=(shared.ctx.getGruposDictacion?.()||[]).find(g=>g.id===grupoId);
             if(!grupo) return shared.ctx.toast('Grupo madre no encontrado','error');
-            if(!grupo.seccionesVinculadasIds?.includes(seccionHijaId)) return shared.ctx.toast('La sección ya no está vinculada a este grupo','info');
+            if(!grupo.seccionesVinculadasIds?.includes(seccionHijaId)) return shared.ctx.toast('El curso ya no está vinculado a este grupo','info');
             const ok=await shared.confirmarCambioCritico({
                 titulo:'Desvincular fusión',
-                mensaje:'La sección vinculada dejará de heredar desde esta madre.',
+                mensaje:'El curso vinculado dejará de heredar desde esta madre.',
                 queHara:`${shared.nombreSeccion(seccionHijaId)} planificará ${shared.nombreAsignatura(asignaturaId)} aparte.`,
                 afectara:`Vínculo con ${shared.nombreSeccion(seccionMadreId)} e historial del ID Gestor.`,
                 noTocara:'No eliminará bloques existentes ni la asignatura del catálogo.',
@@ -893,7 +893,7 @@ async function desvincularFusionDesdeMadre(seccionMadreId,grupoId,seccionHijaId,
             shared.ctx.guardar();
             shared.ctx.reconstruirIndices();
             shared.abrirGestionCompartidas(seccionMadreId,grupoId,asignaturaId);
-            shared.ctx.toast('Fusión desvinculada desde la sección madre','success');
+            shared.ctx.toast('Fusión desvinculada desde el curso madre','success');
         }
 
 function abrirGestionCompartidas(seccionMadreId,grupoId,asignaturaId){
@@ -911,7 +911,7 @@ function abrirGestionCompartidas(seccionMadreId,grupoId,asignaturaId){
                     <td>${shared.ctx.escapeHTML(shared.nombreAsignatura(asignaturaId))}</td>
                     <td>${grupo.idGestorSeccion?shared.ctx.escapeHTML(grupo.idGestorSeccion):'<span class="muted">Sin ID</span>'}</td>
                     <td>
-                        <button class="btn btn-xs btn-ir-hija-compartida" data-seccion="${shared.ctx.escapeAttr(s.id)}">Ir a sección</button>
+                        <button class="btn btn-xs btn-ir-hija-compartida" data-seccion="${shared.ctx.escapeAttr(s.id)}">Ir a curso</button>
                         <button class="btn btn-xs btn-danger btn-desvincular-desde-madre" data-seccion="${shared.ctx.escapeAttr(s.id)}">Desvincular Fusión</button>
                     </td>
                 </tr>`).join('');
@@ -931,16 +931,16 @@ function abrirGestionCompartidas(seccionMadreId,grupoId,asignaturaId){
                 ${vinculadas.length?`
                     <div class="dashboard-detail-table">
                         <table class="report-table compact-table">
-                            <thead><tr><th>Sección vinculada</th><th>Asignatura</th><th>ID Gestor</th><th>Acción</th></tr></thead>
+                            <thead><tr><th>Curso vinculado</th><th>Asignatura</th><th>ID Gestor</th><th>Acción</th></tr></thead>
                             <tbody>${filas}</tbody>
                         </table>
                     </div>`:`
-                    <div class="auto-plan-empty">Esta asignatura no tiene secciones vinculadas activas.</div>`}
+                    <div class="auto-plan-empty">Esta asignatura no tiene cursos vinculados activos.</div>`}
                 <div class="fusion-history-panel">
                     <strong>Historial breve</strong>
                     ${historial.length?`
                     <table class="report-table compact-table">
-                        <thead><tr><th>ID</th><th>Madre anterior</th><th>Sección desvinculada</th><th>Fecha</th></tr></thead>
+                        <thead><tr><th>ID</th><th>Madre anterior</th><th>Curso desvinculado</th><th>Fecha</th></tr></thead>
                         <tbody>${filasHistorial}</tbody>
                     </table>`:`<p>No hay desvinculaciones registradas para este grupo.</p>`}
                 </div>
@@ -979,10 +979,10 @@ function abrirVincularDictacion(seccionId,asignaturaId){
                 const grupo=grupos.find(g=>g.id===grupoId);
                 const ok=await shared.confirmarCambioCritico({
                     titulo:'Heredar asignatura',
-                    mensaje:'La sección consumirá la planificación de una sección madre.',
+                    mensaje:'El curso consumirá la planificación de un curso madre.',
                     queHara:`${shared.nombreSeccion(seccionId)} heredará ${shared.nombreAsignatura(asignaturaId)} desde ${shared.nombreSeccion(grupo?.seccionMadreId)}.`,
                     afectara:'Grupo de dictación, alumnos vinculados y visualización del horario.',
-                    noTocara:'No moverá bloques ya planificados en la sección madre.',
+                    noTocara:'No moverá bloques ya planificados en el curso madre.',
                     confirmarTexto:'Confirmar herencia',
                     peligro:false
                 });
@@ -1003,13 +1003,13 @@ function abrirCompartirDictacion(seccionMadreId,grupoId,asignaturaId){
                 .filter(s=>s.id!==seccionMadreId&&!grupo.seccionesVinculadasIds.includes(s.id))
                 .filter(s=>shared.asignaturasDeNivel(s.nivelId).some(a=>a.id===asignaturaId || grupo.asignaturasEquivalentesIds?.includes(a.id)))
                 .sort((a,b)=>a.nombre.localeCompare(b.nombre));
-            if(!candidatas.length) return shared.ctx.toast('No hay secciones compatibles para compartir esta asignatura','info');
+            if(!candidatas.length) return shared.ctx.toast('No hay cursos compatibles para compartir esta asignatura','info');
             document.getElementById('modalContainer').innerHTML=`
             <div class="modal-overlay" id="modalOverlay"><div class="modal">
                 <h3>Compartir asignatura</h3>
                 <p style="font-size:0.82rem;color:var(--text-secondary);margin-top:0;">${shared.ctx.escapeHTML(shared.nombreAsignatura(asignaturaId))} dictada en ${shared.ctx.escapeHTML(shared.nombreSeccion(seccionMadreId))}</p>
                 <div class="form-group">
-                    <label class="form-label">Sección vinculada</label>
+                    <label class="form-label">Curso vinculado</label>
                     <select class="form-select" id="seccionCompartirDictacion">
                         ${candidatas.map(s=>shared.ctx.optionHTML(s.id,s.nombre)).join('')}
                     </select>
@@ -1024,7 +1024,7 @@ function abrirCompartirDictacion(seccionMadreId,grupoId,asignaturaId){
                 const alumnos=Number(document.getElementById('alumnosCompartir').value)||0;
                 const ok=await shared.confirmarCambioCritico({
                     titulo:'Compartir asignatura',
-                    mensaje:'Otra sección heredará la planificación de esta asignatura.',
+                    mensaje:'Otro curso heredará la planificación de esta asignatura.',
                     queHara:`${shared.nombreSeccion(seccionId)} quedará vinculada a ${shared.nombreAsignatura(asignaturaId)} dictada en ${shared.nombreSeccion(seccionMadreId)}.`,
                     afectara:'Grupo de dictación, alumnos vinculados y reportes de fusión.',
                     noTocara:'No duplicará bloques ni cambiará catálogos.',
@@ -1036,7 +1036,7 @@ function abrirCompartirDictacion(seccionMadreId,grupoId,asignaturaId){
                 shared.ctx.pushUndo?.({tipo:'compartir_asignatura',resumen:`Compartir · ${shared.nombreAsignatura(asignaturaId)}`,afecta:`${shared.nombreSeccion(seccionMadreId)} / ${shared.nombreSeccion(seccionId)}`,critica:true});
                 shared.agregarAsignaturaSeccion(asignaturaId,seccionId,'manual');
                 if(!shared.ctx.vincularSeccionAGrupo?.(grupoId,seccionId,{alumnos})) return shared.ctx.toast('No se pudo compartir la asignatura','error');
-                shared.ctx.guardar(); shared.abrirGestionDictacionSeccion(seccionMadreId); shared.ctx.toast('Sección vinculada al grupo','success');
+                shared.ctx.guardar(); shared.abrirGestionDictacionSeccion(seccionMadreId); shared.ctx.toast('Curso vinculado al grupo','success');
             };
         }
 
@@ -1050,7 +1050,7 @@ function abrirModalCarrera(id=null){
                     <label class="form-label">Área</label>
                     <input class="form-input" id="areaCarrera" list="areasCarreraList" value="${shared.ctx.escapeAttr(c?shared.areaCarrera(c):'')}" placeholder="Selecciona o escribe un área">
                     <datalist id="areasCarreraList">${shared.areasCarrera().map(a=>`<option value="${shared.ctx.escapeAttr(a)}"></option>`).join('')}</datalist>
-                    <small style="color:var(--text-secondary);font-size:0.72rem;">Agrupa carreras en Secciones y Planificación. Si escribes una nueva, quedará disponible para futuros ingresos.</small>
+                    <small style="color:var(--text-secondary);font-size:0.72rem;">Agrupa carreras en Cursos y Planificación. Si escribes una nueva, quedará disponible para futuros ingresos.</small>
                 </div>
                 <div class="form-group"><label class="form-label">Código</label><input class="form-input" id="codCarr" value="${shared.ctx.escapeAttr(c?.codigo||'')}"></div>
                 <div class="form-group"><label class="form-label">Nombre</label><input class="form-input" id="nomCarr" value="${shared.ctx.escapeAttr(c?.nombre||'')}"></div>
@@ -1107,13 +1107,13 @@ function abrirModalSeccion(nivelId,seccionId=null,jornadaSugerida=''){
             const jornadaActual=s?shared.jornadaSeccion(s):(jornadaSugerida||'diurna');
             document.getElementById('modalContainer').innerHTML=`
             <div class="modal-overlay" id="modalOverlay"><div class="modal">
-                <h3>${s?'Editar':'Nueva'} Sección</h3>
+                <h3>${s?'Editar':'Nuevo'} Curso</h3>
                 <div class="form-group"><label class="form-label">Nombre</label><input class="form-input" id="nomSeccion" value="${shared.ctx.escapeAttr(s?.nombre||'')}" placeholder="Ej: D-IEL-N1-P2-C1"></div>
                 <div class="form-group"><label class="form-label">Jornada</label><select class="form-select" id="jornadaSeccion">
                     <option value="diurna" ${jornadaActual==='diurna'?'selected':''}>Día</option>
                     <option value="vespertina" ${jornadaActual==='vespertina'?'selected':''}>Noche</option>
                 </select></div>
-                <div class="form-group"><label class="form-label">Tipo de sección</label><select class="form-select" id="tipoSeccion">
+                <div class="form-group"><label class="form-label">Tipo de curso</label><select class="form-select" id="tipoSeccion">
                     <option value="regular" ${!s?.tipoSeccion||s?.tipoSeccion==='regular'?'selected':''}>Regular</option>
                     <option value="fusionada" ${s?.tipoSeccion==='fusionada'?'selected':''}>Fusionada</option>
                     <option value="equivalente" ${s?.tipoSeccion==='equivalente'?'selected':''}>Equivalente</option>
@@ -1130,32 +1130,32 @@ function guardarSeccion(nivelId,seccionId){
             const nom=document.getElementById('nomSeccion').value.trim();
             const tipo=document.getElementById('tipoSeccion')?.value||'regular';
             const jornada=document.getElementById('jornadaSeccion')?.value||shared.jornadaSeccion({nombre:nom});
-            if(!nom) return shared.ctx.toast('El nombre de sección es obligatorio','error');
+            if(!nom) return shared.ctx.toast('El nombre de curso es obligatorio','error');
             const duplicado=data.secciones.find(s=>s.nivelId===nivelId&&s.nombre.toLowerCase()===nom.toLowerCase()&&s.id!==seccionId);
-            if(duplicado) return shared.ctx.toast(`Ya existe una sección "${nom}" en este nivel`,'error');
+            if(duplicado) return shared.ctx.toast(`Ya existe un curso "${nom}" en este nivel`,'error');
             if(seccionId){const s=data.secciones.find(s=>s.id===seccionId);s.nombre=nom;s.tipoSeccion=tipo;s.jornada=jornada;} else data.secciones.push({id:shared.ctx.genId(),nivelId,nombre:nom,tipoSeccion:tipo,jornada});
-            shared.ctx.guardar(); shared.ctx.cerrarModal(); shared.ctx.refrescarTodo(); shared.ctx.toast('Sección guardada','success');
+            shared.ctx.guardar(); shared.ctx.cerrarModal(); shared.ctx.refrescarTodo(); shared.ctx.toast('Curso guardada','success');
         }
 
 function filasAyudaSecciones(){
             return [
                 ['Campo','Qué escribir','Ejemplo','Notas'],
                 ['Código carrera','Código único de carrera/plan','IEL-IEL-2','Si ya existe, se actualiza. Evita resumir planes distintos.'],
-                ['Nombre carrera','Nombre completo de la carrera','Ingeniería Eléctrica','Se muestra en la pestaña Secciones.'],
+                ['Nombre carrera','Nombre completo de la carrera','Ingeniería Eléctrica','Se muestra en la pestaña Cursos.'],
                 ['Área / especialidad','Área existente en Configuración','Electricidad','Usa una de las áreas listadas en la hoja Áreas. Si no existe, quedará alerta.'],
                 ['Tipo carrera','Técnico o Ingeniería','Ingeniería','Solo clasifica visualmente la carrera.'],
                 ['Nivel','Temporada o nivel','N1','La app lo asocia a la carrera de la misma fila.'],
                 ['Tiene Online','Sí o No','No','Indica si ese nivel posee asignaturas Online. Ayuda a ubicar horas virtuales.'],
                 ['Jornada','Día o Noche','Día','Día equivale a diurna; Noche equivale a vespertina.'],
-                ['Sección','Código de sección','D-IEL-N1-P2-C1','Opcional. Si está vacío, solo crea carrera y nivel.'],
-                ['Tipo sección','regular, fusionada, equivalente o fusionada-equivalente','regular','Permite marcar secciones que heredan o comparten asignaturas.']
+                ['Curso','Código de curso','D-IEL-N1-P2-C1','Opcional. Si está vacío, solo crea carrera y nivel.'],
+                ['Tipo curso','regular, fusionada, equivalente o fusionada-equivalente','regular','Permite marcar cursos que heredan o comparten asignaturas.']
             ];
         }
 
 async function crearPlantillaImportacionSecciones(){
             const data=shared.getData();
             const filas=[
-                ['Código carrera','Nombre carrera','Área / especialidad','Tipo carrera','Nivel','Tiene Online','Jornada','Sección','Tipo sección'],
+                ['Código carrera','Nombre carrera','Área / especialidad','Tipo carrera','Nivel','Tiene Online','Jornada','Curso','Tipo curso'],
                 ['IEL-IEL-2','Ingeniería Eléctrica','Electricidad','Ingeniería','N1','No','Día','D-IEL-N1-P2-C1','regular']
             ];
             const areas=[['Área / especialidad'],...(data.configuracion.especialidades||[]).map(e=>[e])];
@@ -1164,7 +1164,7 @@ async function crearPlantillaImportacionSecciones(){
                 ['Tipo carrera','Técnico, Ingeniería'],
                 ['Tiene Online','Sí, No'],
                 ['Jornada','Día, Noche'],
-                ['Tipo sección','regular, fusionada, equivalente, fusionada-equivalente']
+                ['Tipo curso','regular, fusionada, equivalente, fusionada-equivalente']
             ];
             if((window.XLSX?.utils?.book_new&&window.XLSX?.writeFile) || (shared.ctx.asegurarXLSX && await shared.ctx.asegurarXLSX() && window.XLSX?.utils?.book_new&&window.XLSX?.writeFile)){
                 const wb=window.XLSX.utils.book_new();
@@ -1173,12 +1173,12 @@ async function crearPlantillaImportacionSecciones(){
                     if(cols.length) ws['!cols']=cols.map(w=>({wch:w}));
                     window.XLSX.utils.book_append_sheet(wb,ws,nombre);
                 };
-                add('Secciones',filas,[18,38,24,16,10,14,12,28,24]);
+                add('Cursos',filas,[18,38,24,16,10,14,12,28,24]);
                 add('Areas',areas,[30]);
                 add('Criterios',tipos,[22,70]);
                 add('Ayuda',shared.filasAyudaSecciones(),[24,42,32,68]);
-                window.XLSX.writeFile(wb,'Plantilla_Importacion_Secciones.xlsx',{bookSST:true});
-                shared.ctx.toast('Plantilla de secciones descargada','success');
+                window.XLSX.writeFile(wb,'Plantilla_Importacion_Cursos.xlsx',{bookSST:true});
+                shared.ctx.toast('Plantilla de cursos descargada','success');
                 return;
             }
         }
@@ -1228,7 +1228,7 @@ function crearPlantillaAlumnosRealesNivel(){
 
 function exportarArchivoSecciones(){
             const data=shared.getData();
-            const filas=[['Código carrera','Nombre carrera','Área / especialidad','Tipo carrera','Nivel','Tiene Online','Jornada','Sección','Tipo sección']];
+            const filas=[['Código carrera','Nombre carrera','Área / especialidad','Tipo carrera','Nivel','Tiene Online','Jornada','Curso','Tipo curso']];
             data.carreras.forEach(c=>{
                 const niveles=data.niveles.filter(n=>n.carreraId===c.id).sort(shared.ordenarNivelesDesc);
                 if(!niveles.length) filas.push([c.codigo,c.nombre,shared.areaCarrera(c),c.tipo||'', '', '', '', '', '']);
@@ -1238,10 +1238,10 @@ function exportarArchivoSecciones(){
                     secciones.forEach(s=>filas.push([c.codigo,c.nombre,shared.areaCarrera(c),c.tipo||'',n.nombre,n.tieneOnline?'Sí':'No',shared.etiquetaJornada(shared.jornadaSeccion(s)),s.nombre,s.tipoSeccion||'regular']));
                 });
             });
-            shared.exportarWorkbookCatalogo('Secciones_exportadas.xlsx',[
-                {nombre:'Secciones',matriz:filas,cols:[18,38,24,16,10,14,12,28,24]},
+            shared.exportarWorkbookCatalogo('Cursos_exportados.xlsx',[
+                {nombre:'Cursos',matriz:filas,cols:[18,38,24,16,10,14,12,28,24]},
                 {nombre:'Areas',matriz:[['Área / especialidad'],...(data.configuracion.especialidades||[]).map(e=>[e])],cols:[30]},
-                {nombre:'Criterios',matriz:[['Campo','Valores permitidos'],['Tipo carrera','Técnico, Ingeniería'],['Tiene Online','Sí, No'],['Jornada','Día, Noche'],['Tipo sección','regular, fusionada, equivalente, fusionada-equivalente']],cols:[22,70]},
+                {nombre:'Criterios',matriz:[['Campo','Valores permitidos'],['Tipo carrera','Técnico, Ingeniería'],['Tiene Online','Sí, No'],['Jornada','Día, Noche'],['Tipo curso','regular, fusionada, equivalente, fusionada-equivalente']],cols:[22,70]},
                 {nombre:'Ayuda',matriz:shared.filasAyudaSecciones(),cols:[24,42,32,68]}
             ]);
         }
@@ -1262,12 +1262,12 @@ async function leerArchivoSecciones(file){
             reader.onload=(ev)=>{
                 try{
                     const wb=window.XLSX.read(ev.target.result,{type:'array'});
-                    const sheet=wb.SheetNames.find(n=>shared.limpiarClave(n).includes('seccion'))||wb.SheetNames[0];
+                    const sheet=wb.SheetNames.find(n=>['curso','seccion'].some(tipo=>shared.limpiarClave(n).includes(tipo)))||wb.SheetNames[0];
                     const rows=window.XLSX.utils.sheet_to_json(wb.Sheets[sheet],{header:1,defval:''});
                     shared.importarSeccionesDesdeFilas(rows);
                 }catch(err){
                     console.error(err);
-                    shared.ctx.toast('No se pudo leer el archivo de secciones','error');
+                    shared.ctx.toast('No se pudo leer el archivo de cursos','error');
                 }
             };
             reader.readAsArrayBuffer(file);
@@ -1303,7 +1303,7 @@ function resolverEspecialidadExistente(valor){
 
 function importarSeccionesDesdeFilas(rows){
             const data=shared.getData();
-            if(!Array.isArray(rows)||rows.length<2) return shared.ctx.toast('El archivo no contiene secciones para importar','error');
+            if(!Array.isArray(rows)||rows.length<2) return shared.ctx.toast('El archivo no contiene cursos para importar','error');
             const header=(rows[0]||[]).map(h=>shared.limpiarClave(h));
             const mapa={};
             header.forEach((h,i)=>{
@@ -1314,8 +1314,8 @@ function importarSeccionesDesdeFilas(rows){
                 if(['nivel','temporada','periodo','período','semestre'].includes(h)) mapa.nivel=i;
                 if(['tiene online','online'].includes(h)) mapa.tieneOnline=i;
                 if(['jornada'].includes(h)) mapa.jornada=i;
-                if(['seccion','sección'].includes(h)) mapa.seccion=i;
-                if(['tipo seccion','tipo sección'].includes(h)) mapa.tipoSeccion=i;
+                if(['curso','seccion','sección'].includes(h)) mapa.seccion=i;
+                if(['tipo curso','tipo de curso','tipo seccion','tipo sección'].includes(h)) mapa.tipoSeccion=i;
             });
             if(mapa.codigo===undefined||mapa.nombre===undefined||mapa.nivel===undefined) return shared.ctx.toast('La plantilla debe incluir Código carrera, Nombre carrera y Nivel','error');
             const carrerasPorCodigo=new Map(data.carreras.map(c=>[shared.limpiarClave(c.codigo),c]));
@@ -1373,11 +1373,11 @@ function mostrarResultadoImportacionSecciones(resumen){
             const filas=resumen.alertas.map(a=>`<tr><td>${shared.ctx.escapeHTML(a.fila)}</td><td>${shared.ctx.escapeHTML(a.item)}</td><td>${shared.ctx.escapeHTML(a.detalle)}</td><td>${a.id&&a.tipo==='carrera'?`<button class="btn btn-xs btn-revisar-carrera-importada" data-id="${shared.ctx.escapeAttr(a.id)}">Revisar</button>`:''}</td></tr>`).join('');
             document.getElementById('modalContainer').innerHTML=`
                 <div class="modal-overlay" id="modalOverlay"><div class="modal dashboard-detail-modal">
-                    <div class="modal-header"><h3>Importación de secciones</h3><p>Se importaron carreras, niveles y secciones válidas. Revisa las alertas si algún área no coincide.</p></div>
+                    <div class="modal-header"><h3>Importación de cursos</h3><p>Se importaron carreras, niveles y cursos válidos. Revisa las alertas si algún área no coincide.</p></div>
                     <div class="dashboard-detail-summary">
                         <div><span>Carreras</span><strong>${resumen.carreras}</strong></div>
                         <div><span>Niveles</span><strong>${resumen.niveles}</strong></div>
-                        <div><span>Secciones</span><strong>${resumen.secciones}</strong></div>
+                        <div><span>Cursos</span><strong>${resumen.secciones}</strong></div>
                         <div><span>Alertas</span><strong>${resumen.alertas.length}</strong></div>
                     </div>
                     ${resumen.alertas.length?`<div class="dashboard-detail-table"><table class="report-table"><thead><tr><th>Fila</th><th>Elemento</th><th>Detalle</th><th>Acción</th></tr></thead><tbody>${filas}</tbody></table></div>`:`<p class="dashboard-detail-empty">No se encontraron alertas.</p>`}
@@ -1386,7 +1386,7 @@ function mostrarResultadoImportacionSecciones(resumen){
             document.getElementById('modalOverlay').addEventListener('click',function(e){if(e.target===this)shared.ctx.cerrarModal();});
             document.getElementById('cerrarImportacionSecciones').addEventListener('click',shared.ctx.cerrarModal);
             document.querySelectorAll('.btn-revisar-carrera-importada').forEach(btn=>btn.addEventListener('click',()=>shared.abrirModalCarrera(btn.dataset.id)));
-            shared.ctx.toast(resumen.alertas.length?'Secciones importadas con alertas':'Secciones importadas correctamente',resumen.alertas.length?'warning':'success');
+            shared.ctx.toast(resumen.alertas.length?'Cursos importadas con alertas':'Cursos importadas correctamente',resumen.alertas.length?'warning':'success');
         }
         return {referenciaMadreExterna, renderCarreras, nombreSeccion, nombreAsignatura, asignaturasDeNivel, asignaturaAplicaSeccion, agregarAsignaturaSeccion, quitarAsignaturaSeccion, gruposCompatiblesParaVincular, grupoCoincideAsignatura, gruposDeAsignaturaSeccion, crearGrupoPropioPorDesvinculacion, desvincularFusionAsignatura, resumenAlumnosGrupoDictacion, renderAlumnosDictacion, renderHistorialFusionDictacion, relacionAsignaturaSeccion, componentesSubseccion, renderSubseccionesAsignatura, renderEstadoDictacion, renderAccionesDictacion, abrirConfigSubseccionesAsignatura, asegurarGrupoParaAlumnos, abrirEditarAlumnosDictacion, contextoDestinoElectiva, vinculosElectivosSeccion, renderElectivasVinculadasSeccion, abrirGestionDictacionSeccion, ofertasElectivas, abrirVincularElectivaSeccion, quitarVinculoElectivo, desvincularFusionDesdeMadre, abrirGestionCompartidas, abrirVincularDictacion, abrirCompartirDictacion, abrirModalCarrera, guardarCarrera, abrirModalNivel, guardarNivel, abrirModalSeccion, guardarSeccion, filasAyudaSecciones, crearPlantillaImportacionSecciones, crearPlantillaAlumnosRealesNivel, exportarArchivoSecciones, abrirImportacionSecciones, leerArchivoSecciones, normalizarSiNo, normalizarJornadaImportacion, normalizarTipoSeccionImportacion, resolverEspecialidadExistente, importarSeccionesDesdeFilas, mostrarResultadoImportacionSecciones};
     }};

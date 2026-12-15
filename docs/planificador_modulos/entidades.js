@@ -195,7 +195,7 @@ get vinculosElectivosSeccion(){return vinculosElectivosSeccion;},
         async function confirmarCambioCritico(opciones={}){
             const cfg=Object.assign({
                 titulo:'Confirmar cambio',
-                mensaje:'Este cambio modifica el modelo de dictación de la sección.',
+                mensaje:'Este cambio modifica el modelo de dictación del curso.',
                 queHara:'',
                 afectara:'',
                 noTocara:'',

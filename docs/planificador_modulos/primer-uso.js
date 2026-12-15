@@ -2,15 +2,15 @@
     'use strict';
     const modulos={
         dashboard:['Dashboard','Revisa el avance de la temporada y detecta qué falta por resolver.','Busca cuántos bloques faltan por asignar en Taller A.'],
-        gestorSecciones:['Gestor Secciones','Carga y revisa la estructura académica antes de planificar.','Revisa que la fila de Taller A corresponda al nivel y jornada correctos.'],
-        secciones:['Secciones','Organiza carreras, niveles y secciones por jornada.','Crea Nivel 1 y su sección ficticia Taller A.'],
-        asignaturas:['Asignaturas','Define las asignaturas que necesitan bloques.','Agrega Introducción al Diseño y vincúlala al nivel o sección correspondiente.'],
+        gestorSecciones:['Gestor de Cursos','Carga y revisa la estructura académica antes de planificar.','Revisa que la fila de Taller A corresponda al nivel y jornada correctos.'],
+        secciones:['Cursos','Organiza carreras, niveles y cursos por jornada.','Crea Nivel 1 y su curso ficticia Taller A.'],
+        asignaturas:['Asignaturas','Define las asignaturas que necesitan bloques.','Agrega Introducción al Diseño y vincúlala al nivel o curso correspondiente.'],
         docentes:['Docentes','Registra docentes y su disponibilidad.','Agrega Docente Demo y revisa si puede trabajar el martes.'],
         fichaDocente:['Ficha Docente','Consulta el horario y la carga de un docente.','Busca Docente Demo y localiza el bloque de Taller A.'],
         salas:['Salas','Registra espacios, capacidad y disponibilidad.','Agrega Sala 101 y comprueba que su capacidad sirva para Taller A.'],
-        planificacion:['Planificación','Asigna una sección, una asignatura, un docente y una sala a un bloque.','Ubica Taller A el martes a las 09:40 y revisa los topes antes de confirmar.'],
+        planificacion:['Planificación','Asigna un curso, una asignatura, un docente y una sala a un bloque.','Ubica Taller A el martes a las 09:40 y revisa los topes antes de confirmar.'],
         organizarSalas:['Optimizador manual','Revisa alternativas para reorganizar bloques.','Compara una sala alternativa para Taller A antes de moverlo.'],
-        vistaHorarios:['Vista Horarios','Consulta el horario resultante por sección, docente o sala.','Busca Taller A para comprobar dónde quedó su clase.'],
+        vistaHorarios:['Vista Horarios','Consulta el horario resultante por curso, docente o sala.','Busca Taller A para comprobar dónde quedó su clase.'],
         reportes:['Reportes','Examina carga, ocupación y alertas de la planificación.','Busca un eventual cruce de dos clases en Sala 101.'],
         historial:['Historial','Revisa las acciones registradas en el espacio de trabajo.','Busca la acción que asignó el bloque de Taller A.']
     };
@@ -21,7 +21,7 @@
         ['Auto-planificación','Revisa la estrategia y las condiciones que usará la app.','auto','ajustes'],
         ['Motor de planificación','Compara los motores y elige cuál usar por defecto.','motor','ajustes'],
         ['Especialidades','Revisa la lista antes de registrar carreras y docentes. Agrega las que falten o confirma que la lista actual te sirve.','ajustes','ajustes'],
-        ['Niveles y secciones',modulos.secciones[1],'secciones','secciones'],
+        ['Niveles y cursos',modulos.secciones[1],'secciones','secciones'],
         ['Asignaturas',modulos.asignaturas[1],'asignaturas','asignaturas'],
         ['Docentes',modulos.docentes[1],'docentes','docentes'],
         ['Salas',modulos.salas[1],'salas','salas'],
@@ -73,12 +73,12 @@
             auto:'Elige una estrategia y revisa qué recursos y tipos de bloques puede incluir la auto-planificación.',
             motor:'Abre Configurar motor para comparar las opciones y guardar la que prefieras.',
             ajustes:'Agrega las especialidades que falten o confirma que la lista está lista.',
-            secciones:'Crea o revisa una carrera, luego su nivel y una sección. Si ya los importaste, comprueba que estén en esta temporada.',
-            asignaturas:'Crea o importa una asignatura y vincúlala al nivel o a la sección que vas a planificar.',
+            secciones:'Crea o revisa una carrera, luego su nivel y un curso. Si ya los importaste, comprueba que estén en esta temporada.',
+            asignaturas:'Crea o importa una asignatura y vincúlala al nivel o al curso que vas a planificar.',
             docentes:'Registra o revisa el docente, su especialidad, disponibilidad y las asignaturas que puede dictar.',
             salas:'Registra o revisa la sala física, su capacidad y tipo.',
-            planificacion:'Elige una sección, abre Modo Planificación y asigna una clase a un bloque libre.',
-            vistaHorarios:'Busca la sección y comprueba en la grilla el día, la hora, el docente y la sala del bloque.'
+            planificacion:'Elige un curso, abre Modo Planificación y asigna una clase a un bloque libre.',
+            vistaHorarios:'Busca el curso y comprueba en la grilla el día, la hora, el docente y la sala del bloque.'
         };
         function quitarNota(){
             nota?.remove();nota=null;ancla?.classList.remove('guia-objetivo');ancla=null;
@@ -120,7 +120,7 @@
             document.querySelector('#modalOverlay.guia-modal-activo')?.classList.toggle('guia-modal-activo',!!modal);
             modal?.classList.add('guia-modal-activo');
             if(ancla!==destino){ancla?.classList.remove('guia-objetivo');ancla=destino;ancla?.classList.add('guia-objetivo');}
-            nota.innerHTML=`<strong>Paso ${g.paso+1} de ${pasos.length} · ${titulo}</strong><p role="status"></p><div class="primer-uso-acciones">${listo?`<button type="button" class="btn btn-primary" data-directo="siguiente">${g.paso===pasos.length-1?'Terminar recorrido':accion==='ajustes'?'Ir a Secciones':'Continuar'}</button>`:!pendiente&&accion==='ajustes'&&!g.borrador&&!fallido&&destino&&opciones.hayEspecialidades?.()?'<button type="button" class="btn" data-directo="revisada">La lista ya está lista</button>':!pendiente&&!destino&&pasosConVentana.includes(accion)?'<button type="button" class="btn" data-directo="abrir">Volver a abrir</button>':!pendiente&&!pasosConVentana.includes(accion)?'<button type="button" class="btn" data-directo="comprobar">Comprobar este paso</button>':''}${pendiente?'':'<button type="button" class="btn" data-directo="saltar">Saltar por ahora</button>'}<button type="button" class="btn" data-directo="pausar">Pausar guía</button></div>`;
+            nota.innerHTML=`<strong>Paso ${g.paso+1} de ${pasos.length} · ${titulo}</strong><p role="status"></p><div class="primer-uso-acciones">${listo?`<button type="button" class="btn btn-primary" data-directo="siguiente">${g.paso===pasos.length-1?'Terminar recorrido':accion==='ajustes'?'Ir a Cursos':'Continuar'}</button>`:!pendiente&&accion==='ajustes'&&!g.borrador&&!fallido&&destino&&opciones.hayEspecialidades?.()?'<button type="button" class="btn" data-directo="revisada">La lista ya está lista</button>':!pendiente&&!destino&&pasosConVentana.includes(accion)?'<button type="button" class="btn" data-directo="abrir">Volver a abrir</button>':!pendiente&&!pasosConVentana.includes(accion)?'<button type="button" class="btn" data-directo="comprobar">Comprobar este paso</button>':''}${pendiente?'':'<button type="button" class="btn" data-directo="saltar">Saltar por ahora</button>'}<button type="button" class="btn" data-directo="pausar">Pausar guía</button></div>`;
             nota.querySelector('[role="status"]').textContent=mensaje;
 
             nota.querySelectorAll('.btn').forEach(btn=>btn.classList.add('btn-sm'));
@@ -194,10 +194,10 @@
                 let detalle='';
                 if(m==='modulo') detalle=`<h4>${info[0]}</h4><p>${info[1]}</p>${imagen(t,info[2])}`;
                 else if(m==='practica'){
-                    detalle=`<h4>Práctica: tu primer horario</h4><p>Trabaja con Taller A en este ejemplo. Tus datos no cambian.</p><div class="primer-uso-acciones"><button class="btn btn-primary" data-guia="demo-seccion">1. Crear sección de ejemplo</button><button class="btn" data-guia="demo-bloque" disabled>2. Asignar el bloque</button><button class="btn" data-guia="demo-ver" disabled>3. Ver horario</button></div><div data-practica role="status">Empieza por crear Taller A.</div>`;
+                    detalle=`<h4>Práctica: tu primer horario</h4><p>Trabaja con Taller A en este ejemplo. Tus datos no cambian.</p><div class="primer-uso-acciones"><button class="btn btn-primary" data-guia="demo-seccion">1. Crear curso de ejemplo</button><button class="btn" data-guia="demo-bloque" disabled>2. Asignar el bloque</button><button class="btn" data-guia="demo-ver" disabled>3. Ver horario</button></div><div data-practica role="status">Empieza por crear Taller A.</div>`;
                 }else{
                     const pendientes=pasos.map((_,i)=>i).filter(i=>s.marcas[i]!=='hecho');
-                    detalle=`<h4>Configura Planhor y crea tu primer horario</h4><p>Empieza con el horario semanal base. Configura la temporada, revisa tus ajustes y aprende a llevar una clase desde Secciones hasta Vista Horarios.</p><div class="primer-uso-acciones">${p<pasos.length?`<button class="btn btn-primary" data-guia="continuar">${p?'Continuar guía':'Comenzar guía'}</button>`:pendientes.length?`<button class="btn btn-primary" data-guia="pendientes">Revisar pendientes (${pendientes.length})</button>`:'<span>Guía completada.</span>'}<button class="btn" data-guia="repetir">Repetir recorrido</button><button class="btn" data-guia="practicar">Practicar con un ejemplo</button></div>${imagen('planificacion','Prueba sin tocar tus datos.')}`;
+                    detalle=`<h4>Configura Planhor y crea tu primer horario</h4><p>Empieza con el horario semanal base. Configura la temporada, revisa tus ajustes y aprende a llevar una clase desde Cursos hasta Vista Horarios.</p><div class="primer-uso-acciones">${p<pasos.length?`<button class="btn btn-primary" data-guia="continuar">${p?'Continuar guía':'Comenzar guía'}</button>`:pendientes.length?`<button class="btn btn-primary" data-guia="pendientes">Revisar pendientes (${pendientes.length})</button>`:'<span>Guía completada.</span>'}<button class="btn" data-guia="repetir">Repetir recorrido</button><button class="btn" data-guia="practicar">Practicar con un ejemplo</button></div>${imagen('planificacion','Prueba sin tocar tus datos.')}`;
                 }
                 cuerpo.innerHTML=barra+detalle;
                 const titulo=cuerpo.querySelector('h4');titulo.tabIndex=-1;if(foco)titulo.focus({preventScroll:true});
@@ -221,9 +221,9 @@
 
                     const salida=cuerpo.querySelector('[data-practica]');
                     if(!salida)return;
-                    if(a==='demo-seccion'){salida.innerHTML=imagen('secciones','Sección ficticia lista. Ahora asigna el bloque.');cuerpo.querySelector('[data-guia="demo-bloque"]').disabled=false;}
+                    if(a==='demo-seccion'){salida.innerHTML=imagen('secciones','Curso ficticio listo. Ahora asigna el bloque.');cuerpo.querySelector('[data-guia="demo-bloque"]').disabled=false;}
                     if(a==='demo-bloque'){salida.innerHTML=imagen('planificacion','Taller A quedó asignado a Sala 101.');cuerpo.querySelector('[data-guia="demo-ver"]').disabled=false;}
-                    if(a==='demo-ver')salida.innerHTML=imagen('vistaHorarios','Comprueba la clase en el horario de la sección.');
+                    if(a==='demo-ver')salida.innerHTML=imagen('vistaHorarios','Comprueba la clase en el horario del curso.');
                 };
             };
             root.querySelector('[data-abrir-primer-uso]').addEventListener('click',e=>{e.preventDefault();pintar('indice');});

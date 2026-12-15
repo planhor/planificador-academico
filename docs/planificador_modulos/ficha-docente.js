@@ -160,7 +160,7 @@
             const sec=data.secciones.find(s=>s.id===plan?.seccionId);
             return {
                 codigo:asig?.codigo||'?',
-                detalle:sec?.nombre||'Sin sección',
+                detalle:sec?.nombre||'Sin curso',
                 titulo:[asig?.codigo,asig?.nombre,sec?.nombre].filter(Boolean).join(' · ')
             };
         }
@@ -258,7 +258,7 @@
                 <div class="modal-overlay" id="modalOverlay"><div class="modal modal-wide">
                     <div class="modal-header">
                         <h3>${cargaEditando?'Editar carga externa docente':'Carga externa docente'}</h3>
-                        <p>Registra horas negociadas que suman al docente sin crear asignaturas ni secciones oficiales.</p>
+                        <p>Registra horas negociadas que suman al docente sin crear asignaturas ni cursos oficiales.</p>
                     </div>
                     <div class="form-grid">
                         <div class="form-group"><label class="form-label">Docente</label><input class="form-input" value="${ctx.escapeAttr(`${doc.nombre||''} ${doc.apellido||''}`.trim())}" disabled></div>
@@ -988,7 +988,7 @@
                 const sala=data.salas.find(s=>s.id===plan.salaId);
                 alert([
                     `${asig?.codigo||''} ${asig?.nombre||''}`.trim(),
-                    `Sección: ${sec?.nombre||'Sin sección'}`,
+                    `Curso: ${sec?.nombre||'Sin curso'}`,
                     `Sala: ${sala?.nombre||'Sin sala'}`,
                     `Bloque: ${(ctx.DIAS||[])[plan.dia]||'?'} ${nombreBloque(plan.bloque)}`
                 ].join('\n'));

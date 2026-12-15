@@ -98,7 +98,7 @@ function renderHistorial(){
                         `filas: ${d.filas||0}`,
                         `carreras: ${r.carreras||0}`,
                         `niveles: ${r.niveles||0}`,
-                        `secciones: ${r.secciones||0}`,
+                        `cursos: ${r.secciones||0}`,
                         `asignaturas: ${r.asignaturas||0}`,
                         `grupos: ${r.grupos||0}`,
                         `vínculos: ${r.vinculos||0}`,
@@ -178,7 +178,7 @@ function renderHistorial(){
                 <div class="history-toolbar">
                     <div class="form-group"><label class="form-label">Acción</label><select class="form-select" id="historialFiltroAccion"><option value="">Todas</option>${acciones.map(a=>shared.ctx.optionHTML(a,a,a===accionActual)).join('')}</select></div>
                     <div class="form-group"><label class="form-label">Usuario</label><select class="form-select" id="historialFiltroUsuario"><option value="">Todos</option>${usuarios.map(u=>shared.ctx.optionHTML(u,usuarioLabel(u),u===usuarioActual)).join('')}</select></div>
-                    <div class="form-group history-search"><label class="form-label">Buscar</label><input class="form-input" id="historialBusqueda" value="${shared.ctx.escapeAttr(busqueda)}" placeholder="Sección, asignatura, docente..."></div>
+                    <div class="form-group history-search"><label class="form-label">Buscar</label><input class="form-input" id="historialBusqueda" value="${shared.ctx.escapeAttr(busqueda)}" placeholder="Curso, asignatura, docente..."></div>
                     <div class="form-group"><label class="form-label">Ver</label><select class="form-select" id="historialTamanoPagina">
                         <option value="20" ${shared.historialTamano===20?'selected':''}>20</option>
                         <option value="50" ${shared.historialTamano===50?'selected':''}>50</option>

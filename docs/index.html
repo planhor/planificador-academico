@@ -79,8 +79,8 @@ try {
 </div>
 <nav class="tab-nav" id="navegacionAplicaciones" aria-label="Módulos">
     <button type="button" class="tab-btn active" data-tab="dashboard" aria-label="Dashboard"><span class="navigation-icon" aria-hidden="true">📊</span><span class="navigation-label">Dashboard</span></button>
-    <button type="button" class="tab-btn" data-tab="gestorSecciones" aria-label="Gestor Secciones"><span class="navigation-icon" aria-hidden="true">🧩</span><span class="navigation-label">Gestor Secciones</span></button>
-    <button type="button" class="tab-btn" data-tab="secciones" aria-label="Secciones"><span class="navigation-icon" aria-hidden="true">📋</span><span class="navigation-label">Secciones</span></button>
+    <button type="button" class="tab-btn" data-tab="gestorSecciones" aria-label="Gestor de Cursos"><span class="navigation-icon" aria-hidden="true">🧩</span><span class="navigation-label">Gestor de Cursos</span></button>
+    <button type="button" class="tab-btn" data-tab="secciones" aria-label="Cursos"><span class="navigation-icon" aria-hidden="true">📋</span><span class="navigation-label">Cursos</span></button>
     <button type="button" class="tab-btn" data-tab="asignaturas" aria-label="Asignaturas"><span class="navigation-icon" aria-hidden="true">📚</span><span class="navigation-label">Asignaturas</span></button>
     <button type="button" class="tab-btn" data-tab="docentes" aria-label="Docentes"><span class="navigation-icon" aria-hidden="true">👨‍🏫</span><span class="navigation-label">Docentes</span></button>
     <button type="button" class="tab-btn" data-tab="fichaDocente" aria-label="Ficha Docente"><span class="navigation-icon" aria-hidden="true">👤</span><span class="navigation-label">Ficha Docente</span></button>
@@ -125,7 +125,7 @@ try {
 </div><span class="navigation-status" role="status" aria-live="polite"></span></aside>
     <div class="navigation-canvas" data-superficie-inicial inert><div class="main-content" id="contenidoPrincipal" tabindex="-1">
     <div class="tab-panel" id="panelSecciones">
-        <div class="card"><div class="card-header"><span class="card-title">📋 Secciones</span><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;"><button class="btn btn-sm" id="btnCrearPlantillaSecciones">📄 Crear archivo de importación</button><button class="btn btn-sm" id="btnImportarSecciones">📥 Importar archivo secciones</button><button class="btn btn-sm" id="btnExportarArchivoSecciones">📤 Exportar archivo</button><input type="file" id="inputImportarSecciones" accept=".xlsx,.xls,.csv" style="display:none;"><button class="btn btn-primary btn-sm" id="btnNuevaCarrera">+ Nueva Carrera</button></div></div><div class="section-area-toolbar"><label for="seccionesFiltroArea">Ver área</label><select class="form-select form-select-sm" id="seccionesFiltroArea"><option value="">Todas</option></select><span>Organiza el listado por Área → Carrera → Nivel → Jornada → Sección.</span></div><div id="listaCarreras"></div></div>
+        <div class="card"><div class="card-header"><span class="card-title">📋 Cursos</span><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;"><button class="btn btn-sm" id="btnCrearPlantillaSecciones">📄 Crear archivo de importación</button><button class="btn btn-sm" id="btnImportarSecciones">📥 Importar archivo de cursos</button><button class="btn btn-sm" id="btnExportarArchivoSecciones">📤 Exportar archivo</button><input type="file" id="inputImportarSecciones" accept=".xlsx,.xls,.csv" style="display:none;"><button class="btn btn-primary btn-sm" id="btnNuevaCarrera">+ Nueva Carrera</button></div></div><div class="section-area-toolbar"><label for="seccionesFiltroArea">Ver área</label><select class="form-select form-select-sm" id="seccionesFiltroArea"><option value="">Todas</option></select><span>Organiza el listado por Área → Carrera → Nivel → Jornada → Curso.</span></div><div id="listaCarreras"></div></div>
     </div>
     <div class="tab-panel" id="panelAsignaturas">
         <div class="card"><div class="card-header"><span class="card-title">📚 Asignaturas</span><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;"><button class="btn btn-sm" id="btnCrearPlantillaAsignaturas">📄 Crear archivo de importación</button><button class="btn btn-sm" id="btnImportarAsignaturas">📥 Importar archivo asignaturas</button><button class="btn btn-sm" id="btnCopiarAsignaturasTemporada">↪ Copiar desde temporada</button><button class="btn btn-sm" id="btnExportarArchivoAsignaturas">📤 Exportar archivo</button><input type="file" id="inputImportarAsignaturas" accept=".xlsx,.xls,.csv" style="display:none;"><button class="btn btn-primary btn-sm" id="btnNuevaAsignatura">+ Nueva</button></div></div><div id="listaAsignaturas"></div></div>
@@ -143,7 +143,7 @@ try {
             <div class="form-group"><label class="form-label">Carrera</label><select class="form-select" id="planCarrera"></select></div>
             <div class="form-group"><label class="form-label">Nivel</label><select class="form-select" id="planNivel" disabled></select></div>
             <div class="form-group"><label class="form-label">Jornada</label><select class="form-select" id="planJornada" disabled></select></div>
-            <div class="form-group"><label class="form-label">Sección</label><select class="form-select" id="planSeccion" disabled></select></div>
+            <div class="form-group"><label class="form-label">Curso</label><select class="form-select" id="planSeccion" disabled></select></div>
             <div class="planning-work-fields"><div class="planning-work-fields-inner">
             <div class="form-group plan-work-control"><label class="form-label">Asignatura</label><select class="form-select" id="planAsignatura" disabled></select></div>
             <div class="form-group plan-work-control" id="planComponenteGroup" style="display:none;"><label class="form-label">Componente</label><select class="form-select" id="planComponente"></select></div>
@@ -158,7 +158,7 @@ try {
                     </div>
                     <div class="plan-mode-group plan-mode-tools" id="planModeTools" aria-hidden="true">
                         <button class="btn" id="btnAutoAsignatura">🤖 Auto-asignatura</button>
-                        <button class="btn" id="btnAutoSeccion">🤖 Auto-sección</button>
+                        <button class="btn" id="btnAutoSeccion">🤖 Auto-curso</button>
                         <button class="btn" id="btnAutoGeneral">🤖 Auto-general</button>
                         <button class="btn" id="btnOptimizarHorario">✨ Optimizar</button>
                         <button class="btn" id="btnCargaExterna">➕ Carga externa</button>
@@ -166,7 +166,7 @@ try {
                         <button class="btn" id="btnCancelarModo">✖ Cancelar</button>
                     </div>
                 </div>
-                <button class="btn" id="btnCompararSeccion">▦ Comparar sección</button>
+                <button class="btn" id="btnCompararSeccion">▦ Comparar curso</button>
             </div>
         </div>
         <div id="planProgreso" style="padding:8px 20px; font-size:0.8rem; color:var(--text-secondary); display:none;"></div>
@@ -176,9 +176,9 @@ try {
             <div class="schedule-grid" id="scheduleGrid"></div>
             <div class="plan-empty-state" id="planEmptyState" aria-live="polite">
                 <img src="planificador_modulos/assets/brand/planhor_simbolo_p_transparente.png" alt="" aria-hidden="true">
-                <strong id="planEmptyTitle">Selecciona una sección</strong>
+                <strong id="planEmptyTitle">Selecciona un curso</strong>
                 <span id="planEmptyText">Usa los filtros superiores para visualizar o comenzar una planificación.</span>
-                <button class="btn btn-primary btn-sm" id="btnPlanEmptyAction" type="button">Elegir sección</button>
+                <button class="btn btn-primary btn-sm" id="btnPlanEmptyAction" type="button">Elegir curso</button>
             </div>
         </div>
         <div class="plan-grid-legend" id="planGridLegend" aria-label="Leyenda de la grilla">
@@ -194,7 +194,7 @@ try {
     </div>
     <div class="tab-panel" id="panelVistaHorarios">
         <div class="vista-selector">
-            <div class="form-group"><label class="form-label">Tipo</label><select class="form-select" id="vistaTipo"><option value="seccion">Horario por Sección</option><option value="docente">Horario por Docente</option><option value="sala">Horario por Sala</option><option value="general">Vista general</option></select></div>
+            <div class="form-group"><label class="form-label">Tipo</label><select class="form-select" id="vistaTipo"><option value="seccion">Horario por Curso</option><option value="docente">Horario por Docente</option><option value="sala">Horario por Sala</option><option value="general">Vista general</option></select></div>
             <div class="form-group" id="vistaGrupoEspecialidadDocente" style="display:none;"><label class="form-label">Especialidad</label><select class="form-select" id="vistaEspecialidadDocente"><option value="">Todas</option></select></div>
             <div class="form-group" id="vistaGrupoBusquedaPrincipal"><label class="form-label">Selección principal</label><div class="search-box input-with-clear"><input class="form-input" id="vistaBusqueda" placeholder="🔍 Buscar..." autocomplete="off"><button class="clear-btn" id="clearVistaBusqueda">✕</button><ul class="search-results" id="vistaResultados"></ul></div></div>
             <div class="form-group" id="grupoFiltro2" style="display:none;"><label class="form-label">Filtro secundario</label><div class="search-box input-with-clear"><input class="form-input" id="vistaBusqueda2" placeholder="🔍 Buscar..." autocomplete="off"><button class="clear-btn" id="clearVistaBusqueda2">✕</button><ul class="search-results" id="vistaResultados2"></ul></div></div>
@@ -203,7 +203,7 @@ try {
                 <div class="form-group"><label class="form-label">Carrera</label><select class="form-select" id="vistaGeneralCarrera"><option value="">Todas</option></select></div>
                 <div class="form-group"><label class="form-label">Nivel</label><select class="form-select" id="vistaGeneralNivel"><option value="">Todos</option></select></div>
                 <div class="form-group"><label class="form-label">Jornada</label><select class="form-select" id="vistaGeneralJornada"><option value="">Todas</option></select></div>
-                <div class="form-group"><label class="form-label">Sección</label><select class="form-select" id="vistaGeneralSeccion"><option value="">Todas</option></select></div>
+                <div class="form-group"><label class="form-label">Curso</label><select class="form-select" id="vistaGeneralSeccion"><option value="">Todas</option></select></div>
             </div>
             <div class="dropdown">
                 <button class="btn btn-sm" id="btnExportarVista">📤 Exportar vista</button>
@@ -279,8 +279,8 @@ try {
         <div class="gestor-layout">
             <div class="gestor-hero">
                 <div>
-                    <h2>Gestor Secciones</h2>
-                    <p>Analiza IDs, secciones reales, fusiones y pendientes antes de aplicar cambios a la planificación.</p>
+                    <h2>Gestor de Cursos</h2>
+                    <p>Analiza IDs, cursos reales, fusiones y pendientes antes de aplicar cambios a la planificación.</p>
                 </div>
                 <div class="gestor-actions">
                     <button class="btn btn-primary" id="btnGestorCargar">Cargar Gestor</button>
@@ -295,10 +295,10 @@ try {
                 <div id="gestorIdsResumen"></div>
             </div>
             <div class="gestor-card">
-                <div class="card-header"><span class="card-title">Buscar ID Sección</span></div>
+                <div class="card-header"><span class="card-title">Buscar ID de curso</span></div>
                 <div class="report-toolbar">
                     <div class="search-box input-with-clear report-search">
-                        <input class="form-input" id="gestorIdBusqueda" placeholder="Escribe una ID Sección..." autocomplete="off">
+                        <input class="form-input" id="gestorIdBusqueda" placeholder="Escribe un ID de curso..." autocomplete="off">
                         <button class="clear-btn" id="clearGestorIdBusqueda">✕</button>
                     </div>
                 </div>
@@ -319,7 +319,7 @@ try {
                         <option value="sin_id">Sin ID</option>
                     </select>
                     <div class="search-box input-with-clear report-search">
-                        <input class="form-input" id="gestorRelacionBusqueda" placeholder="Buscar ID, asignatura, sección..." autocomplete="off">
+                        <input class="form-input" id="gestorRelacionBusqueda" placeholder="Buscar ID, asignatura, curso..." autocomplete="off">
                         <button class="clear-btn" id="clearGestorRelacionBusqueda">✕</button>
                     </div>
                 </div>
@@ -338,12 +338,12 @@ try {
                     <select class="form-select" id="gestorProyeccionAccion" style="max-width:230px;">
                         <option value="">Todas las recomendaciones</option>
                         <option value="subseccion">Evaluar subsección</option>
-                        <option value="seccion">Evaluar sección paralela</option>
+                        <option value="seccion">Evaluar curso paralela</option>
                         <option value="fusion">Revisar fusión</option>
                         <option value="sala">Revisar sala</option>
                     </select>
                     <div class="search-box input-with-clear report-search">
-                        <input class="form-input" id="gestorProyeccionBusqueda" placeholder="Buscar asignatura, sección, ID..." autocomplete="off">
+                        <input class="form-input" id="gestorProyeccionBusqueda" placeholder="Buscar asignatura, curso, ID..." autocomplete="off">
                         <button class="clear-btn" id="clearGestorProyeccionBusqueda">✕</button>
                     </div>
                 </div>
@@ -353,7 +353,7 @@ try {
                 <div class="card-header"><span class="card-title">Tabla completa del Gestor</span><span id="gestorTablaResumen" class="report-summary"></span></div>
                 <div class="report-toolbar">
                     <div class="search-box input-with-clear report-search">
-                        <input class="form-input" id="gestorTablaBusqueda" placeholder="Buscar ID, sección, asignatura, carrera..." autocomplete="off">
+                        <input class="form-input" id="gestorTablaBusqueda" placeholder="Buscar ID, curso, asignatura, carrera..." autocomplete="off">
                         <button class="clear-btn" id="clearGestorTablaBusqueda">✕</button>
                     </div>
                     <select class="form-select" id="gestorTablaTamano" style="max-width:120px;">
@@ -617,30 +617,30 @@ onAuthStateChanged(auth, async (user) => {
 });
 </script>
 
-<script src="aplicaciones/secciones.js?v=temporada-1"></script>
-<script src="aplicaciones/asignaturas.js?v=temporada-1"></script>
+<script src="aplicaciones/secciones.js?v=cursos-1"></script>
+<script src="aplicaciones/asignaturas.js?v=cursos-1"></script>
 <script src="aplicaciones/docentes.js?v=temporada-1"></script>
-<script src="aplicaciones/organizar-salas.js?v=orden-visible-2"></script>
-<script src="aplicaciones/optimizador-manual.js?v=orden-visible-2"></script>
+<script src="aplicaciones/organizar-salas.js?v=cursos-1"></script>
+<script src="aplicaciones/optimizador-manual.js?v=cursos-1"></script>
 <script src="aplicaciones/salas.js?v=sala-sin-asignar-2"></script>
-<script src="aplicaciones/dashboard.js?v=sala-sin-asignar-1"></script>
-<script src="aplicaciones/historial.js?v=temporadas-id-3"></script>
-<script src="aplicaciones/gestor-secciones.js?v=20261116-distribucion"></script>
-<script src="aplicaciones/distribucion-espacios.js?v=temporada-1"></script>
-<script src="aplicaciones/distribucion-excel.js?v=temporada-1"></script>
-<script src="aplicaciones/distribucion-espacios-ui.js?v=temporada-1"></script>
+<script src="aplicaciones/dashboard.js?v=cursos-1"></script>
+<script src="aplicaciones/historial.js?v=cursos-1"></script>
+<script src="aplicaciones/gestor-secciones.js?v=cursos-1"></script>
+<script src="aplicaciones/distribucion-espacios.js?v=cursos-1"></script>
+<script src="aplicaciones/distribucion-excel.js?v=cursos-1"></script>
+<script src="aplicaciones/distribucion-espacios-ui.js?v=cursos-1"></script>
 <script src="planificador_modulos/utils.js?v=temporadas-id-3"></script>
-<script src="planificador_modulos/sync.js?v=sala-sin-asignar-2"></script>
+<script src="planificador_modulos/sync.js?v=cursos-1"></script>
 <script src="planificador_modulos/exportaciones.js?v=orden-visible-2"></script>
-<script src="planificador_modulos/vista-horario.js?v=temporada-1"></script>
-<script src="planificador_modulos/reportes.js?v=temporada-1"></script>
-<script src="planificador_modulos/ficha-docente.js?v=temporada-1"></script>
-<script src="planificador_modulos/entidades.js?v=temporadas-id-3"></script>
-<script src="planificador_modulos/planificacion.js?v=temporada-1"></script>
-<script src="planificador_modulos/primer-uso.js?v=temporada-1"></script>
+<script src="planificador_modulos/vista-horario.js?v=cursos-1"></script>
+<script src="planificador_modulos/reportes.js?v=cursos-1"></script>
+<script src="planificador_modulos/ficha-docente.js?v=cursos-1"></script>
+<script src="planificador_modulos/entidades.js?v=cursos-1"></script>
+<script src="planificador_modulos/planificacion.js?v=cursos-1"></script>
+<script src="planificador_modulos/primer-uso.js?v=cursos-1"></script>
 <script src="planificador_modulos/jornada.js?v=orden-visible-2"></script>
-<script src="planificador_modulos/configuracion.js?v=temporada-1"></script>
-<script src="planificador_modulos/app.js?v=temporada-1"></script>
+<script src="planificador_modulos/configuracion.js?v=cursos-1"></script>
+<script src="planificador_modulos/app.js?v=cursos-1"></script>
 <script src="navegacion/menu.js?v=cierre-foco-nitido-1"></script>
 <script src="navegacion/cuenta.js?v=arranque-1"></script>
 <script src="navegacion/iconos.js?v=20261105-paginador-compacto"></script>

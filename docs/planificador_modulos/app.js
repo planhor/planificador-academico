@@ -119,7 +119,7 @@ get vincularSeccionAGrupo(){return vincularSeccionAGrupo;},
     const MAX_UNDO = 50;
     let undoStack = [], redoStack = [];
     const CAMPOS_UNDO = ['carreras','niveles','secciones','asignaturas','docentes','salas','asignaturaCarreraNivel','asignaturaSeccion','planificaciones','gruposDictacion','vinculosElectivos','gestorSecciones','ultimoAutoGeneral','ultimaAutoEjecucion','autoEjecuciones','sel'];
-    const TAB_LABELS = {dashboard:'Dashboard',secciones:'Secciones',asignaturas:'Asignaturas',docentes:'Docentes',salas:'Salas',organizarSalas:'Optimizador manual',planificacion:'Planificación',vistaHorarios:'Vista Horarios',reportes:'Reportes',gestorSecciones:'Gestor Secciones',historial:'Historial',fichaDocente:'Ficha Docente'};
+    const TAB_LABELS = {dashboard:'Dashboard',secciones:'Cursos',asignaturas:'Asignaturas',docentes:'Docentes',salas:'Salas',organizarSalas:'Optimizador manual',planificacion:'Planificación',vistaHorarios:'Vista Horarios',reportes:'Reportes',gestorSecciones:'Gestor de Cursos',historial:'Historial',fichaDocente:'Ficha Docente'};
     function tabActualId(){ return document.querySelector('.tab-btn.active')?.dataset?.tab || 'sistema'; }
     function tabLabel(tab){ return TAB_LABELS[tab] || tab || 'Sistema'; }
     function snapshotUndo(){
@@ -961,7 +961,7 @@ get vincularSeccionAGrupo(){return vincularSeccionAGrupo;},
         identidad:()=>window._fb?.auth?.currentUser?.uid||'',
         realizado:accion=>{
             if(accion==='temporadas'&&data.temporadas.some(t=>t.id===data.sel.temporadaId))return 'La temporada activa está disponible. Revisa sus datos antes de continuar.';
-            if(accion==='secciones'&&data.niveles.length&&data.secciones.length)return 'Ya tienes un nivel y una sección.';
+            if(accion==='secciones'&&data.niveles.length&&data.secciones.length)return 'Ya tienes un nivel y un curso.';
             if(accion==='asignaturas'&&data.asignaturas.length)return 'Ya tienes una asignatura.';
             if(accion==='docentes'&&data.docentes.some(d=>d.id!==DOCENTE_NN_ID))return 'Ya tienes un docente.';
             if(accion==='salas'&&data.salas.some(s=>s.id!==SALA_VIRTUAL_ID&&s.id!==SALA_TRO2_ID))return 'Ya tienes una sala.';
@@ -1923,7 +1923,7 @@ get vincularSeccionAGrupo(){return vincularSeccionAGrupo;},
     }
 
     document.getElementById('btnModoPlanificar').onclick=()=>{
-        if(!data.sel.seccionId) return toast('Seleccione una sección para entrar al modo planificación','error');
+        if(!data.sel.seccionId) return toast('Seleccione un curso para entrar al modo planificación','error');
         data.modoPlan=true;
         actualizarModoPlanificacionUI();
         actualizarSelectoresPlan();
@@ -2301,7 +2301,7 @@ get vincularSeccionAGrupo(){return vincularSeccionAGrupo;},
         return [
             ['Carreras', d.carreras.length],
             ['Niveles', d.niveles.length],
-            ['Secciones', d.secciones.length],
+            ['Cursos', d.secciones.length],
             ['Asignaturas', d.asignaturas.length],
             ['Docentes', d.docentes.length],
             ['Salas', d.salas.length],
@@ -2394,7 +2394,7 @@ get vincularSeccionAGrupo(){return vincularSeccionAGrupo;},
                 autor:s.savedBy||'usuario',
                 tamanoBytes:Number(s.tamanoBytes)||0,
                 integridad:s.integridad||'historico',
-                resumen:`${Number(r.planificaciones)||0} bloques · ${Number(r.secciones)||0} secciones · ${Number(r.asignaturas)||0} asignaturas`
+                resumen:`${Number(r.planificaciones)||0} bloques · ${Number(r.secciones)||0} cursos · ${Number(r.asignaturas)||0} asignaturas`
             });
         });
         if(respaldo){
@@ -2458,7 +2458,7 @@ get vincularSeccionAGrupo(){return vincularSeccionAGrupo;},
             if(!preview||!op||!elegido){ if(preview) preview.textContent='No se pudo leer este punto.'; return; }
             const actual=resumenPuntoRecuperacion(data);
             const anterior=resumenPuntoRecuperacion(elegido);
-            const etiquetas={planificaciones:'Bloques',secciones:'Secciones',asignaturas:'Asignaturas',docentes:'Docentes',salas:'Salas',gruposDictacion:'Grupos de dictación',temporadas:'Temporadas'};
+            const etiquetas={planificaciones:'Bloques',secciones:'Cursos',asignaturas:'Asignaturas',docentes:'Docentes',salas:'Salas',gruposDictacion:'Grupos de dictación',temporadas:'Temporadas'};
             const filasComparacion=Object.entries(etiquetas).map(([campo,label])=>{
                 const diferencia=(Number(anterior[campo])||0)-(Number(actual[campo])||0);
                 return `<tr><td>${escapeHTML(label)}</td><td>${Number(actual[campo])||0}</td><td>${Number(anterior[campo])||0}</td><td class="${diferencia<0?'negative':diferencia>0?'positive':''}">${diferencia>0?'+':''}${diferencia}</td></tr>`;
@@ -2708,7 +2708,7 @@ get vincularSeccionAGrupo(){return vincularSeccionAGrupo;},
             mensaje:'Se eliminarán solo los bloques planificados y resultados automáticos asociados.',
             queHara:`Eliminará ${total} bloque(s) planificado(s).`,
             afectara:'Planificación, resultados automáticos y reportes derivados.',
-            noTocara:'No eliminará secciones, asignaturas, docentes ni salas.',
+            noTocara:'No eliminará cursos, asignaturas, docentes ni salas.',
             seguridad:'Creará punto de recuperación antes de limpiar.',
             confirmarTexto:'Limpiar planificación',
             peligro:true
@@ -2734,7 +2734,7 @@ get vincularSeccionAGrupo(){return vincularSeccionAGrupo;},
         const ok=await confirmarAccionCritica({
             titulo:'Limpiar temporada',
             mensaje:`Se vaciará ${activa.temporada} ${activa.anio}, pero la temporada seguirá existiendo.`,
-            queHara:'Eliminará carreras, niveles, secciones, asignaturas, docentes, salas, Gestor y planificación de esta temporada.',
+            queHara:'Eliminará carreras, niveles, cursos, asignaturas, docentes, salas, Gestor y planificación de esta temporada.',
             afectara:`Solo ${activa.temporada} ${activa.anio}.`,
             noTocara:'No eliminará otras temporadas ni configuraciones globales.',
             seguridad:'Creará punto de recuperación antes de limpiar.',
@@ -3067,11 +3067,11 @@ get vincularSeccionAGrupo(){return vincularSeccionAGrupo;},
     }
     function irASeccion(seccionId, opciones={}){
         const sec=data.secciones.find(s=>s.id===seccionId);
-        if(!sec) return toast('No se encontró la sección','error');
+        if(!sec) return toast('No se encontró el curso','error');
         const nivel=data.niveles.find(n=>n.id===sec.nivelId);
-        if(!nivel) return toast('No se encontró el nivel de la sección','error');
+        if(!nivel) return toast('No se encontró el nivel del curso','error');
         const carrera=data.carreras.find(c=>c.id===nivel.carreraId);
-        if(!carrera) return toast('No se encontró la carrera de la sección','error');
+        if(!carrera) return toast('No se encontró la carrera del curso','error');
         if(activarTab('planificacion')===false) return;
         data.sel.area=carrera.area||carrera.especialidad||null;
         data.sel.carreraId=carrera.id;
@@ -3095,11 +3095,11 @@ get vincularSeccionAGrupo(){return vincularSeccionAGrupo;},
             },120);
         }
         document.getElementById('scheduleContainer')?.scrollIntoView({behavior:'smooth',block:'start'});
-        toast(opciones.mensaje||`Revisando sección ${sec.nombre}`,'info');
+        toast(opciones.mensaje||`Revisando curso ${sec.nombre}`,'info');
     }
     function abrirCargaExternaPlanificada(plan={}){
         const sec=data.secciones.find(s=>s.id===plan.seccionId);
-        if(!sec) return toast('No se encontró la sección de la carga externa','error');
+        if(!sec) return toast('No se encontró el curso de la carga externa','error');
         const nivel=data.niveles.find(n=>n.id===sec.nivelId);
         const carrera=nivel?data.carreras.find(c=>c.id===nivel.carreraId):null;
         if(!nivel||!carrera) return toast('No se encontró el contexto de la carga externa','error');
@@ -3222,8 +3222,8 @@ get vincularSeccionAGrupo(){return vincularSeccionAGrupo;},
         if(sec && asig && typeof abrirGestionDictacionSeccion==='function'){
             setTimeout(()=>abrirGestionDictacionSeccion(sec.id,{highlightAsignaturaId:asig.id}),450);
         }
-        const detalle=sec?.nombre||nombre||plan||nivel||'Secciones';
-        toast(sec?`Sección ${detalle} localizada para revisión`:`Abriendo Secciones para revisar ${detalle}`,'info');
+        const detalle=sec?.nombre||nombre||plan||nivel||'Cursos';
+        toast(sec?`Curso ${detalle} localizada para revisión`:`Abriendo Cursos para revisar ${detalle}`,'info');
     }
     document.querySelectorAll('.tab-btn').forEach(btn=>btn.addEventListener('click',()=>activarTab(btn.dataset.tab)));
     function kbNavList(items, currentIndex, direction) {

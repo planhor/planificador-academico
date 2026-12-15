@@ -56,7 +56,7 @@
         function textoExplicacionAuto(exp){
             const e=normalizarExplicacionAuto(exp);
             if(!e.razones.length) return '';
-            const origen=e.origen==='auto_general'?'Auto-general':e.origen==='auto_seccion'?'Auto-sección':e.origen==='auto_asignatura'?'Auto-asignatura':e.origen;
+            const origen=e.origen==='auto_general'?'Auto-general':e.origen==='auto_seccion'?'Auto-curso':e.origen==='auto_asignatura'?'Auto-asignatura':e.origen;
             const estrategia=e.estrategia?` · ${e.estrategia}`:'';
             return `${origen}${estrategia}: ${e.razones.join('; ')}`;
         }
@@ -207,7 +207,7 @@
 
         function nombreSeccion(seccionId){
             const data=getData();
-            return data.secciones.find(s=>mismoId(s.id,seccionId))?.nombre||'Sección no encontrada';
+            return data.secciones.find(s=>mismoId(s.id,seccionId))?.nombre||'Curso no encontrada';
         }
 
         function jornadaSeccion(seccion={}){
@@ -403,7 +403,7 @@
 
         function nombreMadreAsignatura(asigId,seccionId){
             const estado=estadoDictacionAsignatura(asigId,seccionId);
-            return estado.grupo?.seccionMadreId?nombreSeccion(estado.grupo.seccionMadreId):'la sección madre';
+            return estado.grupo?.seccionMadreId?nombreSeccion(estado.grupo.seccionMadreId):'el curso madre';
         }
 
         function seccionesCompartidasAsignatura(asigId,seccionId){
@@ -579,10 +579,10 @@
             const vinculosElectivos=(data.vinculosElectivos||[]).filter(v=>mismoId(v.asignaturaId,asig.id)&&mismoId(v.seccionOrigenId,data.sel.seccionId));
             if(vinculoActivo){
                 mensajes.push(`<strong>Electiva vinculada desde ${ctx.escapeHTML(nombreSeccion(vinculoActivo.seccionOrigenId))}</strong>`);
-                mensajes.push(`Estás planificando mirando el horario de ${ctx.escapeHTML(nombreSeccion(vinculoActivo.seccionDestinoId))}. El bloque se guardará en la sección de origen y quedará visible aquí.`);
+                mensajes.push(`Estás planificando mirando el horario de ${ctx.escapeHTML(nombreSeccion(vinculoActivo.seccionDestinoId))}. El bloque se guardará en el curso de origen y quedará visible aquí.`);
             }else if(asig.area==='electiva'&&vinculosElectivos.length){
                 const destinos=[...new Set(vinculosElectivos.map(v=>v.seccionDestinoId))].map(nombreSeccion).filter(Boolean);
-                mensajes.push(`<strong>Electiva vinculada a ${destinos.length} sección(es)</strong>`);
+                mensajes.push(`<strong>Electiva vinculada a ${destinos.length} curso(s)</strong>`);
                 mensajes.push(`Protege el horario de: ${ctx.escapeHTML(destinos.join(', '))}.`);
             }else if(estado.estado==='vinculada'){
                 const madreId=estado.grupo?.seccionMadreId||'';
@@ -590,16 +590,16 @@
                 const asigMadre=data.asignaturas.find(a=>a.id===estado.grupo?.asignaturaId);
                 mensajes.push(`<strong>Heredada desde ${ctx.escapeHTML(madreNombre)}</strong>`);
                 if(asigMadre&&asigMadre.id!==asig.id) mensajes.push(`Asignatura madre: ${ctx.escapeHTML([asigMadre.codigo,asigMadre.nombre].filter(Boolean).join(' - '))}`);
-                mensajes.push(`Esta asignatura se planifica en la sección madre. Los cambios de horario, docente o sala deben hacerse desde esa sección.`);
-                mensajes.push(`<button class="btn btn-xs plan-message-action" type="button" data-ir-madre="${ctx.escapeAttr(madreId)}">Ir a sección madre</button>`);
+                mensajes.push(`Esta asignatura se planifica en el curso madre. Los cambios de horario, docente o sala deben hacerse desde ese curso.`);
+                mensajes.push(`<button class="btn btn-xs plan-message-action" type="button" data-ir-madre="${ctx.escapeAttr(madreId)}">Ir al curso madre</button>`);
             } else if(estado.estado==='dictada-aqui'){
                 const vinculadas=seccionesCompartidasAsignatura(asig.id,data.sel.seccionId);
                 if(vinculadas.length){
                     mensajes.push(`<strong>Compartida ${ctx.escapeHTML(vinculadas.join(', '))}</strong>`);
-                    mensajes.push(`Los bloques que planifiques aquí también se reflejan en ${vinculadas.length===1?'esa sección':'esas secciones'}.`);
+                    mensajes.push(`Los bloques que planifiques aquí también se reflejan en ${vinculadas.length===1?'ese curso':'esos cursos'}.`);
                 } else {
                     mensajes.push(`<strong>Dictada aquí</strong>`);
-                    mensajes.push('Esta asignatura se planifica directamente en la sección seleccionada.');
+                    mensajes.push('Esta asignatura se planifica directamente en el curso seleccionado.');
                 }
             }
             if(!mensajes.length){
@@ -612,7 +612,7 @@
             el.querySelector('[data-ir-madre]')?.addEventListener('click',()=>{
                 const madreId=el.querySelector('[data-ir-madre]')?.dataset.irMadre;
                 const madre=data.secciones.find(s=>s.id===madreId);
-                if(!madre) return ctx.toast('Sección madre no encontrada','error');
+                if(!madre) return ctx.toast('Curso madre no encontrada','error');
                 data.sel.seccionId=madre.id;
                 data.sel.nivelId=madre.nivelId;
                 const nivel=data.niveles.find(n=>n.id===madre.nivelId);
@@ -622,7 +622,7 @@
                 actualizarSelectoresPlan();
                 construirGrilla();
                 actualizarProgresoPlan();
-                ctx.toast('Sección madre abierta','info');
+                ctx.toast('Curso madre abierto','info');
             });
         }
 
@@ -690,12 +690,12 @@
             contenedor.classList.toggle('has-empty-state',mostrar);
             if(!mostrar) return;
             const sinSeccion=!seccionId;
-            document.getElementById('planEmptyTitle').textContent=sinSeccion?'Selecciona una sección':'Aún no hay planificación';
+            document.getElementById('planEmptyTitle').textContent=sinSeccion?'Selecciona un curso':'Aún no hay planificación';
             document.getElementById('planEmptyText').textContent=sinSeccion
                 ? 'Usa los filtros superiores para visualizar o comenzar una planificación.'
-                : 'La sección está lista. Activa el modo planificación para comenzar a asignar bloques.';
+                : 'El curso está listo. Activa el modo planificación para comenzar a asignar bloques.';
             const btn=document.getElementById('btnPlanEmptyAction');
-            btn.textContent=sinSeccion?'Elegir sección':'Comenzar a planificar';
+            btn.textContent=sinSeccion?'Elegir curso':'Comenzar a planificar';
             btn.dataset.action=sinSeccion?'seleccionar':'planificar';
         }
 
@@ -744,11 +744,11 @@
             const data=getData();
             comparadorActivo=true;
             const id=idTexto(seccionId||data.sel?.seccionId);
-            if(!id){ renderComparadorPlanificacion(); return ctx.toast('Selecciona una sección en cualquier espacio comparativo','info'); }
-            if(!data.secciones.some(s=>mismoId(s.id,id))) return ctx.toast('La sección seleccionada no existe','error');
-            if(comparadorSlots.some(slot=>mismoId(slot?.seccionId,id))) return ctx.toast('Esa sección ya está en la vista comparativa','info');
+            if(!id){ renderComparadorPlanificacion(); return ctx.toast('Selecciona un curso en cualquier espacio comparativo','info'); }
+            if(!data.secciones.some(s=>mismoId(s.id,id))) return ctx.toast('El curso seleccionado no existe','error');
+            if(comparadorSlots.some(slot=>mismoId(slot?.seccionId,id))) return ctx.toast('Ese curso ya está en la vista comparativa','info');
             const libre=Array.from({length:comparadorCapacidad},(_,i)=>i).find(i=>!comparadorSlots[i]?.seccionId);
-            if(libre===undefined) return ctx.toast(`La vista comparativa actual permite ${comparadorCapacidad} secciones`,'info');
+            if(libre===undefined) return ctx.toast(`La vista comparativa actual permite ${comparadorCapacidad} cursos`,'info');
             comparadorSlots[libre]=filtrosDesdeSeccion(id);
             renderComparadorPlanificacion();
         }
@@ -775,7 +775,7 @@
             const btn=document.getElementById('btnCompararSeccion');
             if(!btn) return;
             btn.classList.toggle('active',comparadorActivo);
-            btn.textContent=comparadorActivo?'Cerrar comparación':'▦ Comparar sección';
+            btn.textContent=comparadorActivo?'Cerrar comparación':'▦ Comparar curso';
             btn.setAttribute('aria-pressed',comparadorActivo?'true':'false');
         }
 
@@ -844,7 +844,7 @@
             const slot=Number.isFinite(index)?filtrosComparador(index):crearSlotComparador();
             let targetId=idSeccionReal(slot.seccionId||seccionId);
             let planObjetivo=null;
-            if(!targetId) return ctx.toast('No se pudo abrir la sección seleccionada','error');
+            if(!targetId) return ctx.toast('No se pudo abrir el curso seleccionado','error');
             if(opciones.dia!==undefined&&opciones.bloque!==undefined){
                 const visible=planesVisiblesComparador(targetId).find(p=>Number(p.dia)===Number(opciones.dia)&&Number(p.bloque)===Number(opciones.bloque));
                 if(visible){
@@ -853,7 +853,7 @@
                 }
             }
             const {sec,nivel,carrera}=contextoSeccionPorId(targetId);
-            if(!sec||!nivel||!carrera) return ctx.toast('No se pudo abrir la sección seleccionada','error');
+            if(!sec||!nivel||!carrera) return ctx.toast('No se pudo abrir el curso seleccionado','error');
             ctx.activarTab?.('planificacion');
             cerrarPopupAccion();
             data.sel.area=areaCarrera(carrera);
@@ -879,7 +879,7 @@
             actualizarProgresoPlan();
             document.getElementById('scheduleContainer')?.scrollIntoView({behavior:'smooth',block:'start'});
             enfocarCeldaPlanificacion(opciones.dia,opciones.bloque);
-            ctx.toast(planObjetivo?'Bloque abierto en la grilla principal':'Sección abierta en la grilla principal','info');
+            ctx.toast(planObjetivo?'Bloque abierto en la grilla principal':'Curso abierto en la grilla principal','info');
         }
 
         function renderComparadorPlanificacion(){
@@ -918,7 +918,7 @@
                 <div class="plan-compare-head">
                     <div>
                         <strong>Vista comparativa</strong>
-                        <span data-compare-summary>${seleccionadas} de ${comparadorCapacidad} secciones</span>
+                        <span data-compare-summary>${seleccionadas} de ${comparadorCapacidad} cursos</span>
                     </div>
                     <div class="plan-compare-toolbar">
                         <label>Grillas
@@ -1017,13 +1017,13 @@
                 <select class="form-select" ${attrs('carreraId')}><option value="">Carrera</option>${carreras.map(c=>ctx.optionHTML(c.id,c.nombre||c.codigo||'Carrera',mismoId(f.carreraId,c.id))).join('')}</select>
                 <select class="form-select" ${attrs('nivelId')}><option value="">Nivel</option>${niveles.map(n=>ctx.optionHTML(n.id,n.nombre,mismoId(f.nivelId,n.id))).join('')}</select>
                 <select class="form-select" ${attrs('jornada')}><option value="">Jornada</option>${jornadas.map(j=>ctx.optionHTML(j,etiquetaJornada(j),f.jornada===j)).join('')}</select>
-                <select class="form-select" ${attrs('seccionId')}><option value="">Sección</option>${secciones.map(s=>ctx.optionHTML(s.id,s.nombre,mismoId(f.seccionId,s.id))).join('')}</select>
+                <select class="form-select" ${attrs('seccionId')}><option value="">Curso</option>${secciones.map(s=>ctx.optionHTML(s.id,s.nombre,mismoId(f.seccionId,s.id))).join('')}</select>
             </div>`;
         }
 
         function renderSlotComparadorVacio(index){
             return `<article class="plan-compare-card plan-compare-card-empty" data-compare-index="${index}">
-                <div class="plan-compare-card-head"><div><strong>Espacio ${index+1}</strong><span>Selecciona una sección para comparar</span></div></div>
+                <div class="plan-compare-card-head"><div><strong>Espacio ${index+1}</strong><span>Selecciona un curso para comparar</span></div></div>
                 ${renderSelectoresSlotComparador(index)}
             </article>`;
         }
@@ -1392,8 +1392,8 @@
                 visible.electivaObjetivo?'Ventana electiva':visible.vinculado?'Heredada':pendienteExterna?'Madre externa pendiente':'Se dicta aquí'
             ].filter(Boolean).join(' · ');
             const filas=[
-                ['Sección', pendienteExterna?(externa?.madreDetectada||'Pendiente de identificar'):nombreSeccion((visible.vinculado||visible.electivaObjetivo)?(visible.seccionOrigenId||plan.seccionId):plan.seccionId)],
-                idGestor?['ID sección', idGestor]:null,
+                ['Curso', pendienteExterna?(externa?.madreDetectada||'Pendiente de identificar'):nombreSeccion((visible.vinculado||visible.electivaObjetivo)?(visible.seccionOrigenId||plan.seccionId):plan.seccionId)],
+                idGestor?['ID curso', idGestor]:null,
                 (plan.revisionMarcada||plan.estadoGestionExterna)?['Seguimiento', plan.estadoGestionExterna==='acordada'?'Acordada':plan.estadoGestionExterna==='gestion'?'En gestión':'Marcada para revisión']:null,
                 ['Docente', docenteNombre(doc)],
                 ['Sala', sala?.nombre||'Sin sala'],
@@ -1419,7 +1419,7 @@
                     ${filas.map(([k,v])=>`<span>${ctx.escapeHTML(k)}</span><strong>${ctx.escapeHTML(v)}</strong>`).join('')}
                 </div>
                 ${nota?`<div class="plan-block-tooltip-note"><strong>Observación</strong><br>${ctx.escapeHTML(nota)}</div>`:''}
-                ${recomendacion?`<div class="plan-block-tooltip-note"><strong>Espacios recomendados · S1</strong><br>${ctx.escapeHTML(recomendacion)}<br>Referencia informativa para la sección.</div>`:''}
+                ${recomendacion?`<div class="plan-block-tooltip-note"><strong>Espacios recomendados · S1</strong><br>${ctx.escapeHTML(recomendacion)}<br>Referencia informativa para el curso.</div>`:''}
                 ${explicacion?`<div class="plan-block-tooltip-note">${ctx.escapeHTML(explicacion)}</div>`:''}
             `;
             tooltip.classList.add('visible');
@@ -1566,13 +1566,13 @@
             };
             if(opciones.requiereModo && !data.modoPlan) return avisar('Active Modo Planificación para modificar bloques','info');
             if(s.cargaExterna?.activa){
-                if(!s.seccionId||!s.docenteId) return avisar('Seleccione sección de referencia y docente para la carga externa','error');
+                if(!s.seccionId||!s.docenteId) return avisar('Seleccione curso de referencia y docente para la carga externa','error');
                 if((s.tipo||'presencial')==='presencial' && !s.salaId) return avisar('Seleccione una sala para la carga externa presencial','error');
                 return true;
             }
-            if(!s.seccionId||!s.asignaturaId||!s.docenteId) return avisar('Seleccione sección, asignatura y docente','error');
+            if(!s.seccionId||!s.asignaturaId||!s.docenteId) return avisar('Seleccione curso, asignatura y docente','error');
             if(esAsignaturaVinculada(s.asignaturaId,s.seccionId)){
-                return avisar(`Esta asignatura está vinculada desde ${nombreMadreAsignatura(s.asignaturaId,s.seccionId)}. Planifícala en la sección madre.`,'info');
+                return avisar(`Esta asignatura está vinculada desde ${nombreMadreAsignatura(s.asignaturaId,s.seccionId)}. Planifícala en el curso madre.`,'info');
             }
             const contextoSel=contextoPlanificacionSeleccionada();
             const comps=componentesAsignaturaSeccion(s.asignaturaId,contextoSel.seccionPlanId);
@@ -1771,7 +1771,7 @@
 
         function abrirCargaExterna(){
             const data=getData();
-            if(!data.sel.seccionId) return ctx.toast('Seleccione una sección de referencia antes de crear una carga externa','info');
+            if(!data.sel.seccionId) return ctx.toast('Seleccione un curso de referencia antes de crear una carga externa','info');
             const docentes=data.docentes||[];
             const salas=data.salas||[];
             const docOptions=docentes.map(d=>ctx.optionHTML(d.id,d.id===ctx.DOCENTE_NN_ID?'Docente NN (pendiente)':`${d.nombre||''} ${d.apellido||''}${d.especialidad?` [${d.especialidad}]`:''}`.trim(),d.id===data.sel.docenteId)).join('');
@@ -1934,7 +1934,7 @@
                 <div class="modal-overlay" id="modalOverlay"><div class="modal">
                     <h3>Observación de planificación</h3>
                     <p style="color:var(--text-secondary);font-size:0.82rem;margin-top:-4px;">
-                        ${ctx.escapeHTML([asig?.codigo,asig?.nombre].filter(Boolean).join(' - ')||'Asignatura')} · ${ctx.escapeHTML(sec?.nombre||'Sección')}
+                        ${ctx.escapeHTML([asig?.codigo,asig?.nombre].filter(Boolean).join(' - ')||'Asignatura')} · ${ctx.escapeHTML(sec?.nombre||'Curso')}
                     </p>
                     <div class="form-group">
                         <label class="form-label">Observación</label>
@@ -2092,9 +2092,9 @@
                         <button type="button">Acciones ›</button>
                         <div class="action-popup-submenu-panel">
                             <button id="popupPrepararBloque">Seleccionar bloque</button>
-                            <button id="popupIrSeccion">Abrir en Secciones</button>
+                            <button id="popupIrSeccion">Abrir en Cursos</button>
                             <button id="popupDistribucionSemanal">Abrir distribución semanal</button>
-                            <button id="popupBuscarId" ${idGestor?'':'disabled'}>Buscar ID sección</button>
+                            <button id="popupBuscarId" ${idGestor?'':'disabled'}>Buscar ID curso</button>
                             ${mostrarExterna?`<button id="popupIrIdPendiente" ${idGestor?'':'disabled'}>Ir a ID pendiente</button>`:''}
                         </div>
                     </div>
@@ -2104,9 +2104,9 @@
                     <div class="action-popup-submenu">
                         <button type="button">Acciones ›</button>
                         <div class="action-popup-submenu-panel">
-                            <button id="popupIrSeccion">Abrir en Secciones</button>
+                            <button id="popupIrSeccion">Abrir en Cursos</button>
                             <button id="popupDistribucionSemanal">Abrir distribución semanal</button>
-                            <button id="popupBuscarId" ${idGestor?'':'disabled'}>Buscar ID sección</button>
+                            <button id="popupBuscarId" ${idGestor?'':'disabled'}>Buscar ID curso</button>
                             ${mostrarExterna?`<button id="popupIrIdPendiente" ${idGestor?'':'disabled'}>Ir a ID pendiente</button>`:''}
                         </div>
                     </div>
@@ -2191,7 +2191,7 @@
                 titulo:'Eliminar selección',
                 mensaje:'Se eliminarán los bloques seleccionados.',
                 queHara:`Eliminará ${planes.length} bloque(s) no fijo(s).`,
-                afectara:resumen.mixta?'Más de una asignatura o sección seleccionada.':'Asignatura y sección seleccionadas.',
+                afectara:resumen.mixta?'Más de una asignatura o curso seleccionado.':'Asignatura y curso seleccionados.',
                 noTocara:'No eliminará asignaturas, docentes, salas ni bloques fijos.',
                 confirmarTexto:'Eliminar selección',
                 peligro:true
@@ -2237,7 +2237,7 @@
                     titulo:'Cambiar docente selección',
                     mensaje:'Se cambiará el docente solo en los bloques seleccionados.',
                     queHara:`Asignará el docente a ${planes.length} bloque(s).`,
-                    afectara:resumen.mixta?'Más de una asignatura o sección seleccionada.':'Bloques seleccionados de la asignatura actual.',
+                    afectara:resumen.mixta?'Más de una asignatura o curso seleccionado.':'Bloques seleccionados de la asignatura actual.',
                     noTocara:'No cambiará otros bloques de la asignatura.',
                     confirmarTexto:'Cambiar docente',
                     peligro:resumen.mixta
@@ -2290,7 +2290,7 @@
                     titulo:'Cambiar sala selección',
                     mensaje:'Se cambiará la sala solo en los bloques seleccionados.',
                     queHara:`Asignará la nueva sala a ${planes.length} bloque(s) presencial(es).`,
-                    afectara:resumen.mixta?'Más de una asignatura o sección seleccionada.':'Bloques presenciales seleccionados.',
+                    afectara:resumen.mixta?'Más de una asignatura o curso seleccionado.':'Bloques presenciales seleccionados.',
                     noTocara:'No cambiará bloques virtuales ni otros bloques de la asignatura.',
                     confirmarTexto:'Cambiar sala',
                     peligro:resumen.mixta
@@ -2320,13 +2320,13 @@
             const asig=data.asignaturas.find(a=>a.id===plan.asignaturaId);
             const esElectiva=!!meta.electivaObjetivo;
             const idGestor=idGestorBloqueVisible(plan,meta);
-            const vinculadas=(grupo?.seccionesVinculadasIds||[]).map(nombreSeccion).join(', ')||'Sin secciones vinculadas';
+            const vinculadas=(grupo?.seccionesVinculadasIds||[]).map(nombreSeccion).join(', ')||'Sin cursos vinculados';
             const popup=document.createElement('div');
             popup.className='action-popup';
             popup.innerHTML=`
                 <div class="action-popup-note">
                     <strong>${esElectiva?'Ventana electiva':'Bloque vinculado'}</strong>
-                    <span>${ctx.escapeHTML(asig?.codigo||'Asignatura')} se planifica desde ${ctx.escapeHTML(nombreSeccion(plan.seccionId))}. Para modificarlo debes abrir esa sección.</span>
+                    <span>${ctx.escapeHTML(asig?.codigo||'Asignatura')} se planifica desde ${ctx.escapeHTML(nombreSeccion(plan.seccionId))}. Para modificarlo debes abrir ese curso.</span>
                 </div>
                 <div class="action-popup-submenu">
                     <button type="button">Gestión ›</button>
@@ -2339,10 +2339,10 @@
                 <div class="action-popup-submenu">
                     <button type="button">Acciones ›</button>
                     <div class="action-popup-submenu-panel">
-                        <button id="popupIrMadre">Ir a sección de origen</button>
+                        <button id="popupIrMadre">Ir a curso de origen</button>
                         <button id="popupDistribucionSemanal">Abrir distribución semanal</button>
-                        <button id="popupVerVinculadas">${esElectiva?'Ver destinos':'Ver secciones vinculadas'}</button>
-                        <button id="popupBuscarId" ${idGestor?'':'disabled'}>Buscar ID sección</button>
+                        <button id="popupVerVinculadas">${esElectiva?'Ver destinos':'Ver cursos vinculados'}</button>
+                        <button id="popupBuscarId" ${idGestor?'':'disabled'}>Buscar ID curso</button>
                         <button id="popupIrIdPendiente" ${idGestor?'':'disabled'}>Ir a ID pendiente</button>
                     </div>
                 </div>`;
@@ -2365,14 +2365,14 @@
                 construirGrilla();
                 actualizarProgresoPlan();
                 cerrarPopupAccion();
-                ctx.toast('Sección madre abierta','info');
+                ctx.toast('Curso madre abierto','info');
             };
             popup.querySelector('#popupMarcarRevision').onclick=()=>{ actualizarSeguimientoPlan(plan,{revisionMarcada:!plan.revisionMarcada},plan.revisionMarcada?'Marca de revisión quitada':'Marcada para revisión'); cerrarPopupAccion(); };
             popup.querySelector('#popupGestionExterna').onclick=()=>{ actualizarSeguimientoPlan(plan,{estadoGestionExterna:plan.estadoGestionExterna==='gestion'?'':'gestion'},plan.estadoGestionExterna==='gestion'?'Estado en gestión quitado':'Marcada en gestión'); cerrarPopupAccion(); };
             popup.querySelector('#popupAcordarExterna').onclick=()=>{ actualizarSeguimientoPlan(plan,{estadoGestionExterna:plan.estadoGestionExterna==='acordada'?'':'acordada'},plan.estadoGestionExterna==='acordada'?'Estado acordada quitado':'Marcada como acordada'); cerrarPopupAccion(); };
             popup.querySelector('#popupVerVinculadas').onclick=()=>{
                 const destinos=esElectiva?[...new Set((data.vinculosElectivos||[]).filter(v=>v.asignaturaId===asig?.id&&v.seccionOrigenId===plan.seccionId).map(v=>v.seccionDestinoId))].map(nombreSeccion).join(', ')||'Sin destinos':vinculadas;
-                alert(`${esElectiva?'Sección de origen':'Sección madre'}: ${nombreSeccion(plan.seccionId)}\n${esElectiva?'Destinos':'Vinculadas'}: ${destinos}`);
+                alert(`${esElectiva?'Curso de origen':'Curso madre'}: ${nombreSeccion(plan.seccionId)}\n${esElectiva?'Destinos':'Vinculadas'}: ${destinos}`);
                 cerrarPopupAccion();
             };
             popup.querySelector('#popupBuscarId')?.addEventListener('click',()=>{ cerrarPopupAccion(); ctx.irAGestorId?.(idGestor); });
@@ -2587,7 +2587,7 @@
             const sala=data.salas.find(s=>mismoId(s.id,salaId));
             if(!sala||sala.esVirtual||mismoId(salaId,ctx.SALA_VIRTUAL_ID)) return falla('Selecciona una sala presencial.');
             if(planes.some(p=>p.fijo)) return falla('Hay bloques fijos en este grupo. Desbloquéalos desde Planificación.');
-            if(planes.some(p=>esAsignaturaVinculada(p.asignaturaId,p.seccionId))) return falla('Esta asignatura se modifica desde su sección madre.');
+            if(planes.some(p=>esAsignaturaVinculada(p.asignaturaId,p.seccionId))) return falla('Esta asignatura se modifica desde su curso madre.');
             if(planes.some(p=>!data.asignaturas.some(a=>mismoId(a.id,p.asignaturaId)))) return falla('La asignatura no está disponible. Revisa el bloque en Planificación.');
             if(esperado.bloques){
                 const campos=['id','salaId','dia','bloque','asignaturaId','seccionId','componenteId','docenteId','fijo'];
@@ -2636,13 +2636,13 @@
             if(!Number.isInteger(Number(dia))||!ctx.getBloque(Number(bloque)))return falla('Selecciona un día y un bloque válidos.');
             if(!plan||plan.esCargaExterna) return falla('Este bloque se modifica desde su planificación de origen.');
             if(plan.fijo) return falla('Desbloquea el bloque antes de moverlo.');
-            if(esAsignaturaVinculada(plan.asignaturaId,plan.seccionId)) return falla('Modifica esta asignatura desde la sección madre.');
+            if(esAsignaturaVinculada(plan.asignaturaId,plan.seccionId)) return falla('Modifica esta asignatura desde el curso madre.');
             if(esperado && (String(esperado.temporadaId)!==String(data.sel?.temporadaId)||esperado.plan!==JSON.stringify(plan))) return falla('La planificación cambió. Selecciona nuevamente el bloque.');
             if(esperado?.grupo){
                 const grupo=grupoContinuoManual(planId);
                 if(!grupo.length)return falla('Hay bloques superpuestos; revisa la planificación antes de mover el grupo.');
                 if(JSON.stringify(grupo)!==esperado.grupo)return falla('La planificación cambió. Selecciona nuevamente los bloques.');
-                if(grupo.some(p=>esAsignaturaVinculada(p.asignaturaId,p.seccionId)))return falla('Modifica esta asignatura desde la sección madre.');
+                if(grupo.some(p=>esAsignaturaVinculada(p.asignaturaId,p.seccionId)))return falla('Modifica esta asignatura desde el curso madre.');
                 const delta=compararBloque(bloque,plan.bloque), ids=new Set(grupo.map(p=>String(p.id)));
                 const targets=grupo.map(p=>({...p,dia:Number(dia),bloque:desplazarBloque(p.bloque,delta)}));
                 const planes=data.planificaciones.filter(p=>!ids.has(String(p.id))).concat(targets);
@@ -2750,7 +2750,7 @@
             jor.value=data.sel.jornada||''; jor.disabled=!data.sel.nivelId||!jornadas.length;
             const seccionesFiltradas=seccionesNivel.filter(s=>!data.sel.jornada||jornadaSeccion(s)===data.sel.jornada).sort(ordenarSeccionesNombre);
             if(data.sel.seccionId&&!seccionesFiltradas.some(s=>mismoId(s.id,data.sel.seccionId))) data.sel.seccionId=null;
-            sec.innerHTML='<option value="">-- Sección --</option>'+(data.sel.jornada?seccionesFiltradas.map(s=>ctx.optionHTML(s.id,s.nombre)).join(''):''); sec.value=data.sel.seccionId||''; sec.disabled=!data.sel.nivelId||!data.sel.jornada;
+            sec.innerHTML='<option value="">-- Curso --</option>'+(data.sel.jornada?seccionesFiltradas.map(s=>ctx.optionHTML(s.id,s.nombre)).join(''):''); sec.value=data.sel.seccionId||''; sec.disabled=!data.sel.nivelId||!data.sel.jornada;
             const cargaExternaActiva=!!data.sel.cargaExterna?.activa;
             if(data.sel.vinculoElectivoId&&!vinculoElectivoActivo()) data.sel.vinculoElectivoId=null;
             const asignaturasSelector=data.sel.seccionId?asignaturasDeSeccion(data.sel.seccionId):(data.sel.carreraId&&data.sel.nivelId?data.asignaturaCarreraNivel.filter(r=>r.carreraId===data.sel.carreraId&&r.nivelId===data.sel.nivelId).map(r=>r.asignaturaId):[]);
@@ -2779,7 +2779,7 @@
                     compSel.innerHTML=componentes.map(c=>{
                         const horas=Number(c.horas)||0;
                         const alumnos=Number(c.alumnos)||0;
-                        const etiqueta=`${c.nombre||c.id}${c.tipo==='comun'?' · sección completa':' · subsección'}${alumnos?` · ${alumnos} alumnos`:''}${horas?` · ${horas}h`:''}`;
+                        const etiqueta=`${c.nombre||c.id}${c.tipo==='comun'?' · curso completo':' · subsección'}${alumnos?` · ${alumnos} alumnos`:''}${horas?` · ${horas}h`:''}`;
                         return ctx.optionHTML(c.id,etiqueta);
                     }).join('');
                     compSel.value=data.sel.componenteId||componentes[0].id;
@@ -3036,8 +3036,8 @@
                 const bloquesSec=bloquesSeccionDiaCon(dia,bloque);
                 const bloquesDoc=bloquesDocenteDiaCon(dia,bloque);
                 if(bloquesAsig.includes(desplazarBloque(bloque,-1))||bloquesAsig.includes(desplazarBloque(bloque,1))) razones.push('mantiene continuidad de la asignatura');
-                else if(bloquesSec.includes(desplazarBloque(bloque,-1))||bloquesSec.includes(desplazarBloque(bloque,1))) razones.push('se acopla al horario de la sección');
-                if(contarVentanasGlobal(bloquesSec)<=contarVentanasGlobal(bloquesSec.filter(b=>b!==bloque))) razones.push('no aumenta ventanas de la sección');
+                else if(bloquesSec.includes(desplazarBloque(bloque,-1))||bloquesSec.includes(desplazarBloque(bloque,1))) razones.push('se acopla al horario del curso');
+                if(contarVentanasGlobal(bloquesSec)<=contarVentanasGlobal(bloquesSec.filter(b=>b!==bloque))) razones.push('no aumenta ventanas del curso');
                 if(docId!==ctx.DOCENTE_NN_ID&&contarVentanasGlobal(bloquesDoc)<=contarVentanasGlobal(bloquesDoc.filter(b=>b!==bloque))) razones.push('cuida la continuidad docente');
                 if(item?.sala&&salasPref.includes(item.sala)) razones.push('usa sala preferida');
                 if(!esPresencial&&dia===5) razones.push('ubica virtual en sábado preferente');
@@ -3048,7 +3048,7 @@
             function evaluarCandidatoAuto(dia,bloque){
                 const motivos=[];
                 const blandas=[];
-                if(esVespertino&&referenciaBloque(bloque)<13) return {permitido:false,motivos:['Sección vespertina']};
+                if(esVespertino&&referenciaBloque(bloque)<13) return {permitido:false,motivos:['Curso vespertino']};
                 const ocupacionImpactada=ocupacionSeccionesImpactadas(asigId,secId,dia,bloque);
                 if(ocupacionImpactada.ocupada) return {permitido:false,motivos:[`Tope en ${nombreSeccion(ocupacionImpactada.seccionId)}`]};
                 if(planesVisiblesAsignaturaSeccion(asigId,secId).some(p=>p.dia===dia&&p.bloque===bloque)) return {permitido:false,motivos:['Asignatura ya planificada']};
@@ -3266,7 +3266,7 @@
                 ctx.renderDashboard?.();
                 return ctx.toast('Esa auto-asignación ya no tiene bloques activos','info');
             }
-            const tipo={auto_asignatura:'Auto-asignatura',auto_seccion:'Auto-sección',auto_general:'Auto-general'}[ejec.tipo]||'Auto-asignación';
+            const tipo={auto_asignatura:'Auto-asignatura',auto_seccion:'Auto-curso',auto_general:'Auto-general'}[ejec.tipo]||'Auto-asignación';
             const notaFijos=fijosProtegidos?`\n\n${fijosProtegidos} bloque(s) fijo(s) se mantendrán protegidos.`:'';
             if(!confirm(`Se eliminarán ${existentes.length} bloque(s) no fijo(s) creados por ${tipo}. ¿Continuar?${notaFijos}`)) return;
             ctx.pushUndo();
@@ -3295,7 +3295,7 @@
             const modal=document.getElementById('modalContainer');
             if(!modal) return;
             if(!ejecuciones.length) return ctx.toast('No hay auto-asignaciones activas para revertir','info');
-            const nombres={auto_asignatura:'Auto-asignatura',auto_seccion:'Auto-sección',auto_general:'Auto-general'};
+            const nombres={auto_asignatura:'Auto-asignatura',auto_seccion:'Auto-curso',auto_general:'Auto-general'};
             const nombreSeccion=(id)=>data.secciones.find(s=>s.id===id)?.nombre||'';
             const nombreAsignatura=(id)=>{
                 const a=data.asignaturas.find(x=>x.id===id);
@@ -3307,7 +3307,7 @@
                 const detalle=[
                     meta.seccionId?nombreSeccion(meta.seccionId):'',
                     meta.asignaturaId?nombreAsignatura(meta.asignaturaId):'',
-                    meta.secciones?`${meta.secciones} secciones`:'',
+                    meta.secciones?`${meta.secciones} cursos`:'',
                     meta.estrategia?`Estrategia ${meta.estrategia}`:''
                 ].filter(Boolean).join(' · ');
                 return `<tr>
@@ -3381,7 +3381,7 @@
             }
             if(disponibles>0) return 'Hay bloques disponibles, pero no suficientes consecutivos';
             const dominante=Object.entries(motivos).sort((a,b)=>b[1]-a[1])[0]?.[0];
-            return {docente:'Docente sin disponibilidad/cupo', seccion:'Sección ocupada', sala:'Sala ocupada', vespertino:'Sección vespertina'}[dominante] || 'Sin bloques disponibles';
+            return {docente:'Docente sin disponibilidad/cupo', seccion:'Curso ocupado', sala:'Sala ocupada', vespertino:'Curso vespertino'}[dominante] || 'Sin bloques disponibles';
         }
 
         function elegirDocenteAuto(asigId, secId, docentes, salaId, esPresencial, offsetDia, estrategia='balanceada'){
@@ -3459,7 +3459,7 @@
             if(!criticos&&!advertencias) return Promise.resolve(true);
             const modal=document.getElementById('modalContainer');
             if(!modal) return Promise.resolve(confirm(`Hay ${criticos} crítica(s) y ${advertencias} advertencia(s) antes de auto-planificar. ¿Continuar igualmente?`));
-            const titulo={auto_asignatura:'Auto-asignatura',auto_seccion:'Auto-sección',auto_general:'Auto-general'}[tipo]||'Auto-planificación';
+            const titulo={auto_asignatura:'Auto-asignatura',auto_seccion:'Auto-curso',auto_general:'Auto-general'}[tipo]||'Auto-planificación';
             const destacados=issues.slice(0,5);
             return new Promise(resolve=>{
                 modal.innerHTML=`
@@ -3502,9 +3502,9 @@
         async function autoAsignarAsignaturaActual(){
             const data = getData();
             const s=data.sel;
-            if(!s.seccionId||!s.asignaturaId||!s.docenteId) return ctx.toast('Seleccione sección, asignatura y docente','error');
+            if(!s.seccionId||!s.asignaturaId||!s.docenteId) return ctx.toast('Seleccione curso, asignatura y docente','error');
             if(esAsignaturaVinculada(s.asignaturaId,s.seccionId)){
-                return ctx.toast(`Esta asignatura se dicta desde ${nombreMadreAsignatura(s.asignaturaId,s.seccionId)}. Usa la sección madre para autoplanificarla.`,'info');
+                return ctx.toast(`Esta asignatura se dicta desde ${nombreMadreAsignatura(s.asignaturaId,s.seccionId)}. Usa el curso madre para autoplanificarla.`,'info');
             }
             if(!await confirmarValidacionAntesAuto('auto_asignatura')) return;
             const ids=[];
@@ -3842,7 +3842,7 @@
                 document.getElementById('modalContainer').innerHTML=`
                 <div class="modal-overlay" id="modalOverlay"><div class="modal">
                     <div class="modal-header">
-                        <h3>Auto-planificar sección</h3>
+                        <h3>Auto-planificar curso</h3>
                         <p>Revisa el resumen y ajusta docentes antes de aplicar los cambios.</p>
                     </div>
                     <div class="form-group auto-plan-strategy">
@@ -3968,7 +3968,7 @@
         async function autoAsignarSeccionActual(){
             const data = getData();
             const s=data.sel;
-            if(!s.seccionId||!s.carreraId||!s.nivelId) return ctx.toast('Seleccione carrera, nivel y sección','error');
+            if(!s.seccionId||!s.carreraId||!s.nivelId) return ctx.toast('Seleccione carrera, nivel y curso','error');
             if(!await confirmarValidacionAntesAuto('auto_seccion')) return;
             const estrategiaInicial=['balanceada','compacta','docente'].includes(data.configuracion.autoPlanificacion?.estrategiaPredeterminada)
                 ? data.configuracion.autoPlanificacion.estrategiaPredeterminada
@@ -3984,7 +3984,7 @@
             const ids=[];
             const explicaciones=[];
             ctx.crearPuntoRecuperacion?.('antes_auto_seccion');
-            ctx.pushUndo({tipo:'auto_seccion',resumen:'Auto-sección',afecta:'Sección actual',critica:false});
+            ctx.pushUndo({tipo:'auto_seccion',resumen:'Auto-curso',afecta:'Curso actual',critica:false});
             planConfirmado.acciones.forEach(a=>{
                 if(a.cant>0) total+=autoAsignarBloques(a.asig.id,s.seccionId,a.docente.id,a.salaId,a.esPresencial,a.offsetDia,{estrategia:planConfirmado.estrategia||'balanceada',omitirUndo:true,registrarIds:ids,registrarExplicaciones:explicaciones,origen:'auto_seccion'});
             });
@@ -4150,7 +4150,7 @@
             const renderCheck=(label,ids,extra='',meta='')=>`<label class="auto-general-scope-row ${extra}" ${parcial(ids)}>
                 <input type="checkbox" class="auto-general-scope-check" data-ids="${idsAttr(ids)}" ${checked(ids)}>
                 <span>${ctx.escapeHTML(label)}</span>
-                <small>${ctx.escapeHTML(meta||`${ids.length} sección(es)`)}</small>
+                <small>${ctx.escapeHTML(meta||`${ids.length} curso(s)`)}</small>
             </label>`;
             return `<div class="auto-general-scope-panel">
                 <div class="auto-general-scope-head">
@@ -4170,7 +4170,7 @@
                         },0);
                         const areaKey=`area:${area.area}`;
                         return `<details open data-scope-key="${ctx.escapeAttr(areaKey)}">
-                            <summary>${renderCheck(area.area,areaIds,'area',`${area.carreras.length} carrera(s) · ${areaIds.length} secciones · ${areaPendientes} pendientes`)}</summary>
+                            <summary>${renderCheck(area.area,areaIds,'area',`${area.carreras.length} carrera(s) · ${areaIds.length} cursos · ${areaPendientes} pendientes`)}</summary>
                             ${area.carreras.map(c=>{
                                 const carreraIds=c.niveles.flatMap(n=>n.secciones.map(s=>s.id));
                                 const carreraPendientes=carreraIds.reduce((acc,id)=>{
@@ -4179,7 +4179,7 @@
                                 },0);
                                 const carreraKey=`career:${c.carrera.id}`;
                                 return `<details class="auto-general-scope-branch" data-scope-key="${ctx.escapeAttr(carreraKey)}" ${expandidos.has(carreraKey)?'open':''}>
-                                    <summary>${renderCheck(`${c.carrera.codigo||''} ${c.carrera.nombre||''}`.trim(),carreraIds,'career',`${c.niveles.length} nivel(es) · ${carreraIds.length} secciones · ${carreraPendientes} pendientes`)}</summary>
+                                    <summary>${renderCheck(`${c.carrera.codigo||''} ${c.carrera.nombre||''}`.trim(),carreraIds,'career',`${c.niveles.length} nivel(es) · ${carreraIds.length} cursos · ${carreraPendientes} pendientes`)}</summary>
                                     ${c.niveles.map(n=>{
                                         const nivelIds=n.secciones.map(s=>s.id);
                                         const nivelPendientes=n.secciones.filter(seccionPendiente).length;
@@ -4190,9 +4190,9 @@
                                         })).filter(g=>g.secciones.length);
                                         const nivelKey=`level:${n.nivel.id}`;
                                         return `<details class="auto-general-scope-branch" data-scope-key="${ctx.escapeAttr(nivelKey)}" ${expandidos.has(nivelKey)?'open':''}>
-                                            <summary>${renderCheck(n.nivel.nombre,nivelIds,'level',`${nivelIds.length} secciones · ${nivelPendientes} pendientes`)}</summary>
+                                            <summary>${renderCheck(n.nivel.nombre,nivelIds,'level',`${nivelIds.length} cursos · ${nivelPendientes} pendientes`)}</summary>
                                             ${jornadas.map(g=>`<div class="auto-general-scope-day">
-                                                ${renderCheck(g.nombre,g.secciones.map(s=>s.id),'day',`${g.secciones.length} secciones`)}
+                                                ${renderCheck(g.nombre,g.secciones.map(s=>s.id),'day',`${g.secciones.length} cursos`)}
                                                 <div class="auto-general-scope-sections">
                                                     ${g.secciones.map(s=>renderCheck(s.nombre,[s.id],'section')).join('')}
                                                 </div>
@@ -4202,7 +4202,7 @@
                                 </details>`;
                             }).join('')}
                         </details>`;
-                    }).join('') || '<p class="auto-plan-empty">No hay secciones para seleccionar.</p>'}
+                    }).join('') || '<p class="auto-plan-empty">No hay cursos para seleccionar.</p>'}
                 </div>
                 <input type="hidden" id="autoGeneralSeccionesSeleccionadas" value="${ctx.escapeAttr([...seleccion].join(','))}">
                 <input type="hidden" id="autoGeneralTodasSecciones" value="${ctx.escapeAttr(allIds.join(','))}">
@@ -4536,11 +4536,11 @@
             if(!bloqueInfo) duras.push(crearRestriccionSolver('dura','bloque_invalido','Bloque inexistente','El bloque no existe en la grilla.'));
             if(dia<0||dia>=ctx.DIAS.length) duras.push(crearRestriccionSolver('dura','dia_invalido','Día inexistente','El día no existe en la grilla.'));
             if(dia===5 && referenciaBloque(bloque)>data.configuracion.sabadoHastaBloque) duras.push(crearRestriccionSolver('dura','sabado_limite','Límite de sábado',`No se puede usar sábado después de B${data.configuracion.sabadoHastaBloque}.`));
-            if(sec?.jornada==='diurna' && plan.tipoPresencial!==false && referenciaBloque(bloque)>12) duras.push(crearRestriccionSolver('dura','jornada','Respeto de jornada','Una sección diurna no debe planificarse en bloques vespertinos.'));
-            if(sec?.jornada==='vespertina' && plan.tipoPresencial!==false && referenciaBloque(bloque)<13) duras.push(crearRestriccionSolver('dura','jornada','Respeto de jornada','Una sección vespertina no debe planificarse en bloques diurnos.'));
+            if(sec?.jornada==='diurna' && plan.tipoPresencial!==false && referenciaBloque(bloque)>12) duras.push(crearRestriccionSolver('dura','jornada','Respeto de jornada','Un curso diurno no debe planificarse en bloques vespertinos.'));
+            if(sec?.jornada==='vespertina' && plan.tipoPresencial!==false && referenciaBloque(bloque)<13) duras.push(crearRestriccionSolver('dura','jornada','Respeto de jornada','Un curso vespertino no debe planificarse en bloques diurnos.'));
             const ocupacionImpactada=ocupacionSeccionesImpactadas(plan.asignaturaId,plan.seccionId,dia,bloque,{planes:resto});
             if(ocupacionImpactada.ocupada){
-                duras.push(crearRestriccionSolver('dura','tope_seccion','Tope de sección',`La sección ${nombreSeccion(ocupacionImpactada.seccionId)} ya tiene un bloque en ese horario.`));
+                duras.push(crearRestriccionSolver('dura','tope_seccion','Tope de curso',`El curso ${nombreSeccion(ocupacionImpactada.seccionId)} ya tiene un bloque en ese horario.`));
             }
             if(plan.docenteId!==ctx.DOCENTE_NN_ID){
                 const doc=data.docentes.find(d=>d.id===plan.docenteId);
@@ -4584,10 +4584,10 @@
             const bloquesSeccion=proxy.filter(p=>p.seccionId===plan.seccionId&&p.dia===dia).map(p=>p.bloque);
             const bloquesAsig=proxy.filter(p=>p.seccionId===plan.seccionId&&p.asignaturaId===plan.asignaturaId&&p.dia===dia&&p.tipoPresencial!==false).map(p=>p.bloque);
             const bloquesDocente=plan.docenteId===ctx.DOCENTE_NN_ID?[]:proxy.filter(p=>p.docenteId===plan.docenteId&&p.dia===dia).map(p=>p.bloque);
-            if(contarVentanasGlobal(bloquesSeccion)>0) blandas.push(crearRestriccionSolver('blanda','ventana_estudiante','Ventana estudiante','El movimiento deja o mantiene una ventana en la sección.',4));
+            if(contarVentanasGlobal(bloquesSeccion)>0) blandas.push(crearRestriccionSolver('blanda','ventana_estudiante','Ventana estudiante','El movimiento deja o mantiene una ventana en el curso.',4));
             if(bloquesAsig.length>1&&contarVentanasGlobal(bloquesAsig)>0) blandas.push(crearRestriccionSolver('blanda','compactacion_asignatura','Compactación asignatura','La asignatura queda separada dentro del día.',5.5));
             if(bloquesDocente.length>1&&contarVentanasGlobal(bloquesDocente)>0) blandas.push(crearRestriccionSolver('blanda','ventana_docente','Ventana docente','El movimiento deja o mantiene una ventana al docente.',3));
-            if(bloquesSeccion.length>=9) blandas.push(crearRestriccionSolver('blanda','dia_cargado','Día cargado','La sección queda con una carga diaria alta.',5));
+            if(bloquesSeccion.length>=9) blandas.push(crearRestriccionSolver('blanda','dia_cargado','Día cargado','El curso queda con una carga diaria alta.',5));
             return {
                 valido:!duras.length,
                 duras,
@@ -5451,7 +5451,7 @@
         function etapasSolverOptimizacion(objetivo='auto'){
             const base=[
                 {id:'conflictos',titulo:'Factibilidad',detalle:'Primero reduce topes, jornada, disponibilidad y restricciones duras.'},
-                {id:'estudiantes',titulo:'Compactación',detalle:'Luego mejora continuidad de sección y asignaturas.'},
+                {id:'estudiantes',titulo:'Compactación',detalle:'Luego mejora continuidad de curso y asignaturas.'},
                 {id:'docentes',titulo:'Docentes',detalle:'Después reduce ventanas y sobrecarga docente.'},
                 {id:'recursos',titulo:'Recursos',detalle:'Finalmente revisa Docente NN y S/A.'}
             ];
@@ -5737,7 +5737,7 @@
         function ejecutarSolverEnWorker(opciones,objetivos=[]){
             if(typeof Worker==='undefined') return Promise.reject(new Error('solver-worker-no-disponible'));
             cancelarWorkerOptimizacion();
-            const worker=new Worker('planificador_modulos/solver-worker.js?v=temporada-1');
+            const worker=new Worker('planificador_modulos/solver-worker.js?v=cursos-1');
             const id=`solver-${Date.now()}-${Math.random().toString(36).slice(2)}`;
             return new Promise((resolve,reject)=>{
                 const limpiar=()=>{
@@ -5920,10 +5920,10 @@
                         <div class="form-group">
                             <label class="form-label">Alcance</label>
                             <select class="form-select" id="optAlcance">
-                                <option value="seccion" ${opcionesIniciales.alcance==='seccion'?'selected':''}>Sección actual</option>
+                                <option value="seccion" ${opcionesIniciales.alcance==='seccion'?'selected':''}>Curso actual</option>
                                 <option value="nivel" ${opcionesIniciales.alcance==='nivel'?'selected':''}>Nivel actual</option>
                                 <option value="carrera" ${opcionesIniciales.alcance==='carrera'?'selected':''}>Carrera actual</option>
-                                <option value="todas" ${opcionesIniciales.alcance==='todas'?'selected':''}>Todas las secciones</option>
+                                <option value="todas" ${opcionesIniciales.alcance==='todas'?'selected':''}>Todas los cursos</option>
                             </select>
                         </div>
                         <div class="form-group">
@@ -6090,7 +6090,7 @@
                 });
             });
             if(!resumen.planes.length){
-                agregar('alto','Sin secciones en alcance','El alcance seleccionado no contiene secciones pendientes para auto-planificar.');
+                agregar('alto','Sin cursos en alcance','El alcance seleccionado no contiene cursos pendientes para auto-planificar.');
             }
             if(resumen.requerido>0 && resumen.totalBloques===0){
                 agregar('alto','Sin bloques viables','La simulación no encontró bloques asignables con los filtros actuales.');
@@ -6101,7 +6101,7 @@
             }
             if(resumen.parciales>0){
                 agregar('medio','Asignaciones parciales',`${resumen.parciales} asignatura(s) podrían quedar con menos bloques que los requeridos.`,{tipo:'parciales'});
-                recomendaciones.push('Ejecutar por sección o ajustar disponibilidad/salas antes de Auto-general si hay muchas asignaciones parciales.');
+                recomendaciones.push('Ejecutar por curso o ajustar disponibilidad/salas antes de Auto-general si hay muchas asignaciones parciales.');
             }
             if(resumen.nn>0){
                 agregar('medio','Uso probable de Docente NN',`${resumen.nn} fila(s) usarían Docente NN como apoyo temporal.`,{tipo:'docente_nn'});
@@ -6118,7 +6118,7 @@
                 const requeridas=plan.acciones.filter(a=>(Number(a.requerido)||0)>0);
                 const totalPlanSeccion=accionesConBloques.reduce((acc,a)=>acc+(Number(a.cant)||0),0);
                 if(requeridas.length && !totalPlanSeccion && plan.pendientes.length){
-                    agregar('alto','Sección sin propuesta',`${etiquetaSeccion}: no se proyectan bloques pese a tener requerimientos pendientes.`,{seccionId});
+                    agregar('alto','Curso sin propuesta',`${etiquetaSeccion}: no se proyectan bloques pese a tener requerimientos pendientes.`,{seccionId});
                 }
                 plan.pendientes.forEach(p=>{
                     const motivo=p.motivo||'Pendiente';
@@ -6317,7 +6317,7 @@
                         </div>
                         <div class="dashboard-detail-table predictive-proposal-table">
                             <table class="report-table">
-                                <thead><tr><th>Sección</th><th>Asignatura</th><th>Bloques</th><th>Razones</th><th>Alertas</th></tr></thead>
+                                <thead><tr><th>Curso</th><th>Asignatura</th><th>Bloques</th><th>Razones</th><th>Alertas</th></tr></thead>
                                 <tbody>${filas}</tbody>
                             </table>
                         </div>
@@ -6343,7 +6343,7 @@
                             ${salasParaAsignatura(r.asignaturaId,salaSel).map(s=>ctx.optionHTML(s.id,etiquetaSalaConCapacidad(s),s.id===salaSel)).join('')}
                         </select>`:''}
                         ${tieneAsignatura?`<button class="btn btn-xs predictive-toggle-omit ${omitida?'active':''}" data-key="${ctx.escapeAttr(keyBase)}" type="button">${omitida?'Incluir':'Omitir'}</button>`:''}
-                        <button class="btn btn-xs predictive-toggle-section ${excluida?'active':''}" data-seccion="${ctx.escapeAttr(r.seccionId)}" type="button">${excluida?'Incluir sección':'Excluir sección'}</button>
+                        <button class="btn btn-xs predictive-toggle-section ${excluida?'active':''}" data-seccion="${ctx.escapeAttr(r.seccionId)}" type="button">${excluida?'Incluir curso':'Excluir curso'}</button>
                         <button class="btn btn-xs predictive-clear" data-key="${ctx.escapeAttr(keyBase)}" data-seccion="${ctx.escapeAttr(r.seccionId)}" type="button">Limpiar</button>
                         <button class="btn btn-xs predictive-review" data-seccion="${ctx.escapeAttr(r.seccionId)}" data-asignatura="${ctx.escapeAttr(r.asignaturaId||'')}" type="button">Ir</button>
                     </div>`;
@@ -6365,7 +6365,7 @@
                     <div class="modal-overlay" id="modalOverlay"><div class="modal auto-general-modal predictive-modal">
                         <div class="modal-header">
                             <h3>Diagnóstico predictivo</h3>
-                            <p>Corrige rápidamente docente, sala, omisiones o secciones antes de aplicar Auto-general. Estos ajustes son solo para esta ejecución.</p>
+                            <p>Corrige rápidamente docente, sala, omisiones o cursos antes de aplicar Auto-general. Estos ajustes son solo para esta ejecución.</p>
                         </div>
                         <div class="predictive-score-panel ${diagnostico.conteo.alto?'danger':diagnostico.conteo.medio?'warning':'ok'}">
                             <div><span>Factibilidad estimada</span><strong>${calidad}%</strong></div>
@@ -6374,7 +6374,7 @@
                             <div><span>Ajustes rápidos</span><strong>${ajustesCount}</strong></div>
                         </div>
                         <div class="predictive-summary-grid">
-                            <div><span>Secciones</span><strong>${diagnostico.resumen.planes.length}</strong></div>
+                            <div><span>Cursos</span><strong>${diagnostico.resumen.planes.length}</strong></div>
                             <div><span>Afectadas</span><strong>${diagnostico.resumen.seccionesAfectadas}</strong></div>
                             <div><span>Pendientes</span><strong>${diagnostico.resumen.pendientes}</strong></div>
                             <div><span>Parciales</span><strong>${diagnostico.resumen.parciales}</strong></div>
@@ -6444,7 +6444,7 @@
                         const seccionId=btn.dataset.seccion;
                         const asignaturaId=btn.dataset.asignatura||null;
                         cerrar(false);
-                        ctx.irASeccion?.(seccionId,{asignaturaId,mensaje:'Sección abierta desde diagnóstico predictivo'});
+                        ctx.irASeccion?.(seccionId,{asignaturaId,mensaje:'Curso abierto desde diagnóstico predictivo'});
                     });
                     modal.querySelectorAll('[data-predictive-strategy]').forEach(btn=>btn.onclick=()=>{
                         opcionesActuales.estrategia=btn.dataset.predictiveStrategy||'balanceada';
@@ -6504,7 +6504,7 @@
                                 <small>${r.totalBloques}/${r.requerido} bloques · score ${r.scoreActual}% → ${r.scoreEstimado}%</small>
                                 <span class="auto-quality-track"><i style="width:${r.calidad}%;background:${r.calidad>=80?'var(--success)':r.calidad>=55?'var(--warning)':'var(--danger)'};"></i></span>
                                 <div class="auto-general-metrics">
-                                    <b>${r.seccionesAfectadas}</b><em>secciones</em>
+                                    <b>${r.seccionesAfectadas}</b><em>cursos</em>
                                     <b>${r.pendientes}</b><em>pendientes</em>
                                     <b>${r.parciales}</b><em>parciales</em>
                                     <b>${r.nn}</b><em>NN</em>
@@ -6534,7 +6534,7 @@
                             }).filter(n=>n.items.length);
                             return Object.assign({},carrera,{niveles});
                         }).filter(c=>c.niveles.length);
-                        if(!carreras.length) return '<p class="auto-plan-empty">No hay secciones que coincidan con la búsqueda.</p>';
+                        if(!carreras.length) return '<p class="auto-plan-empty">No hay cursos que coincidan con la búsqueda.</p>';
                         return carreras.map(carrera=>`<div class="auto-general-detail-career">
                             <strong>${ctx.escapeHTML(carrera.nombre)}</strong>
                             ${carrera.niveles.map(nivel=>`<div class="auto-general-detail-level">
@@ -6558,10 +6558,10 @@
                         <div class="modal-overlay" id="modalOverlay"><div class="modal auto-general-modal">
                             <div class="modal-header">
                                 <h3>Detalle Auto-general</h3>
-                                <p>${ctx.escapeHTML(estrategias.find(e=>e.id===opciones.estrategia)?.nombre||'Balanceada')} · agrupado por carrera, nivel y sección.</p>
+                                <p>${ctx.escapeHTML(estrategias.find(e=>e.id===opciones.estrategia)?.nombre||'Balanceada')} · agrupado por carrera, nivel y curso.</p>
                             </div>
                             <div class="search-box input-with-clear">
-                                <input class="form-input" id="buscarDetalleAutoGeneral" placeholder="Buscar sección, carrera o nivel..." autocomplete="off">
+                                <input class="form-input" id="buscarDetalleAutoGeneral" placeholder="Buscar curso, carrera o nivel..." autocomplete="off">
                             </div>
                             <div id="detalleAutoGeneralContenido" class="auto-general-detail">${renderDetalle()}</div>
                             <div class="modal-actions">
@@ -6579,13 +6579,13 @@
                     <div class="modal-overlay" id="modalOverlay"><div class="modal auto-general-modal">
                         <div class="modal-header">
                             <h3>Auto-planificación general</h3>
-                            <p>Prepara varias secciones usando el mismo motor de auto-sección. Se aplicará en orden y recalculando cada sección al momento de asignar.</p>
+                            <p>Prepara varios cursos usando el mismo motor de auto-curso. Se aplicará en orden y recalculando cada curso al momento de asignar.</p>
                         </div>
                         <div class="auto-general-controls">
                             <div class="form-group">
                                 <label class="form-label">Preselección rápida</label>
                                 <select class="form-select" id="autoGeneralAlcance">
-                                    <option value="todas" ${opciones.alcance==='todas'?'selected':''}>Todas las secciones</option>
+                                    <option value="todas" ${opciones.alcance==='todas'?'selected':''}>Todas los cursos</option>
                                     <option value="carrera" ${opciones.alcance==='carrera'?'selected':''}>Carrera actual</option>
                                     <option value="nivel" ${opciones.alcance==='nivel'?'selected':''}>Nivel actual</option>
                                 </select>
@@ -6602,15 +6602,15 @@
                         ${renderComparadorGeneral()}
                         <div class="auto-recommendation-note">${ctx.escapeHTML(explicarRecomendacionGeneral())}</div>
                         <div class="auto-general-toggles">
-                            <label><input type="checkbox" id="autoGeneralSoloPendientes" ${opciones.soloPendientes!==false?'checked':''}> Solo secciones con pendientes</label>
+                            <label><input type="checkbox" id="autoGeneralSoloPendientes" ${opciones.soloPendientes!==false?'checked':''}> Solo cursos con pendientes</label>
                             <label><input type="checkbox" id="autoGeneralVespertino" ${opciones.vespertinoPrimero!==false?'checked':''}> Vespertinas primero</label>
                         </div>
                         ${renderAlcanceDetalladoAutoGeneral(opciones,resumen)}
                         ${renderPanelCriteriosAuto('autoGeneralCriterio',opciones)}
                         <div class="export-preview-grid">
-                            <div><span>Secciones</span><strong>${resumen.planes.length}</strong></div>
+                            <div><span>Cursos</span><strong>${resumen.planes.length}</strong></div>
                             <div><span>Bloques posibles</span><strong>${resumen.totalBloques}</strong></div>
-                            <div><span>Secciones afectadas</span><strong>${resumen.seccionesAfectadas}</strong></div>
+                            <div><span>Cursos afectados</span><strong>${resumen.seccionesAfectadas}</strong></div>
                             <div><span>Filas/asignaturas</span><strong>${resumen.totalAsignaturas}</strong></div>
                             <div><span>Docentes</span><strong>${resumen.docentes}</strong></div>
                             <div><span>Pendientes</span><strong>${resumen.pendientes}</strong></div>
@@ -6741,11 +6741,11 @@
                 <div class="modal-overlay" id="modalOverlay"><div class="modal auto-general-modal">
                     <div class="modal-header">
                         <h3>Resultado de Auto-general</h3>
-                        <p>Resumen de lo que se aplicó. Puedes revisar directamente las secciones modificadas.</p>
+                        <p>Resumen de lo que se aplicó. Puedes revisar directamente los cursos modificados.</p>
                     </div>
                     <div class="export-preview-grid">
                         <div><span>Bloques asignados</span><strong>${resultado.total}</strong></div>
-                        <div><span>Secciones modificadas</span><strong>${resultado.seccionesConCambio}</strong></div>
+                        <div><span>Cursos modificados</span><strong>${resultado.seccionesConCambio}</strong></div>
                         <div><span>Pendientes detectados</span><strong>${resultado.pendientes}</strong></div>
                         <div><span>Omitidas por filtros</span><strong>${resultado.omitidas}</strong></div>
                         <div><span>Score</span><strong>${resultado.scoreAntes}% → ${resultado.scoreDespues}%</strong></div>
@@ -6760,7 +6760,7 @@
                             </div>
                             <div class="dashboard-detail-table predictive-proposal-table">
                                 <table class="report-table">
-                                    <thead><tr><th>Sección</th><th>Asignatura</th><th>Bloques aplicados</th><th>Razones</th><th>Estado</th></tr></thead>
+                                    <thead><tr><th>Curso</th><th>Asignatura</th><th>Bloques aplicados</th><th>Razones</th><th>Estado</th></tr></thead>
                                     <tbody>${filasAsignaturas}</tbody>
                                 </table>
                             </div>
@@ -6769,11 +6769,11 @@
                     `:''}
                     ${resultado.detalle.length?`
                         <table class="report-table auto-general-result-table">
-                            <thead><tr><th>Sección</th><th>Carrera / nivel</th><th>Bloques</th><th>Pendientes</th><th>Omitidas</th><th>Alertas</th><th>Acción</th></tr></thead>
+                            <thead><tr><th>Curso</th><th>Carrera / nivel</th><th>Bloques</th><th>Pendientes</th><th>Omitidas</th><th>Alertas</th><th>Acción</th></tr></thead>
                             <tbody>${filas}</tbody>
                         </table>
-                    `:'<p class="auto-plan-empty">No hubo secciones modificadas.</p>'}
-                    ${resultado.detalle.length>20?`<p class="auto-plan-empty">Se muestran las primeras 20 secciones modificadas.</p>`:''}
+                    `:'<p class="auto-plan-empty">No hubo cursos modificados.</p>'}
+                    ${resultado.detalle.length>20?`<p class="auto-plan-empty">Se muestran los primeros 20 cursos modificados.</p>`:''}
                     <div class="modal-actions">
                         <button class="btn" id="btnCerrarResumenAutoGeneral">Cerrar</button>
                     </div>
@@ -6784,7 +6784,7 @@
             modal.querySelectorAll('.auto-general-review').forEach(btn=>btn.onclick=()=>{
                 const seccionId=btn.dataset.seccion;
                 cerrar();
-                if(ctx.irASeccion) ctx.irASeccion(seccionId,{mensaje:'Sección abierta desde resumen Auto-general'});
+                if(ctx.irASeccion) ctx.irASeccion(seccionId,{mensaje:'Curso abierto desde resumen Auto-general'});
             });
         }
 
@@ -6830,7 +6830,7 @@
             guardarCriteriosAuto(opciones);
             const simulacionPrevia=simularAutoGeneral(opciones);
             const secciones=obtenerSeccionesAutoGeneral(opciones);
-            if(!secciones.length) return ctx.toast('No hay secciones para auto-planificar','info');
+            if(!secciones.length) return ctx.toast('No hay cursos para auto-planificar','info');
             const original={...data.sel};
             let total=0, seccionesConCambio=0, omitidas=0, pendientes=0;
             const detalle=[];
@@ -6840,7 +6840,7 @@
             const etiquetaBloqueAplicado=(p)=>`${(ctx.DIAS[p.dia]||'Día').slice(0,2)} ${nombreBloque(p.bloque)}`;
             const nombreDocenteAplicado=(doc)=>doc?.id===ctx.DOCENTE_NN_ID?'Docente NN':`${doc?.nombre||''} ${doc?.apellido||''}`.trim()||'Docente';
             ctx.crearPuntoRecuperacion?.('antes_auto_general');
-            ctx.pushUndo({tipo:'auto_general',resumen:'Auto-general',afecta:`${secciones.length} sección(es)`,critica:true});
+            ctx.pushUndo({tipo:'auto_general',resumen:'Auto-general',afecta:`${secciones.length} curso(s)`,critica:true});
             for(const sec of secciones){
                 const planBase=calcularPlanAutoSeccionPara(sec.id,opciones.estrategia,opciones);
                 if(!planBase) continue;
@@ -6933,7 +6933,7 @@
             ctx.actualizarReporte?.();
             ctx.actualizarVista?.();
             ctx.renderHistorial?.();
-            ctx.toast(`✅ Auto-general asignó ${total} bloque(s) en ${seccionesConCambio} sección(es).`,'success');
+            ctx.toast(`✅ Auto-general asignó ${total} bloque(s) en ${seccionesConCambio} curso(s).`,'success');
             mostrarResumenAutoGeneral(resultadoAutoGeneral);
         }
 
@@ -7015,7 +7015,7 @@
                 for(const t of targets){
                     if(!ctx.getBloque(t.bloque)) return {ok:false,msg:'El tramo sale fuera de los bloques disponibles'};
                     const ocupacion=ocupacionSeccionesImpactadas(t.plan.asignaturaId,t.plan.seccionId,t.dia,t.bloque,{ignorarIds:idsIgnorar});
-                    if(ocupacion.ocupada) return {ok:false,msg:`La sección ${nombreSeccion(ocupacion.seccionId)} ya tiene un bloque en ese horario`};
+                    if(ocupacion.ocupada) return {ok:false,msg:`El curso ${nombreSeccion(ocupacion.seccionId)} ya tiene un bloque en ese horario`};
                     const disp=checkDisponibilidadDocente(docId,t.dia,t.bloque,{ignorarIds:idsIgnorar});
                     if(!disp.ok) return {ok:false,msg:disp.msg||'Docente no disponible'};
                     if(salaId!==ctx.SALA_VIRTUAL_ID&&salaId!==ctx.SALA_TRO2_ID){
@@ -7238,7 +7238,7 @@
                     if(destino) {
                         const ocupacion=ocupacionSeccionesImpactadas(arrastre.origenPlan.asignaturaId,arrastre.origenPlan.seccionId,destino.dia,destino.bloque,{ignorarIds:[arrastre.origenPlan.id]});
                         if(ocupacion.ocupada){
-                            ctx.toast(`No se puede mover: la sección ${nombreSeccion(ocupacion.seccionId)} ya tiene un bloque en ese horario`,'error');
+                            ctx.toast(`No se puede mover: el curso ${nombreSeccion(ocupacion.seccionId)} ya tiene un bloque en ese horario`,'error');
                             arrastre.origenPlan=null;
                             return;
                         }

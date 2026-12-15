@@ -64,7 +64,7 @@
   const filas=new Map();
   for(const o of observaciones||[]){
    const fila=Number(o.fila),seccion=String(o.seccion??'').trim(),texto=String(o.texto??'').trim();
-   if(!Number.isInteger(fila)||fila<1||fila>1048576||!seccion||!texto)fail('Cada observación requiere fila, código de sección y texto.');
+   if(!Number.isInteger(fila)||fila<1||fila>1048576||!seccion||!texto)fail('Cada observación requiere fila, código de curso y texto.');
    if(/[\x00-\x08\x0b\x0c\x0e-\x1f]/.test(seccion+texto))fail('La observación contiene caracteres no válidos para Excel.');
    if(!filas.has(fila))filas.set(fila,[]);filas.get(fila).push(seccion+': '+texto);
   }
@@ -157,7 +157,7 @@
  function crearPlantilla(datos=[]){
   const headers=['Área','TFL','Plan Código','Programa de Estudio','Temporada','Código de Asignatura','Asignatura','Área Formación','Tipo Asignatura','Estrategias Didacticas','Estrategias Metodologicas','HH Totales','HH Presencial','HH Online','HH Sincronicas','HH Asincronicas','HH Aula','HH Laboratorio','HH Taller','HH S/A','HH Campo Clinico','Ubicación','HH x Semana','Max HH Diarias',...Array.from({length:19},(_,i)=>'HH S'+(i+1)),'Observación'];
   const celdas=headers.map((h,i)=>'<c r="'+letraColumna(i+1)+'1" t="inlineStr"><is><t>'+xmlText(h)+'</t></is></c>').join('');
-  const instrucciones=['Plantilla de distribución semanal de espacios','Completa una fila por asignatura y ubicación. Mantén el plan completo y la temporada.','S1–S18 indican las horas recomendadas por semana para esa ubicación. Las celdas vacías se interpretan como 0.','HH S19 (columna AQ) es el total de la ubicación, no una semana adicional. En AQ2 puedes escribir =SUMA(Y2:AP2) y copiar la fórmula hacia abajo.','Una asignatura puede tener varias filas si usa diferentes ubicaciones. Esta plantilla no asigna ni reserva salas.','La columna AR se reserva para observaciones por sección al exportar los hallazgos.'];
+  const instrucciones=['Plantilla de distribución semanal de espacios','Completa una fila por asignatura y ubicación. Mantén el plan completo y la temporada.','S1–S18 indican las horas recomendadas por semana para esa ubicación. Las celdas vacías se interpretan como 0.','HH S19 (columna AQ) es el total de la ubicación, no una semana adicional. En AQ2 puedes escribir =SUMA(Y2:AP2) y copiar la fórmula hacia abajo.','Una asignatura puede tener varias filas si usa diferentes ubicaciones. Esta plantilla no asigna ni reserva salas.','La columna AR se reserva para observaciones por curso al exportar los hallazgos.'];
   const filasAyuda=instrucciones.map((s,i)=>'<row r="'+(i+1)+'"><c r="A'+(i+1)+'" t="inlineStr"><is><t>'+xmlText(s)+'</t></is></c></row>').join('');
   if(!Array.isArray(datos)||datos.length>5000)fail('La distribución supera el límite de 5.000 filas.');
   const filasDatos=datos.map((f,i)=>{

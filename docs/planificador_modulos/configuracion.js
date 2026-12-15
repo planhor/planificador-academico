@@ -59,11 +59,11 @@
                             <a href="#ayuda-primer-uso" data-abrir-primer-uso>Primeros pasos</a>
                             <a href="#ayuda-flujo">Flujo recomendado</a>
                             <a href="#ayuda-configuracion">Configuración</a>
-                            <a href="#ayuda-secciones">Secciones</a>
+                            <a href="#ayuda-secciones">Cursos</a>
                             <a href="#ayuda-asignaturas">Asignaturas</a>
                             <a href="#ayuda-docentes">Docentes</a>
                             <a href="#ayuda-salas">Salas</a>
-                            <a href="#ayuda-gestor">Gestor Secciones</a>
+                            <a href="#ayuda-gestor">Gestor de Cursos</a>
                             <a href="#ayuda-planificador">Planificador</a>
                             <a href="#ayuda-automatico">Auto-planificación</a>
                             <a href="#ayuda-solver">Solver</a>
@@ -79,8 +79,8 @@
                                 <p>Para evitar inconsistencias, trabaja siempre desde la estructura base hacia la planificación.</p>
                                 <ol>
                                     <li>Define temporada, áreas/especialidades y reglas generales en Configuración.</li>
-                                    <li>Crea o importa carreras, niveles, jornadas y secciones.</li>
-                                    <li>Carga asignaturas y relaciónalas con carrera, nivel y sección cuando corresponda.</li>
+                                    <li>Crea o importa carreras, niveles, jornadas y cursos.</li>
+                                    <li>Carga asignaturas y relaciónalas con carrera, nivel y curso cuando corresponda.</li>
                                     <li>Carga docentes, especialidades, asignaturas que pueden dictar y disponibilidad.</li>
                                     <li>Carga salas, capacidad y tipo de espacio.</li>
                                     <li>Revisa Dashboard y Reportes antes de planificar.</li>
@@ -96,11 +96,11 @@
                                 <h5>Crear especialidades</h5>
                                 <p>Revisa las especialidades antes de registrar carreras y docentes. Para agregarlas manualmente:</p>
                                 <ol>
-                                    <li>Abre <strong>Configuración</strong> y busca la sección <strong>Especialidades</strong>.</li>
+                                    <li>Abre <strong>Configuración</strong> y busca el curso <strong>Especialidades</strong>.</li>
                                     <li>Revisa los nombres existentes. Pulsa <strong>+ Agregar especialidad</strong>, escribe el nombre y elige <strong>Agregar a la lista</strong>. Si ya existe, Planhor te avisa. Repite el proceso para las demás.</li>
                                     <li>Pulsa <strong>Guardar cambios</strong> en Configuración para aplicar la lista. Después puedes seleccionar una especialidad al registrar carreras o docentes.</li>
                                 </ol>
-                                <p>En una carrera, <strong>Área</strong> y <strong>Especialidad</strong> son campos distintos: el área agrupa carreras en Secciones y Planificación; la especialidad se elige por separado. Una nueva área escrita al guardar una carrera puede incorporarse a la lista; algunas áreas también pueden agregarse desde el Gestor. Revisa la lista antes de añadirlas manualmente.</p>
+                                <p>En una carrera, <strong>Área</strong> y <strong>Especialidad</strong> son campos distintos: el área agrupa carreras en Cursos y Planificación; la especialidad se elige por separado. Una nueva área escrita al guardar una carrera puede incorporarse a la lista; algunas áreas también pueden agregarse desde el Gestor. Revisa la lista antes de añadirlas manualmente.</p>
                                 <ul>
                                     <li><strong>Bloques diarios máximos:</strong> carga total máxima diaria del docente. Incluye bloques presenciales y virtuales.</li>
                                     <li><strong>Bloques máximos por temporada:</strong> tope de carga docente para la temporada activa.</li>
@@ -113,14 +113,14 @@
                             </section>
 
                             <section id="ayuda-secciones">
-                                <h4>Secciones, carreras, niveles y jornadas</h4>
-                                <p>La pestaña Secciones construye la base sobre la que se asignan asignaturas y horarios.</p>
+                                <h4>Cursos, carreras, niveles y jornadas</h4>
+                                <p>La pestaña Cursos construye la base sobre la que se asignan asignaturas y horarios.</p>
                                 <ul>
                                     <li><strong>Carrera:</strong> conserva el plan completo cuando exista, por ejemplo IEL-IEL-2 o IEL-IEL-1.</li>
                                     <li><strong>Nivel:</strong> representa la temporada académica, por ejemplo N1, N2, N7.</li>
-                                    <li><strong>Jornada:</strong> Día o Noche. Esto ayuda a filtrar y evita mezclar secciones diurnas y vespertinas.</li>
-                                    <li><strong>Sección regular:</strong> se planifica directamente.</li>
-                                    <li><strong>Sección fusionada/heredada:</strong> puede consumir asignaturas dictadas desde una sección madre.</li>
+                                    <li><strong>Jornada:</strong> Día o Noche. Esto ayuda a filtrar y evita mezclar cursos diurnos y vespertinas.</li>
+                                    <li><strong>Curso regular:</strong> se planifica directamente.</li>
+                                    <li><strong>Curso fusionado/heredado:</strong> puede consumir asignaturas dictadas desde un curso madre.</li>
                                 </ul>
                                 <p><strong>Ejemplo:</strong> D-IEL-N1-P2-C27 puede dictar una asignatura que D-IEL-N1-P2-C28(F) ve como heredada.</p>
                             </section>
@@ -164,28 +164,28 @@
                             </section>
 
                             <section id="ayuda-gestor">
-                                <h4>Gestor Secciones</h4>
+                                <h4>Gestor de Cursos</h4>
                                 <p>La pestaña Gestor sirve para importar, revisar y relacionar información institucional.</p>
                                 <ul>
-                                    <li>La ID de sección es clave para entender relaciones y fusiones.</li>
-                                    <li>Las filas con sección “Fusionada” indican asignaturas que se heredan desde una sección madre.</li>
+                                    <li>La ID de curso es clave para entender relaciones y fusiones.</li>
+                                    <li>Las filas con curso “Fusionada” indican asignaturas que se heredan desde un curso madre.</li>
                                     <li>Si la ID no tiene relación visible, aparecerá como pendiente para revisión.</li>
                                     <li>Las relaciones manuales permiten enlazar casos que el gestor no puede resolver solo.</li>
                                 </ul>
-                                <p><strong>Ejemplo:</strong> si Formación Ciudadana aparece planificada en C27 y otra fila como Fusionada, debes revisar qué sección del mismo nivel no tiene esa asignatura y enlazarla como heredada.</p>
+                                <p><strong>Ejemplo:</strong> si Formación Ciudadana aparece planificada en C27 y otra fila como Fusionada, debes revisar qué curso del mismo nivel no tiene esa asignatura y enlazarla como heredada.</p>
                             </section>
 
                             <section id="ayuda-planificador">
                                 <h4>Planificador</h4>
-                                <p>Es la vista principal para asignar bloques manualmente y revisar la grilla por carrera, nivel, jornada y sección.</p>
+                                <p>Es la vista principal para asignar bloques manualmente y revisar la grilla por carrera, nivel, jornada y curso.</p>
                                 <p>En Ajustes de la app → Semana ideal → Jornada y bloques puedes agregar, quitar o editar bloques de la temporada activa sin mover las clases. Para quitar un bloque ocupado, reasigna primero sus clases o cargas externas.</p>
                                 <ul>
                                     <li>Activa modo planificación antes de crear o eliminar bloques.</li>
                                     <li>Selecciona asignatura, docente, sala y tipo antes de asignar.</li>
-                                    <li>Los bloques heredados se visualizan, pero deben modificarse desde la sección madre.</li>
+                                    <li>Los bloques heredados se visualizan, pero deben modificarse desde el curso madre.</li>
                                     <li>Los candados fijan bloques para que el solver no los mueva.</li>
                                 </ul>
-                                <p><strong>Ejemplo:</strong> si una asignatura heredada aparece en una sección fusionada, usa el acceso a la sección madre para modificar horario, docente o sala.</p>
+                                <p><strong>Ejemplo:</strong> si una asignatura heredada aparece en un curso fusionado, usa el acceso al curso madre para modificar horario, docente o sala.</p>
                             </section>
 
                             <section id="ayuda-automatico">
@@ -193,11 +193,11 @@
                                 <p>La auto-planificación acelera la carga, pero siempre debe revisarse.</p>
                                 <ul>
                                     <li><strong>Auto-asignatura:</strong> planifica la asignatura seleccionada.</li>
-                                    <li><strong>Auto-sección:</strong> intenta completar una sección.</li>
+                                    <li><strong>Auto-curso:</strong> intenta completar un curso.</li>
                                     <li><strong>Auto-general:</strong> trabaja sobre un conjunto mayor, por eso está dentro del modo planificación.</li>
                                     <li>Revisa siempre pendientes, Docente NN, S/A y bloques virtuales.</li>
                                 </ul>
-                                <p><strong>Ejemplo:</strong> para secciones vespertinas, el sistema prioriza comenzar desde los bloques de tarde/noche y evitar ventanas innecesarias.</p>
+                                <p><strong>Ejemplo:</strong> para cursos vespertinos, el sistema prioriza comenzar desde los bloques de tarde/noche y evitar ventanas innecesarias.</p>
                             </section>
 
                             <section id="ayuda-solver">
@@ -207,21 +207,21 @@
                                     <li><strong>Heurístico:</strong> aplica la búsqueda local explicable de Planhor. Es rápido y se mantiene como opción estable.</li>
                                     <li><strong>Matemático (GLPK):</strong> selecciona mediante programación lineal entera la mejor combinación entre movimientos factibles. Se ejecuta localmente en el navegador mediante WebAssembly.</li>
                                     <li><strong>Híbrido:</strong> usa primero la heurística y después GLPK para refinar la propuesta. Si el motor matemático no está disponible, conserva el resultado heurístico.</li>
-                                    <li><strong>Restricciones duras:</strong> no deberían romperse: docente ocupado, sala ocupada, jornada, descanso, disponibilidad, sección ocupada.</li>
+                                    <li><strong>Restricciones duras:</strong> no deberían romperse: docente ocupado, sala ocupada, jornada, descanso, disponibilidad, curso ocupado.</li>
                                     <li><strong>Restricciones blandas:</strong> penalizan: ventanas, fragmentación, S/A, Docente NN, virtuales fuera de preferencia.</li>
                                     <li><strong>Costo total:</strong> costo duro + costo blando. Mientras más bajo, mejor.</li>
                                     <li><strong>Escenarios:</strong> permite comparar balanceado, estudiantes, docentes, conflictos o recursos.</li>
                                     <li><strong>Diagnóstico:</strong> informa motor utilizado, tiempo, puntuación, variables, restricciones y mejoras detectadas.</li>
                                 </ul>
-                                <p><strong>Alcance actual:</strong> GLPK interviene en <em>Optimizar</em>; Auto-asignatura, Auto-sección y Auto-general conservan el motor heurístico. El modelo matemático optimiza movimientos candidatos, no reconstruye todavía todo el horario desde cero.</p>
+                                <p><strong>Alcance actual:</strong> GLPK interviene en <em>Optimizar</em>; Auto-asignatura, Auto-curso y Auto-general conservan el motor heurístico. El modelo matemático optimiza movimientos candidatos, no reconstruye todavía todo el horario desde cero.</p>
                             </section>
 
                             <section id="ayuda-reportes">
                                 <h4>Dashboard, reportes y vista horario</h4>
                                 <p>Estas vistas son para revisar, comunicar y exportar.</p>
                                 <ul>
-                                    <li><strong>Dashboard:</strong> muestra progreso, alertas, Docente NN, S/A, calidad y secciones incompletas.</li>
-                                    <li><strong>Reportes:</strong> permite revisar asignaturas por sección, docente, sala, fusiones y pendientes.</li>
+                                    <li><strong>Dashboard:</strong> muestra progreso, alertas, Docente NN, S/A, calidad y cursos incompletos.</li>
+                                    <li><strong>Reportes:</strong> permite revisar asignaturas por curso, docente, sala, fusiones y pendientes.</li>
                                     <li><strong>Vista horario:</strong> sirve para exportar horarios visuales en PDF/JPG/Excel.</li>
                                     <li><strong>Ficha docente:</strong> revisa carga y distribución por docente.</li>
                                 </ul>
@@ -233,7 +233,7 @@
                                 <p>La app tiene dos tipos de archivos: respaldo completo y archivos de catálogo.</p>
                                 <ul>
                                     <li><strong>JSON:</strong> respaldo completo de toda la app. Úsalo para guardar una versión exacta.</li>
-                                    <li><strong>Exportar Archivo:</strong> exporta docentes, salas, secciones o asignaturas como archivo reutilizable.</li>
+                                    <li><strong>Exportar Archivo:</strong> exporta docentes, salas, cursos o asignaturas como archivo reutilizable.</li>
                                     <li><strong>Crear archivo de importación:</strong> genera plantilla con columnas y ayuda.</li>
                                     <li><strong>Alertas de importación:</strong> quedan disponibles en la pestaña correspondiente aunque cierres la ventana inicial.</li>
                                 </ul>
@@ -313,7 +313,7 @@
                             <a href="#dev-diseno">Diseño de producto</a>
                             <a href="#dev-arquitectura">Arquitectura</a>
                             <a href="#dev-datos">Modelo de datos</a>
-                            <a href="#dev-gestor">Gestor Secciones</a>
+                            <a href="#dev-gestor">Gestor de Cursos</a>
                             <a href="#dev-planificacion">Planificación</a>
                             <a href="#dev-solver">Solver</a>
                             <a href="#dev-reportes">Reportes y exportación</a>
@@ -325,8 +325,8 @@
                         <div class="help-content">
                             <section id="dev-resumen">
                                 <h4>Resumen ejecutivo</h4>
-                                <p><strong>Planificador Académico</strong> es una aplicación especializada para crear, revisar, optimizar y exportar planificación horaria académica. Fue construida como una herramienta real de coordinación, no como una maqueta: incorpora carreras, niveles, jornadas, secciones, asignaturas, docentes, salas, gestor institucional, reportes, respaldo, sincronización y solver de optimización.</p>
-                                <p>El proyecto evoluciona mediante mejoras continuas basadas en necesidades de planificación: fusiones, secciones madre, asignaturas heredadas, Docente NN, S/A, bloques virtuales, jornada diurna/vespertina, cargas docentes, transversales, electivas y criterios humanos de planificación.</p>
+                                <p><strong>Planificador Académico</strong> es una aplicación especializada para crear, revisar, optimizar y exportar planificación horaria académica. Fue construida como una herramienta real de coordinación, no como una maqueta: incorpora carreras, niveles, jornadas, cursos, asignaturas, docentes, salas, gestor institucional, reportes, respaldo, sincronización y solver de optimización.</p>
+                                <p>El proyecto evoluciona mediante mejoras continuas basadas en necesidades de planificación: fusiones, cursos madre, asignaturas heredadas, Docente NN, S/A, bloques virtuales, jornada diurna/vespertina, cargas docentes, transversales, electivas y criterios humanos de planificación.</p>
                                 <div class="dev-facts">
                                     <div><strong>Nombre</strong><span>Planificador Académico</span></div>
                                     <div><strong>Equipo responsable</strong><span>${ctx.escapeHTML(AUTOR_PROYECTO)}</span></div>
@@ -338,9 +338,9 @@
 
                             <section id="dev-origen">
                                 <h4>Origen del proyecto</h4>
-                                <p>Planhor nació para apoyar la planificación horaria y evolucionó para responder a necesidades académicas como datos institucionales incompletos, fusiones, relaciones entre secciones, docentes desconocidos, salas provisionales y exportaciones útiles.</p>
+                                <p>Planhor nació para apoyar la planificación horaria y evolucionó para responder a necesidades académicas como datos institucionales incompletos, fusiones, relaciones entre cursos, docentes desconocidos, salas provisionales y exportaciones útiles.</p>
                                 <p>La evolución posterior transformó esa base en una app modular y especializada. Se mejoraron la estructura visual, la persistencia de datos, la seguridad de respaldo, las importaciones, la exportación, la lógica de planificación automática, la validación, los reportes y el solver.</p>
-                                <p><strong>Qué se debió mejorar desde la base inicial:</strong> modularización del código, separación de responsabilidades, compatibilidad con Excel, control de errores, modelos de jornada y sección, integración con Firebase, reportes profesionales, dashboard interactivo, manejo de Gestor Secciones, relaciones heredadas/fusionadas y un solver explicable.</p>
+                                <p><strong>Qué se debió mejorar desde la base inicial:</strong> modularización del código, separación de responsabilidades, compatibilidad con Excel, control de errores, modelos de jornada y curso, integración con Firebase, reportes profesionales, dashboard interactivo, manejo de Gestor de Cursos, relaciones heredadas/fusionadas y un solver explicable.</p>
                             </section>
 
 
@@ -349,9 +349,9 @@
                                 <p>La interfaz busca ser sobria, profesional y práctica. No se diseñó como landing page, sino como herramienta de trabajo. El objetivo es que una persona coordinadora pueda revisar grandes volúmenes de información sin perder contexto.</p>
                                 <ul>
                                     <li><strong>Dashboard:</strong> muestra estado general, pendientes y calidad.</li>
-                                    <li><strong>Planificador:</strong> grilla de trabajo con filtros por carrera, nivel, jornada y sección.</li>
+                                    <li><strong>Planificador:</strong> grilla de trabajo con filtros por carrera, nivel, jornada y curso.</li>
                                     <li><strong>Reportes:</strong> lectura tabular y exportable para auditoría operativa.</li>
-                                    <li><strong>Gestor Secciones:</strong> pestaña especializada para cargar y analizar datos institucionales.</li>
+                                    <li><strong>Gestor de Cursos:</strong> pestaña especializada para cargar y analizar datos institucionales.</li>
                                     <li><strong>Configuración:</strong> concentra reglas, pesos, memoria, perfil, tipografía y ayuda.</li>
                                 </ul>
                                 <p>Una decisión importante fue mantener la app usable en pantallas pequeñas mediante desplazamiento, sin comprimir la estructura al punto de perder coherencia visual.</p>
@@ -364,7 +364,7 @@
                                     <li><strong>planificador.html:</strong> estructura base, carga de scripts, encabezado y contenedores principales.</li>
                                     <li><strong>app.js:</strong> estado global, configuración base, sincronización, inicialización y conexión de módulos.</li>
                                     <li><strong>planificacion.js:</strong> grilla, asignación manual, auto-planificación, optimización y solver.</li>
-                                    <li><strong>entidades.js:</strong> gestión de carreras, niveles, secciones, asignaturas, docentes y salas.</li>
+                                    <li><strong>entidades.js:</strong> gestión de carreras, niveles, cursos, asignaturas, docentes y salas.</li>
                                     <li><strong>reportes.js:</strong> dashboard, reportes, validaciones y métricas de calidad.</li>
                                     <li><strong>configuracion.js:</strong> preferencias, memoria, perfiles, ayuda y documentación interna.</li>
                                     <li><strong>exportaciones.js / vista-horario.js:</strong> exportación, vista horario y formatos de salida.</li>
@@ -378,27 +378,27 @@
                                 <ul>
                                     <li><strong>Carreras:</strong> incluyen área/especialidad y plan de estudio.</li>
                                     <li><strong>Niveles:</strong> representan la temporada académica y configuración de online.</li>
-                                    <li><strong>Secciones:</strong> contienen jornada, tipo y relaciones de planificación.</li>
+                                    <li><strong>Cursos:</strong> contienen jornada, tipo y relaciones de planificación.</li>
                                     <li><strong>Asignaturas:</strong> incluyen horas presenciales, virtuales, modalidad, condición, área y sala sugerida.</li>
                                     <li><strong>Docentes:</strong> disponibilidad, especialidad, contrato, asignaturas que puede dictar e idoneidad.</li>
                                     <li><strong>Salas:</strong> capacidad, número, nombre y tipo de espacio.</li>
-                                    <li><strong>Planificaciones:</strong> bloques asignados a sección, asignatura, docente, sala, día, bloque y tipo.</li>
-                                    <li><strong>Grupos de dictación:</strong> representan secciones madre, compartidas y heredadas.</li>
+                                    <li><strong>Planificaciones:</strong> bloques asignados a curso, asignatura, docente, sala, día, bloque y tipo.</li>
+                                    <li><strong>Grupos de dictación:</strong> representan cursos madre, compartidas y heredadas.</li>
                                 </ul>
                             </section>
 
                             <section id="dev-gestor">
-                                <h4>Gestor Secciones</h4>
-                                <p>El Gestor Secciones fue uno de los módulos más delicados. La app no solo importa filas: interpreta IDs, secciones planificadas, filas Fusionada, equivalencias, planes de estudio y relaciones entre secciones.</p>
-                                <p>La idea central es que la ID permite rastrear dónde se dicta realmente una asignatura y qué sección debe verla como heredada. Cuando el gestor no trae toda la información, la app permite revisar IDs no relacionadas y enlazarlas manualmente.</p>
-                                <p><strong>Decisión funcional clave:</strong> las relaciones no se gestionan desde la asignatura como si todo se compartiera globalmente; se gestionan desde la lógica de secciones y grupos de dictación para reflejar mejor el modelo institucional.</p>
+                                <h4>Gestor de Cursos</h4>
+                                <p>El Gestor de Cursos fue uno de los módulos más delicados. La app no solo importa filas: interpreta IDs, cursos planificados, filas Fusionada, equivalencias, planes de estudio y relaciones entre cursos.</p>
+                                <p>La idea central es que la ID permite rastrear dónde se dicta realmente una asignatura y qué curso debe verla como heredada. Cuando el gestor no trae toda la información, la app permite revisar IDs no relacionadas y enlazarlas manualmente.</p>
+                                <p><strong>Decisión funcional clave:</strong> las relaciones no se gestionan desde la asignatura como si todo se compartiera globalmente; se gestionan desde la lógica de cursos y grupos de dictación para reflejar mejor el modelo institucional.</p>
                             </section>
 
                             <section id="dev-planificacion">
                                 <h4>Lógica de planificación</h4>
                                 <p>La planificación combina criterios manuales y automáticos. La app reconoce que no todo debe automatizarse: hay decisiones humanas sobre transversales, docentes, transporte, jornadas, ayudantías, reprobación y carga académica.</p>
                                 <ul>
-                                    <li>Las secciones vespertinas suelen planificarse primero para compactar horarios.</li>
+                                    <li>Los cursos vespertinos suelen planificarse primero para compactar horarios.</li>
                                     <li>Las diurnas se construyen evitando cargar innecesariamente los primeros bloques.</li>
                                     <li>Los bloques virtuales se tratan como autoaprendizaje, pero suman a la carga diaria docente.</li>
                                     <li>Online y virtual no son lo mismo: Online TEAMS es remoto; virtual es bloque simbólico de autoaprendizaje.</li>
@@ -429,7 +429,7 @@
 
                             <section id="dev-reportes">
                                 <h4>Reportes, exportación y revisión</h4>
-                                <p>Los reportes se pulieron para que la información no aparezca bloque por bloque de manera confusa. Se agrupan bloques por asignatura, sección, docente, sala y día cuando corresponde.</p>
+                                <p>Los reportes se pulieron para que la información no aparezca bloque por bloque de manera confusa. Se agrupan bloques por asignatura, curso, docente, sala y día cuando corresponde.</p>
                                 <p>La exportación se trabajó en varios formatos: Excel avanzado con SheetJS cuando está disponible, Excel compatible, PDF y JPG. También se cuidó que el tamaño visual de exportación no dependa de una ventana comprimida.</p>
                             </section>
 
@@ -443,7 +443,7 @@
                                 <h4>Descripción del código</h4>
                                 <p>El código está organizado en módulos autocontenidos que exponen funciones mediante objetos en <strong>window.Planificador...</strong>. Esto permite que el archivo principal inicialice cada módulo y comparta contexto sin un framework externo.</p>
                                 <ul>
-                                    <li><strong>Estado:</strong> se conserva en un objeto central <code>data</code>, con carreras, niveles, secciones, asignaturas, docentes, salas y planificaciones.</li>
+                                    <li><strong>Estado:</strong> se conserva en un objeto central <code>data</code>, con carreras, niveles, cursos, asignaturas, docentes, salas y planificaciones.</li>
                                     <li><strong>Normalización:</strong> al cargar datos se completan campos faltantes y se aseguran estructuras compatibles.</li>
                                     <li><strong>Renderizado:</strong> cada módulo actualiza su propia vista según el estado actual.</li>
                                     <li><strong>Eventos:</strong> botones y selectores se conectan después de renderizar cada modal o vista.</li>
@@ -815,7 +815,7 @@
                 bloquesFaltantes:'Completar horas requeridas',
                 disponibilidadDocente:'Respetar disponibilidad docente',
                 topesSala:'Evitar topes de sala',
-                topesSeccion:'Evitar topes de sección',
+                topesSeccion:'Evitar topes de curso',
                 ventanasEstudiantes:'Evitar ventanas de estudiantes',
                 ventanasDocentes:'Evitar ventanas docentes',
                 compactacionAsignatura:'Compactar bloques de asignatura',
@@ -825,7 +825,7 @@
                 salasCorrectas:'Preferir salas definitivas/sugeridas',
                 docentePreferente:'Preferir docente apto/preferente',
                 excesoDiarioDocente:'Controlar máximo diario docente',
-                respetoJornada:'Respetar jornada de la sección',
+                respetoJornada:'Respetar jornada del curso',
                 descansoDocente:'Respetar descanso docente',
                 virtuales:'Ubicar bloques virtuales con criterio',
                 virtualesSabado:'Priorizar virtuales sábado',
@@ -848,8 +848,8 @@
                 bloquesFaltantes:'Prioriza completar las horas presenciales y virtuales que exige cada asignatura.',
                 disponibilidadDocente:'Evita ubicar clases donde el docente no declaró disponibilidad.',
                 topesSala:'Evita que dos asignaturas usen la misma sala en el mismo bloque.',
-                topesSeccion:'Evita que una sección tenga dos clases en el mismo bloque.',
-                ventanasEstudiantes:'Reduce espacios vacíos dentro del día de una sección.',
+                topesSeccion:'Evita que un curso tenga dos clases en el mismo bloque.',
+                ventanasEstudiantes:'Reduce espacios vacíos dentro del día de un curso.',
                 ventanasDocentes:'Reduce espacios vacíos dentro del día de un docente.',
                 compactacionAsignatura:'Favorece bloques consecutivos de la misma asignatura.',
                 compactacionLarga:'Refuerza compactación en asignaturas de 54/72 horas, donde conviene trabajar corrido.',
@@ -914,7 +914,7 @@
                 criteriosAsignatura:'Resumen por criterios',
                 docentesEsp:'Docentes por especialidad',
                 conflictos:'Conflictos',
-                seccionesATiempo:'Progreso por sección',
+                seccionesATiempo:'Progreso por curso',
                 calidadHorario:'Calidad de horario'
             };
             const configDefault=JSON.parse(JSON.stringify(ctx.CONFIG_DEFAULT||{}));

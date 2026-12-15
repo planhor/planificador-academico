@@ -231,7 +231,7 @@
             const a=data.asignaturas.find(x=>mismoId(x.id,p.asignaturaId));
             const sec=data.secciones.find(x=>mismoId(x.id,p.seccionId));
             const sala=data.salas.find(x=>mismoId(x.id,p.salaId));
-            return [[a?.codigo,a?.nombre].filter(Boolean).join(' - '),nombreComponente(p,data),seccionesNN(p,data,indice)||sec?.nombre||'Sin sección',sala?.nombre||'Sin sala'].filter(Boolean).join(' · ');
+            return [[a?.codigo,a?.nombre].filter(Boolean).join(' - '),nombreComponente(p,data),seccionesNN(p,data,indice)||sec?.nombre||'Sin curso',sala?.nombre||'Sin sala'].filter(Boolean).join(' · ');
         }
         function matrizNN(planes,data,indice){
             indice=indice||indiceVinculosNN(data);
@@ -239,7 +239,7 @@
         }
         function detalleNN(planes,data,indice){
             indice=indice||indiceVinculosNN(data);
-            return [['Día','Bloque','Asignatura / secciones / sala'],...planes.map(p=>[ctx.DIAS[p.dia]||'',ctx.BLOQUES?.find(b=>b.n===Number(p.bloque))?.etiqueta||`B${p.bloque}`,textoNN(p,data,indice)])];
+            return [['Día','Bloque','Asignatura / cursos / sala'],...planes.map(p=>[ctx.DIAS[p.dia]||'',ctx.BLOQUES?.find(b=>b.n===Number(p.bloque))?.etiqueta||`B${p.bloque}`,textoNN(p,data,indice)])];
         }
         function hojaHorarioVista(planes,tipo,id,data){
             const esNN=esVistaNN(id);
@@ -319,17 +319,17 @@
             if(typeof ctx.confirmarAccionCritica==='function'){
                 return await ctx.confirmarAccionCritica({
                     titulo:'Exportar Vista general',
-                    mensaje:`Se exportarán ${total} secciones en formato ${etiqueta}.`,
-                    queHara:'Generará un archivo con las secciones filtradas de Vista general.',
+                    mensaje:`Se exportarán ${total} cursos en formato ${etiqueta}.`,
+                    queHara:'Generará un archivo con los cursos filtrados de Vista general.',
                     afectara:'Solo la descarga del archivo; no modifica datos.',
                     noTocara:'Planificación, temporadas, Firebase ni configuración.',
-                    seguridad:'Para archivos más livianos, acota área, carrera, nivel o sección antes de exportar.',
+                    seguridad:'Para archivos más livianos, acota área, carrera, nivel o curso antes de exportar.',
                     confirmarTexto:'Exportar',
                     cancelarTexto:'Cancelar',
                     peligro:false
                 });
             }
-            return confirm(`Vas a exportar Vista general en ${etiqueta} con ${total} secciones filtradas.\n\nEsto puede tardar y generar un archivo grande. Para una exportación más liviana, ajusta los filtros antes de continuar.\n\n¿Deseas continuar?`);
+            return confirm(`Vas a exportar Vista general en ${etiqueta} con ${total} cursos filtrados.\n\nEsto puede tardar y generar un archivo grande. Para una exportación más liviana, ajusta los filtros antes de continuar.\n\n¿Deseas continuar?`);
         }
 
         function llenarCeldaPlanificada(cell, plan, tipo, data){
@@ -434,7 +434,7 @@
                 const sala=data.salas.find(s=>s.id===plan.salaId);
                 alert([
                     `${asig?.codigo||''} ${asig?.nombre||''}`.trim(),
-                    `Sección: ${sec?.nombre||'Sin sección'}`,
+                    `Curso: ${sec?.nombre||'Sin curso'}`,
                     `Docente: ${doc?(doc.id===ctx.DOCENTE_NN_ID?'Docente NN':`${doc.nombre||''} ${doc.apellido||''}`.trim()):'Sin docente'}`,
                     `Sala: ${sala?.nombre||'Sin sala'}`,
                     `Bloque: ${(ctx.DIAS||[])[plan.dia]||'?'} ${nombreBloque(plan.bloque)}`
@@ -486,7 +486,7 @@
             const titulo=document.createElement('div');
             titulo.className='schedule-export-title';
             const seccionesBase=seccionesPersonalizadas||vista.secciones||[];
-            titulo.textContent=`Vista general · ${ctx.getTemporadaLabel()}${etiquetaGrupo?` · ${etiquetaGrupo}`:''} · ${seccionesBase.length} sección(es)`;
+            titulo.textContent=`Vista general · ${ctx.getTemporadaLabel()}${etiquetaGrupo?` · ${etiquetaGrupo}`:''} · ${seccionesBase.length} curso(s)`;
             const grid=document.createElement('div');
             grid.className='vista-general-grid vista-general-grid-export';
             grid.style.setProperty('--vista-general-export-columns',String(columnas));
@@ -495,10 +495,10 @@
             const secciones=seccionesBase.slice(0,maxExport);
             grid.innerHTML=`
                 <div class="vista-general-summary">
-                    <strong>${seccionesBase.length} sección(es)</strong>
-                    <span>${seccionesBase.length>maxExport?`Exportación limitada a ${maxExport} secciones. Ajusta filtros para exportar un subconjunto más preciso.`:'Exportación de la vista filtrada.'}</span>
+                    <strong>${seccionesBase.length} curso(s)</strong>
+                    <span>${seccionesBase.length>maxExport?`Exportación limitada a ${maxExport} cursos. Ajusta filtros para exportar un subconjunto más preciso.`:'Exportación de la vista filtrada.'}</span>
                 </div>
-                ${secciones.length?secciones.map(s=>renderMiniHorarioGeneral(s.id)).join(''):'<div class="empty-state">Sin secciones para exportar.</div>'}
+                ${secciones.length?secciones.map(s=>renderMiniHorarioGeneral(s.id)).join(''):'<div class="empty-state">Sin cursos para exportar.</div>'}
             `;
             exportBox.append(titulo,grid);
             return exportBox;
@@ -641,7 +641,7 @@
             const subtitulo=[areaCarrera(carrera),carrera?.nombre,nivel?.nombre,etiquetaJornada(jornadaSeccion(sec))].filter(Boolean).join(' · ');
             return `<article class="vista-general-card">
                 <div class="vista-general-card-head">
-                    <div><strong>${ctx.escapeHTML(sec?.nombre||'Sección')}</strong><span>${ctx.escapeHTML(subtitulo)}</span></div>
+                    <div><strong>${ctx.escapeHTML(sec?.nombre||'Curso')}</strong><span>${ctx.escapeHTML(subtitulo)}</span></div>
                     <div class="vista-general-card-actions">
                         <small>${mini.total} bloque(s)${mini.heredados?` · ${mini.heredados} heredado(s)`:''}</small>
                         <button class="btn btn-xs vista-general-go" type="button" data-seccion="${ctx.escapeAttr(seccionId)}">Ir a planificación</button>
@@ -683,7 +683,7 @@
                 const campos=camposVistaGeneral();
                 panel.innerHTML=`
                     <div class="vista-general-summary">
-                        <strong>${secciones.length} sección(es) · ${totalBloques} bloque(s)</strong>
+                        <strong>${secciones.length} curso(s) · ${totalBloques} bloque(s)</strong>
                         <span>Fase 3: mini-grillas paginadas. Mostrando ${rango} de ${secciones.length}.</span>
                         <label class="vista-general-columns-control">Columnas
                             <select class="form-select" id="vistaGeneralColumnas">
@@ -696,7 +696,7 @@
                         <label><input type="checkbox" data-vista-campo="asignatura" ${campos.asignatura?'checked':''}> Asignatura</label>
                         <label><input type="checkbox" data-vista-campo="docente" ${campos.docente?'checked':''}> Docente</label>
                         <label><input type="checkbox" data-vista-campo="sala" ${campos.sala?'checked':''}> Sala</label>
-                        <label><input type="checkbox" data-vista-campo="seccion" ${campos.seccion?'checked':''}> Sección</label>
+                        <label><input type="checkbox" data-vista-campo="seccion" ${campos.seccion?'checked':''}> Curso</label>
                         <label><input type="checkbox" data-vista-campo="hora" ${campos.hora?'checked':''}> Hora en primera columna</label>
                     </div>
                     <div class="vista-general-passive-note">
@@ -704,10 +704,10 @@
                         <span>Renderiza hasta ${VISTA_GENERAL_PAGE_SIZE} mini-grillas por página, sin modificar selección de planificación ni habilitar exportación masiva.</span>
                     </div>
                     <div class="vista-general-count-grid">
-                        <div><strong>${secciones.length}</strong><span>Secciones filtradas</span></div>
+                        <div><strong>${secciones.length}</strong><span>Cursos filtrados</span></div>
                         <div><strong>${seccionesConPlan}</strong><span>Con planificación visible</span></div>
                         <div><strong>${totalBloques}</strong><span>Bloques visibles</span></div>
-                        <div><strong>${totalAsignaturas}</strong><span>Asignaturas distintas por sección</span></div>
+                        <div><strong>${totalAsignaturas}</strong><span>Asignaturas distintas por curso</span></div>
                         <div><strong>${totalHeredados}</strong><span>Bloques heredados visibles</span></div>
                     </div>
                     ${secciones.length?`
@@ -719,7 +719,7 @@
                         <div class="vista-general-grid vista-general-mini-grid-active" style="--vista-general-columns:${columnas};">
                             ${visibles.map(s=>renderMiniHorarioGeneral(s.id)).join('')}
                         </div>
-                    `:'<div class="empty-state">No hay secciones para los filtros seleccionados.</div>'}
+                    `:'<div class="empty-state">No hay cursos para los filtros seleccionados.</div>'}
                 `;
                 const prev=document.getElementById('vistaGeneralPrev');
                 const next=document.getElementById('vistaGeneralNext');
@@ -750,9 +750,9 @@
                         const seccionId=btn.dataset.seccion;
                         if(!seccionId) return;
                         if(typeof ctx.irASeccion==='function'){
-                            ctx.irASeccion(seccionId,{mensaje:'Sección abierta desde Vista general'});
+                            ctx.irASeccion(seccionId,{mensaje:'Curso abierto desde Vista general'});
                         }else{
-                            ctx.toast?.('No se pudo abrir la sección desde Vista general','error');
+                            ctx.toast?.('No se pudo abrir el curso desde Vista general','error');
                         }
                     };
                 });
@@ -947,7 +947,7 @@
         async function exportarVistaGeneralExcel(){
             try{
                 const vista=getVistaActual();
-                if(!vista?.secciones?.length) return ctx.toast('No hay secciones para exportar','error');
+                if(!vista?.secciones?.length) return ctx.toast('No hay cursos para exportar','error');
                 if(!(await confirmarExportacionVistaGeneral(vista,'excel'))) return;
                 const data=getData();
                 const tl=ctx.getTemporadaLabel();

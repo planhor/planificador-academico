@@ -172,7 +172,7 @@
     if(especificas.length)return especificas.some(r=>String(r.asignaturaId)===String(asignaturaId));
     return (data.asignaturaCarreraNivel||[]).some(r=>String(r.nivelId)===String(s.nivelId)&&String(r.carreraId)===String(carreras[0].id)&&String(r.asignaturaId)===String(asignaturaId));
    });
-   if(!secciones.length){resultado.push({...base,estado:'sin_datos',motivo:'No se encontró una sección relacionada.',seccionId:'',seccionNombre:'',asignaturaId});continue;}
+   if(!secciones.length){resultado.push({...base,estado:'sin_datos',motivo:'No se encontró un curso relacionado.',seccionId:'',seccionNombre:'',asignaturaId});continue;}
    for(const sec of secciones){
     const propios=(data.planificaciones||[]).filter(p=>String(p.seccionId)===String(sec.id)&&String(p.asignaturaId)===String(asignaturaId));
     const heredados=(data.gruposDictacion||[]).filter(g=>String(g.seccionMadreId)!==String(sec.id)&&(g.seccionesVinculadasIds||[]).some(id=>String(id)===String(sec.id))&&[g.asignaturaId,...(g.asignaturasEquivalentesIds||[])].some(id=>String(id)===String(asignaturaId))).flatMap(g=>{

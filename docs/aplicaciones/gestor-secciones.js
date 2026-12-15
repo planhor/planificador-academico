@@ -270,8 +270,8 @@ function detectarColumnasGestor(headers){
             else if(key==='nivel') set('nivel');
             else if(key==='codigo de la asignatura'||key==='codigo asignatura'||key==='cod asignatura') set('codigoAsignatura');
             else if(key==='asignatura') set('asignatura');
-            else if(key==='id seccion'||key==='id seccion ') set('idSeccion');
-            else if(key==='seccion') set('seccion');
+            else if(['id curso','id de curso','id seccion'].includes(key)) set('idSeccion');
+            else if(['curso','seccion'].includes(key)) set('seccion');
             else if(key==='alumnos') set('alumnos');
             else if(key==='alumnos otros planes') set('alumnosOtrosPlanes');
             else if(key==='alumnos totales') set('alumnosTotales');
@@ -383,7 +383,7 @@ function analizarGestorSecciones(aoa){
             const fuertes=clavesFuertes.filter(k=>colsFila[k]!==undefined).length;
             const minimas=clavesMinimas.filter(k=>colsFila[k]!==undefined).length;
             const celdasTexto=row.map(shared.normalizarEncabezadoGestor);
-            const aliasBonus=['cod asignatura','codigo asignatura','codigo de la asignatura','id seccion','horas presenciales','horas virtuales','modalidad asignatura'].filter(k=>celdasTexto.includes(k)).length;
+            const aliasBonus=['cod asignatura','codigo asignatura','codigo de la asignatura','id curso','id de curso','id seccion','horas presenciales','horas virtuales','modalidad asignatura'].filter(k=>celdasTexto.includes(k)).length;
             const score=fuertes*10+minimas*4+aliasBonus;
             if(score>bestScore){
                 bestScore=score;
@@ -414,7 +414,7 @@ function analizarGestorSecciones(aoa){
         const advertencias=[];
         if(faltantes.length) advertencias.push(`Faltan columnas obligatorias: ${faltantes.join(', ')}`);
         if(!registros.length) advertencias.push('No se detectaron filas de asignaturas después del encabezado.');
-        if(idsMultiples) advertencias.push(`${idsMultiples} ID de sección aparecen asociados a más de un nombre de sección.`);
+        if(idsMultiples) advertencias.push(`${idsMultiples} ID de curso aparecen asociados a más de un nombre de curso.`);
         if(fusionadas.length) advertencias.push(`${fusionadas.length} fila(s) parecen fusionadas o equivalentes; se revisarán antes de crear grupos de dictación.`);
         if(conVirtuales.length) advertencias.push(`${conVirtuales.length} fila(s) tienen horas virtuales de autoaprendizaje.`);
         const propuesta=shared.normalizarPropuestaGestor(registros);
@@ -704,7 +704,7 @@ function validarPropuestaGestor(propuesta){
             const nivelOk=shared.normalizarEncabezadoGestor(nivelActual?.nombre)===shared.normalizarEncabezadoGestor((s.nivelKey||'').split('|')[1]);
             if(!carreraOk || !nivelOk){
                 conteo.revisarSecciones++;
-                add('advertencia','Sección existente en otra ubicación',`${s.nombre}: en la app está en ${carreraActual?.codigo||'sin carrera'} · ${nivelActual?.nombre||'sin nivel'}, pero el gestor la propone en ${s.carreraKey} · ${(s.nivelKey||'').split('|')[1]||''}.`);
+                add('advertencia','Curso existente en otra ubicación',`${s.nombre}: en la app está en ${carreraActual?.codigo||'sin carrera'} · ${nivelActual?.nombre||'sin nivel'}, pero el gestor la propone en ${s.carreraKey} · ${(s.nivelKey||'').split('|')[1]||''}.`);
             }
         });
         const propuestasPorNombre=new Set(propuesta.secciones.map(s=>shared.normalizarEncabezadoGestor(s.nombre)));
@@ -715,7 +715,7 @@ function validarPropuestaGestor(propuesta){
             if(baseActual && !propuestasPorNombre.has(shared.normalizarEncabezadoGestor(base))){
                 const nivelActual=nivelPorId.get(baseActual.nivelId);
                 const carreraActual=carreraPorId.get(nivelActual?.carreraId);
-                add('advertencia','Sección base existente no viene en Gestor',`${base}: existe en la app, pero el Gestor propone ${s.nombre}. No se usará como reemplazo automático; revísala si aparece en el planificador.`);
+                add('advertencia','Curso base existente no viene en Gestor',`${base}: existe en la app, pero el Gestor propone ${s.nombre}. No se usará como reemplazo automático; revísala si aparece en el planificador.`);
                 if(carreraActual||nivelActual) conteo.revisarSecciones++;
             }
         });
@@ -750,11 +750,11 @@ function validarPropuestaGestor(propuesta){
             const asigDisponible=!!asig||codigosPropuestos.has(codigo);
             const secDisponible=!!sec||seccionesPropuestas.has(seccionKey);
             if(!asigDisponible){
-                add('critico','Relación sección/asignatura sin asignatura',`${rel.codigoAsignatura} · ${rel.seccion}: la asignatura no existe ni viene propuesta.`);
+                add('critico','Relación curso/asignatura sin asignatura',`${rel.codigoAsignatura} · ${rel.seccion}: la asignatura no existe ni viene propuesta.`);
                 return;
             }
             if(!secDisponible){
-                add('critico','Relación sección/asignatura sin sección',`${rel.codigoAsignatura} · ${rel.seccion}: la sección no existe ni viene propuesta.`);
+                add('critico','Relación curso/asignatura sin curso',`${rel.codigoAsignatura} · ${rel.seccion}: el curso no existe ni figura en la propuesta.`);
                 return;
             }
             const existe=asig&&sec&&(shared.data.asignaturaSeccion||[]).some(r=>r.asignaturaId===asig.id&&r.seccionId===sec.id);
@@ -763,17 +763,17 @@ function validarPropuestaGestor(propuesta){
         propuesta.grupos.forEach(g=>{
             conteo.crearGrupos++;
             if(!g.planificada?.seccion){
-                add('critico','Grupo sin sección madre tentativa',`${g.codigoAsignatura}: no se pudo detectar dónde se dicta.`);
+                add('critico','Grupo sin curso madre tentativo',`${g.codigoAsignatura}: no se pudo detectar dónde se dicta.`);
             }
             if(!g.fusionadas.length){
-                add('advertencia','Grupo sin secciones heredadas',`${g.codigoAsignatura}: no hay secciones vinculadas detectadas.`);
+                add('advertencia','Grupo sin cursos heredados',`${g.codigoAsignatura}: no hay cursos vinculados detectadas.`);
             }
             if(g.fusionadas.some(f=>f.seccion===g.planificada?.seccion)){
-                add('critico','Grupo circular',`${g.codigoAsignatura}: la sección madre también aparece como heredada.`);
+                add('critico','Grupo circular',`${g.codigoAsignatura}: el curso madre también aparece como heredada.`);
             }
         });
         if(!propuesta.asignaturas.length) add('critico','Sin asignaturas propuestas','No se detectaron asignaturas normalizables desde el gestor.');
-        if(!propuesta.secciones.length) add('critico','Sin secciones propuestas','No se detectaron secciones normalizables desde el gestor.');
+        if(!propuesta.secciones.length) add('critico','Sin cursos propuestos','No se detectaron cursos normalizables desde el gestor.');
         conteo.criticos=issues.filter(i=>i.sev==='critico').length;
         conteo.advertencias=issues.filter(i=>i.sev==='advertencia').length;
         conteo.info=issues.filter(i=>i.sev==='info').length;
@@ -833,25 +833,25 @@ function construirMemoriaIdsGestor(analisis,nombreArchivo,opciones={}){
                 .map(r=>[shared.planCarreraGestor(r.programaPlan,shared.codigoCarreraGestor(r.programaCarrera)),shared.nivelGestor(r.nivel)?`(${shared.nivelGestor(r.nivel)})`:'' ].filter(Boolean).join(''))
                 .filter(Boolean));
             const relacionadas=g.contextosRelacionados.filter(x=>!contextosMadre.has(x));
-            const textoRelacionadas=relacionadas.length?relacionadas.join(', '):'Sin secciones relacionadas visibles';
+            const textoRelacionadas=relacionadas.length?relacionadas.join(', '):'Sin cursos relacionados visibles';
             if(!g.idSeccion){
                 g.estado='sin_id';
-                g.motivo='Fila sin ID Sección en el Gestor.';
+                g.motivo='Fila sin ID de curso en el Gestor.';
             }else if(usaFiltroCarreras&&g.madresExternas.length&&!g.madresSeleccionadas.length){
                 g.estado='pendiente_externa';
                 g.madreDetectada=g.madresExternas[0];
-                g.motivo=`ID Madre con carrera no ingresada (${g.madresExternas.join(', ')}). Secciones relacionadas: ${textoRelacionadas}.`;
+                g.motivo=`ID Madre con carrera no ingresada (${g.madresExternas.join(', ')}). Cursos relacionados: ${textoRelacionadas}.`;
             }else if(g.madresSeleccionadas.length||g.seccionesRealesSeleccionadas.length||(!usaFiltroCarreras&&g.seccionesReales.length)){
                 g.estado='resuelta';
                 g.madreDetectada=g.madresSeleccionadas[0]||g.seccionesRealesSeleccionadas[0]||g.seccionesReales[0];
-                g.motivo=g.filasFusionadas?`${g.filasFusionadas} fila(s) fusionadas trazadas por ID dentro de las carreras cargadas.`:'ID con sección real visible dentro de las carreras cargadas.';
+                g.motivo=g.filasFusionadas?`${g.filasFusionadas} fila(s) fusionadas trazadas por ID dentro de las carreras cargadas.`:'ID con curso real visible dentro de las carreras cargadas.';
             }else if(g.seccionesRealesExternas.length){
                 g.estado='pendiente_externa';
                 g.madreDetectada=g.seccionesRealesExternas[0];
-                g.motivo=`ID visible solo en carreras no seleccionadas (${g.seccionesRealesExternas.join(', ')}). Secciones relacionadas: ${textoRelacionadas}.`;
+                g.motivo=`ID visible solo en carreras no seleccionadas (${g.seccionesRealesExternas.join(', ')}). Cursos relacionados: ${textoRelacionadas}.`;
             }else{
                 g.estado='pendiente_externa';
-                g.motivo='ID sin sección real visible en el archivo cargado.';
+                g.motivo='ID sin curso real visible en el archivo cargado.';
             }
             delete g.seccionesRealesSeleccionadas;
             delete g.seccionesRealesExternas;
@@ -920,7 +920,7 @@ function renderTablaGestorSecciones(){
         cont.innerHTML=`
             <div class="gestor-full-table"><table>
                 <thead><tr>
-                    <th>ID</th><th>Programa</th><th>Plan</th><th>Jornada</th><th>Nivel</th><th>Sección</th>
+                    <th>ID</th><th>Programa</th><th>Plan</th><th>Jornada</th><th>Nivel</th><th>Curso</th>
                     <th>Código</th><th>Asignatura</th><th>Tipo</th><th>Alumnos</th><th>Otros</th><th>Total</th>
                     <th>Horas</th><th>Pres.</th><th>Virt.</th><th>Sala ref.</th><th>Modalidad Asig.</th><th>Modalidad Sec.</th>
                 </tr></thead>
@@ -987,7 +987,7 @@ function estadoVisualGestor(item){
 function descripcionEnlaceManualGestor(enlace){
         if(!enlace) return '';
         const base=enlace.tipo==='interna'
-            ? `Relación manual interna: ${enlace.seccionNombre||'sección de la app'}`
+            ? `Relación manual interna: ${enlace.seccionNombre||'curso de la app'}`
             : `Relación manual externa: ${enlace.seccionNombre||'referencia externa'}`;
         return enlace.nota?`${base} · ${enlace.nota}`:base;
     }
@@ -1036,7 +1036,7 @@ function filasInformeRelacionesGestor(ids){
 
 function matrizInformeGestor(ids){
         return [[
-            'ID Sección','Estado','Código','Asignatura','Madre detectada','Secciones reales',
+            'ID de curso','Estado','Código','Asignatura','Madre detectada','Cursos reales',
             'Filas','Filas fusionadas','Carrera','Plan','Nivel','Jornada',
             'Tipo relación manual','Referencia manual','Nota manual','Motivo / detalle'
         ],...shared.filasInformeRelacionesGestor(ids)];
@@ -1087,7 +1087,7 @@ async function exportarInformeGestor(){
             return !!(enlace&&enlace.origenCargaId&&enlace.origenCargaId!==x.cargaId);
         }).length;
         const resumen=[
-            ['Informe Gestor Secciones',''],
+            ['Informe Gestor de Cursos',''],
             ['Archivo',ultima?.archivo||'Sin archivo'],
             ['Fecha carga',ultima?.fecha?new Date(ultima.fecha).toLocaleString():''],
             ['IDs totales',ids.length],
@@ -1165,7 +1165,7 @@ function renderBuscadorIdGestor(){
                     <div><span>Archivo</span><strong>${shared.escapeHTML(carga?.archivo||item.archivo||'-')}</strong></div>
                     <div><span>Asignatura</span><strong>${shared.escapeHTML([item.asignaturaCodigo,item.asignaturaNombre].filter(Boolean).join(' - '))}</strong></div>
                     <div><span>Madre detectada</span><strong>${shared.escapeHTML(item.madreDetectada||'No visible')}</strong></div>
-                    <div><span>Secciones reales</span><strong>${shared.escapeHTML((item.seccionesReales||[]).join(', ')||'No visibles')}</strong></div>
+                    <div><span>Cursos reales</span><strong>${shared.escapeHTML((item.seccionesReales||[]).join(', ')||'No visibles')}</strong></div>
                     <div><span>Filas</span><strong>${item.filas||0}</strong></div>
                     <div><span>Fusionadas</span><strong>${item.filasFusionadas||0}</strong></div>
                     <div><span>Carrera / plan</span><strong>${shared.escapeHTML([item.carrera,item.plan].filter(Boolean).join(' · '))}</strong></div>
@@ -1173,7 +1173,7 @@ function renderBuscadorIdGestor(){
                 </div>
                 <p class="auto-plan-empty">${shared.escapeHTML(shared.descripcionMemoriaAplicadaGestor(enlace,item.cargaId)||item.motivo||'')}</p>
                 <div class="gestor-id-actions">${acciones}</div>
-                ${filas.length?`<div class="gestor-mini-table" style="margin-top:10px;"><table><thead><tr><th>Sección</th><th>Tipo</th><th>Asignatura</th><th>Horas</th><th>Alumnos</th></tr></thead><tbody>${filas.slice(0,8).map(f=>`<tr><td>${shared.escapeHTML(f.seccion||'')}</td><td>${shared.escapeHTML(f.tipo||'')}</td><td>${shared.escapeHTML([f.codigoAsignatura,f.asignatura].filter(Boolean).join(' - '))}</td><td>${f.horas||''}</td><td>${f.alumnosTotales||f.alumnos||''}</td></tr>`).join('')}</tbody></table></div>`:''}
+                ${filas.length?`<div class="gestor-mini-table" style="margin-top:10px;"><table><thead><tr><th>Curso</th><th>Tipo</th><th>Asignatura</th><th>Horas</th><th>Alumnos</th></tr></thead><tbody>${filas.slice(0,8).map(f=>`<tr><td>${shared.escapeHTML(f.seccion||'')}</td><td>${shared.escapeHTML(f.tipo||'')}</td><td>${shared.escapeHTML([f.codigoAsignatura,f.asignatura].filter(Boolean).join(' - '))}</td><td>${f.horas||''}</td><td>${f.alumnosTotales||f.alumnos||''}</td></tr>`).join('')}</tbody></table></div>`:''}
             </div>
         `;}).join('')+(matches.length>visibles.length?`<p class="auto-plan-empty">Hay ${matches.length} coincidencias; se muestran las primeras ${visibles.length}. Escribe la ID completa para mayor precisión.</p>`:'');
     }
@@ -1243,7 +1243,7 @@ function renderRelacionesGestor(){
                         <td>${shared.etiquetaEstadoGestor(estadoVisual)}</td>
                         <td><strong>${shared.escapeHTML(x.idSeccion||'Sin ID')}</strong></td>
                         <td>${shared.escapeHTML([x.asignaturaCodigo,x.asignaturaNombre].filter(Boolean).join(' - '))}</td>
-                        <td>${shared.escapeHTML(relacion)}<br><span class="auto-plan-empty">${shared.escapeHTML((x.seccionesReales||[]).join(', ')||'Sin sección real visible')}</span></td>
+                        <td>${shared.escapeHTML(relacion)}<br><span class="auto-plan-empty">${shared.escapeHTML((x.seccionesReales||[]).join(', ')||'Sin curso real visible')}</span></td>
                         <td>${shared.escapeHTML([x.carrera,x.plan,x.nivel,x.jornada].filter(Boolean).join(' · '))}</td>
                         <td><div class="gestor-id-actions">${acciones||'<span class="auto-plan-empty">Sin acceso directo</span>'}</div></td>
                     </tr>`;
@@ -1276,7 +1276,7 @@ function renderPendientesGestor(){
             <div class="gestor-pending-list">
                 ${visibles.map(x=>`<div class="gestor-pending-item">
                     <div><strong>${shared.escapeHTML(x.idSeccion||'Sin ID')}</strong><span>${shared.escapeHTML(x.estado==='pendiente_externa'?'Pendiente externa':'Por revisar')}</span></div>
-                    <div><strong>${shared.escapeHTML([x.asignaturaCodigo,x.asignaturaNombre].filter(Boolean).join(' - ')||'Sin asignatura')}</strong><span>${shared.escapeHTML(x.motivo||'ID sin sección real visible en el archivo cargado.')}</span></div>
+                    <div><strong>${shared.escapeHTML([x.asignaturaCodigo,x.asignaturaNombre].filter(Boolean).join(' - ')||'Sin asignatura')}</strong><span>${shared.escapeHTML(x.motivo||'ID sin curso real visible en el archivo cargado.')}</span></div>
                     <div><strong>${shared.escapeHTML([x.carrera,x.plan].filter(Boolean).join(' · ')||'Sin carrera visible')}</strong><span>${shared.escapeHTML([x.nivel,x.jornada].filter(Boolean).join(' · ')||'Sin contexto visible')}</span></div>
                     <div class="gestor-pending-actions">
                         <button class="btn btn-xs gestor-buscar-id" data-id="${shared.escapeAttr(x.idSeccion||'')}">Buscar ID</button>
@@ -1343,7 +1343,7 @@ function analizarFilaProyeccionGestor(fila){
         }
         if(fusionLiteral){
             riesgo=riesgo==='bajo'?'medio':riesgo;
-            razones.push('Fila fusionada: revisar sección madre antes de decidir');
+            razones.push('Fila fusionada: revisar curso madre antes de decidir');
         }
         if(modalidad==='online-teams'){
             riesgo='bajo';
@@ -1355,7 +1355,7 @@ function analizarFilaProyeccionGestor(fila){
             aceptar:'Aceptar Gestor / sin alerta mayor',
             sala:'Revisar sala sugerida',
             subseccion:'Evaluar subsección práctica',
-            seccion:'Evaluar sección paralela',
+            seccion:'Evaluar curso paralela',
             fusion:'Revisar fusión o alumnos externos'
         }[accion]||'Revisar';
         return {
@@ -1458,13 +1458,13 @@ function renderProyeccionGestor(){
                     const desvinculada=shared.fusionDesvinculadaGestor(sec,asig);
                     const recomendacion=desvinculada?'Planificar aparte':x.recomendacion;
                     const accionSecciones=sec
-                        ? `<button class="btn btn-xs gestor-ir-secciones" data-seccion="${shared.escapeAttr(sec.id)}" data-asignatura="${shared.escapeAttr(asig?.id||'')}" data-id-gestor="${shared.escapeAttr(f.idSeccion||'')}" data-codigo="${shared.escapeAttr(f.codigoAsignatura||'')}" data-area="${shared.escapeAttr(f.area||'')}" data-plan="${shared.escapeAttr(f.programaPlan||'')}" data-nivel="${shared.escapeAttr(f.nivel||'')}" data-nombre="${shared.escapeAttr(f.seccion||'')}">Ir a secciones</button>`
+                        ? `<button class="btn btn-xs gestor-ir-secciones" data-seccion="${shared.escapeAttr(sec.id)}" data-asignatura="${shared.escapeAttr(asig?.id||'')}" data-id-gestor="${shared.escapeAttr(f.idSeccion||'')}" data-codigo="${shared.escapeAttr(f.codigoAsignatura||'')}" data-area="${shared.escapeAttr(f.area||'')}" data-plan="${shared.escapeAttr(f.programaPlan||'')}" data-nivel="${shared.escapeAttr(f.nivel||'')}" data-nombre="${shared.escapeAttr(f.seccion||'')}">Ir a cursos</button>`
                         : `<span class="projection-external-note">Referencia externa</span>`;
                     const notaDesvinculada=desvinculada?`<span class="projection-external-note">Fusión desvinculada</span>`:'';
                     return `<div class="gestor-projection-row ${shared.escapeAttr(x.riesgo)}">
                         <div class="gestor-projection-main">
                             <strong>${shared.escapeHTML([f.codigoAsignatura,f.asignatura].filter(Boolean).join(' - '))}</strong>
-                            <span>${shared.escapeHTML([f.seccion||'Sin sección',f.idSeccion?`ID ${f.idSeccion}`:'Sin ID',[f.programaPlan,f.nivel,f.jornada].filter(Boolean).join(' · ')].filter(Boolean).join(' · '))}</span>
+                            <span>${shared.escapeHTML([f.seccion||'Sin curso',f.idSeccion?`ID ${f.idSeccion}`:'Sin ID',[f.programaPlan,f.nivel,f.jornada].filter(Boolean).join(' · ')].filter(Boolean).join(' · '))}</span>
                         </div>
                         <div><span>Alumnos</span><strong>${x.alumnos} propios + ${x.otros} externos = ${x.total}</strong></div>
                         <div><span>Cupos</span><strong>Sala ${x.cupoSala||'s/d'} · Ped. ${x.cupoPedagogico>=9000?'N/A':x.cupoPedagogico} · Final ${x.cupoFinal||'s/d'}</strong></div>
@@ -1497,13 +1497,13 @@ function abrirRelacionManualGestor(idSeccion,cargaId){
                     <label class="form-label">Tipo de relación</label>
                     <select class="form-select" id="gestorRelacionManualTipo">
                         <option value="externa" ${tipo==='externa'?'selected':''}>Externa / otra área</option>
-                        <option value="interna" ${tipo==='interna'?'selected':''}>Sección existente en esta app</option>
+                        <option value="interna" ${tipo==='interna'?'selected':''}>Curso existente en esta app</option>
                     </select>
                 </div>
                 <div class="form-group" id="gestorRelacionInternaBox">
-                    <label class="form-label">Sección interna</label>
+                    <label class="form-label">Curso interno</label>
                     <select class="form-select" id="gestorRelacionManualSeccion">
-                        <option value="">Seleccionar sección...</option>
+                        <option value="">Seleccionar curso...</option>
                         ${opcionesSeccion}
                     </select>
                 </div>
@@ -1536,7 +1536,7 @@ function abrirRelacionManualGestor(idSeccion,cargaId){
             const seccionInterna=shared.data.secciones.find(s=>s.id===seccionId)||null;
             const seccionNombre=tipoSel==='interna'?(seccionInterna?.nombre||''):(document.getElementById('gestorRelacionManualNombre')?.value||'').trim();
             const nota=(document.getElementById('gestorRelacionManualNota')?.value||'').trim();
-            if(tipoSel==='interna'&&!seccionInterna) return shared.toast('Selecciona una sección interna','error');
+            if(tipoSel==='interna'&&!seccionInterna) return shared.toast('Selecciona un curso interno','error');
             if(tipoSel==='externa'&&!seccionNombre) return shared.toast('Escribe una referencia externa','error');
             shared.data.gestorSecciones=shared.normalizarGestorSeccionesData(shared.data.gestorSecciones);
             shared.data.gestorSecciones.enlacesManuales=(shared.data.gestorSecciones.enlacesManuales||[]).filter(x=>shared.textoGestor(x.idSeccion)!==shared.textoGestor(idSeccion));
@@ -1611,7 +1611,7 @@ function renderContenidoGestorSecciones(){
         const muestra=idsUltima.slice(0,12);
         idsEl.innerHTML=muestra.length?`
             <div class="gestor-mini-table"><table>
-                <thead><tr><th>ID</th><th>Estado</th><th>Asignatura</th><th>Carrera / plan</th><th>Nivel / jornada</th><th>Madre detectada</th><th>Secciones reales</th><th>Motivo</th></tr></thead>
+                <thead><tr><th>ID</th><th>Estado</th><th>Asignatura</th><th>Carrera / plan</th><th>Nivel / jornada</th><th>Madre detectada</th><th>Cursos reales</th><th>Motivo</th></tr></thead>
                 <tbody>${muestra.map(x=>`<tr>
                     <td>${shared.escapeHTML(x.idSeccion||'Sin ID')}</td>
                     <td>${shared.escapeHTML(x.estado)}</td>
@@ -1684,7 +1684,7 @@ function aplicarPropuestaGestor(propuesta){
             const carreraId=carreraIds.get(String(s.carreraKey||'').toUpperCase());
             const nivelNombre=(s.nivelKey||'').split('|')[1]||'';
             const nivelId=carreraId?nivelIds.get(`${carreraId}|${shared.normalizarEncabezadoGestor(nivelNombre)}`):null;
-            if(!nivelId){ resumen.omitidos++; resumen.detalle.omitidos.push(`Sección ${s.nombre}: sin nivel destino`); return; }
+            if(!nivelId){ resumen.omitidos++; resumen.detalle.omitidos.push(`Curso ${s.nombre}: sin nivel destino`); return; }
             const key=shared.normalizarEncabezadoGestor(s.nombre);
             let id=seccionIds.get(key);
             if(!id){
@@ -1776,7 +1776,7 @@ function aplicarPropuestaGestor(propuesta){
         propuesta.seccionAsignaturas?.forEach(rel=>{
             const asignaturaId=asignaturaIds.get(String(rel.codigoAsignatura||'').toUpperCase());
             const seccionId=seccionIds.get(shared.normalizarEncabezadoGestor(rel.seccion));
-            if(!asignaturaId||!seccionId){ resumen.omitidos++; resumen.detalle.omitidos.push(`Relación sección ${rel.codigoAsignatura} · ${rel.seccion}: incompleta`); return; }
+            if(!asignaturaId||!seccionId){ resumen.omitidos++; resumen.detalle.omitidos.push(`Relación curso ${rel.codigoAsignatura} · ${rel.seccion}: incompleta`); return; }
             const existe=shared.data.asignaturaSeccion.some(r=>r.asignaturaId===asignaturaId&&r.seccionId===seccionId);
             if(!existe){
                 shared.data.asignaturaSeccion.push({asignaturaId,seccionId,origen:rel.origen||'gestor',idGestor:rel.idGestor||'',marcaGestor:rel.marcaGestor||''});
@@ -1795,7 +1795,7 @@ function aplicarPropuestaGestor(propuesta){
         propuesta.grupos.forEach(g=>{
             const asignaturaId=asignaturaIds.get(String(g.codigoAsignatura||'').toUpperCase());
             const madreId=seccionIds.get(shared.normalizarEncabezadoGestor(g.planificada?.seccion));
-            if(!asignaturaId||!madreId){ resumen.omitidos++; resumen.detalle.omitidos.push(`Grupo ${g.codigoAsignatura}: sin asignatura o sección madre`); return; }
+            if(!asignaturaId||!madreId){ resumen.omitidos++; resumen.detalle.omitidos.push(`Grupo ${g.codigoAsignatura}: sin asignatura o curso madre`); return; }
             const alumnosBase=Number(g.planificada?.alumnos)||0;
             const alumnosVinculados=g.fusionadas.reduce((acc,f)=>acc+(Number(f.alumnos)||0),0);
             const alumnosTotalesCalculados=alumnosBase+alumnosVinculados;
@@ -1863,7 +1863,7 @@ function mostrarResultadoAplicacionGestor(resumen){
         document.getElementById('modalContainer').innerHTML=`
             <div class="modal-overlay" id="modalOverlay"><div class="modal">
                 <div class="modal-header">
-                    <h3>Gestor Secciones aplicado</h3>
+                    <h3>Gestor de Cursos aplicado</h3>
                     <p>Se crearon solo elementos faltantes. No se eliminaron datos ni se sobreescribieron diferencias existentes.</p>
                 </div>
                 <div class="export-preview-grid">${cards}</div>
@@ -1916,7 +1916,7 @@ function mostrarPreviewGestorSecciones(analisis,nombreArchivo){
                                 ${area.carreras.map(c=>`
                                     <label>
                                         <input type="checkbox" class="gestor-filter-career-check" data-area-idx="${idx}" value="${shared.escapeAttr(c.carreraKey)}" checked>
-                                        <span>${shared.escapeHTML(c.nombre)} <small>${shared.escapeHTML(c.codigo||c.carreraKey)} · ${c.secciones} sección(es) · ${c.asignaturas} asignatura(s)</small></span>
+                                        <span>${shared.escapeHTML(c.nombre)} <small>${shared.escapeHTML(c.codigo||c.carreraKey)} · ${c.secciones} curso(s) · ${c.asignaturas} asignatura(s)</small></span>
                                     </label>
                                 `).join('')}
                             </div>
@@ -1928,7 +1928,7 @@ function mostrarPreviewGestorSecciones(analisis,nombreArchivo){
         const resumenPropuesta=[
             ['Carreras nuevas',cuentaNuevos(propuesta.carreras),propuesta.carreras.length],
             ['Niveles propuestos',propuesta.niveles.length,propuesta.niveles.length],
-            ['Secciones nuevas',cuentaNuevos(propuesta.secciones),propuesta.secciones.length],
+            ['Cursos nuevos',cuentaNuevos(propuesta.secciones),propuesta.secciones.length],
             ['Asignaturas nuevas',cuentaNuevos(propuesta.asignaturas),propuesta.asignaturas.length],
             ['Relaciones carrera/nivel',propuesta.relaciones.length,propuesta.relaciones.length],
             ['Relaciones sección/asignatura',propuesta.seccionAsignaturas?.length||0,propuesta.seccionAsignaturas?.length||0],
@@ -1940,10 +1940,10 @@ function mostrarPreviewGestorSecciones(analisis,nombreArchivo){
             ['Revisión',revision.conteo.info],
             ['Crear carreras',revision.conteo.crearCarreras],
             ['Crear niveles',revision.conteo.crearNiveles],
-            ['Crear secciones',revision.conteo.crearSecciones],
+            ['Crear cursos',revision.conteo.crearSecciones],
             ['Crear asignaturas',revision.conteo.crearAsignaturas],
             ['Crear relaciones',revision.conteo.crearRelaciones],
-            ['Crear relaciones sección',revision.conteo.crearRelacionesSeccion],
+            ['Crear relaciones curso',revision.conteo.crearRelacionesSeccion],
             ['Crear grupos',revision.conteo.crearGrupos]
         ].map(([label,val])=>`<div><span>${shared.escapeHTML(label)}</span><strong>${val}</strong></div>`).join('');
         const revisionHtml=revision.issues.length
@@ -1981,12 +1981,12 @@ function mostrarPreviewGestorSecciones(analisis,nombreArchivo){
             </tr>
         `).join('');
         const alertas=analisis.advertencias.length
-            ? `<div class="dashboard-validation-list">${analisis.advertencias.map(a=>`<div class="dashboard-validation-item ${analisis.faltantes.length?'danger':'warning'}"><span>Revisión</span><strong>Gestor Secciones</strong><em>${shared.escapeHTML(a)}</em></div>`).join('')}</div>`
+            ? `<div class="dashboard-validation-list">${analisis.advertencias.map(a=>`<div class="dashboard-validation-item ${analisis.faltantes.length?'danger':'warning'}"><span>Revisión</span><strong>Gestor de Cursos</strong><em>${shared.escapeHTML(a)}</em></div>`).join('')}</div>`
             : '<p class="auto-plan-empty">La estructura mínima se detectó correctamente. Esta vista aún no modifica datos.</p>';
         document.getElementById('modalContainer').innerHTML=`
             <div class="modal-overlay" id="modalOverlay"><div class="modal auto-general-modal">
                 <div class="modal-header">
-                    <h3>Vista previa Gestor Secciones</h3>
+                    <h3>Vista previa Gestor de Cursos</h3>
                     <p>Archivo: <strong>${shared.escapeHTML(nombreArchivo)}</strong>. Fase 4.4 permite aplicar la propuesta de forma controlada: crea faltantes, sin borrar ni sobreescribir diferencias.</p>
                 </div>
                 <div class="export-preview-grid">${resumen}</div>
@@ -2015,14 +2015,14 @@ function mostrarPreviewGestorSecciones(analisis,nombreArchivo){
                 <div class="dashboard-detail-table" style="margin-bottom:12px;">
                     <div class="form-label">Grupos de dictación candidatos</div>
                     <table class="report-table">
-                        <thead><tr><th>ID Gestor</th><th>Asignatura</th><th>Sección madre tentativa</th><th>Secciones heredadas tentativas</th><th>N°</th><th>Alumnos</th></tr></thead>
+                        <thead><tr><th>ID Gestor</th><th>Asignatura</th><th>Curso madre tentativo</th><th>Cursos heredados tentativas</th><th>N°</th><th>Alumnos</th></tr></thead>
                         <tbody>${muestrasGrupos||'<tr><td colspan="6">Sin grupos candidatos todavía</td></tr>'}</tbody>
                     </table>
                 </div>
                 <div class="dashboard-detail-table">
                     <div class="form-label">Muestra de filas leídas</div>
                     <table class="report-table">
-                        <thead><tr><th>Programa</th><th>Jornada</th><th>Nivel</th><th>Sección</th><th>Código</th><th>Asignatura</th><th>Tipo</th><th>H/P/V</th></tr></thead>
+                        <thead><tr><th>Programa</th><th>Jornada</th><th>Nivel</th><th>Curso</th><th>Código</th><th>Asignatura</th><th>Tipo</th><th>H/P/V</th></tr></thead>
                         <tbody>${muestras||'<tr><td colspan="8">Sin filas para mostrar</td></tr>'}</tbody>
                     </table>
                 </div>
@@ -2075,10 +2075,10 @@ function mostrarPreviewGestorSecciones(analisis,nombreArchivo){
                 return;
             }
             const ok=await shared.confirmarAccionCritica({
-                titulo:'Aplicar Gestor Secciones',
+                titulo:'Aplicar Gestor de Cursos',
                 mensaje:'Se crearán elementos faltantes desde el archivo revisado.',
                 queHara:`Aplicará ${registrosAplicar.length} de ${analisis.registros.length} fila(s) seleccionadas.`,
-                afectara:`Carreras ${revisionAplicar.conteo.crearCarreras}, niveles ${revisionAplicar.conteo.crearNiveles}, secciones ${revisionAplicar.conteo.crearSecciones}, asignaturas ${revisionAplicar.conteo.crearAsignaturas}, relaciones ${revisionAplicar.conteo.crearRelaciones} y grupos ${revisionAplicar.conteo.crearGrupos}.`,
+                afectara:`Carreras ${revisionAplicar.conteo.crearCarreras}, niveles ${revisionAplicar.conteo.crearNiveles}, cursos ${revisionAplicar.conteo.crearSecciones}, asignaturas ${revisionAplicar.conteo.crearAsignaturas}, relaciones ${revisionAplicar.conteo.crearRelaciones} y grupos ${revisionAplicar.conteo.crearGrupos}.`,
                 noTocara:'No borrará datos existentes ni sobreescribirá diferencias manuales.',
                 seguridad:`Guardará memoria de trazabilidad e incluirá ${preparado.externos} fila(s) externa(s) para revisar herencias por ID.`,
                 confirmarTexto:'Aplicar Gestor',
@@ -2108,7 +2108,7 @@ function mostrarPreviewGestorSecciones(analisis,nombreArchivo){
             shared.guardar({forzar:true});
             shared.refrescarTodo();
             shared.mostrarResultadoAplicacionGestor(resultado);
-            shared.toast('Gestor Secciones aplicado','success');
+            shared.toast('Gestor de Cursos aplicado','success');
         });
         document.getElementById('modalOverlay').onclick=(e)=>{ if(e.target===e.currentTarget) cerrar(); };
     }
@@ -2135,7 +2135,7 @@ async function previsualizarGestorSecciones(){
                     const analisis=shared.analizarGestorSecciones(aoa);
                     shared.mostrarPreviewGestorSecciones(analisis,file.name);
                 }catch(err){
-                    shared.toast('No se pudo leer el Gestor Secciones','error');
+                    shared.toast('No se pudo leer el Gestor de Cursos','error');
                 }finally{
                     input.value='';
                     input.remove();
@@ -2172,7 +2172,7 @@ async function aplicarUltimoGestorDesdePestana(){
             titulo:'Aplicar última carga',
             mensaje:`Se aplicará la última carga del Gestor: ${ultima.archivo||'sin nombre'}.`,
             queHara:`Aplicará ${registrosAplicar.length} de ${registros.length} fila(s) disponibles.`,
-            afectara:`Carreras ${revision.conteo.crearCarreras}, niveles ${revision.conteo.crearNiveles}, secciones ${revision.conteo.crearSecciones}, asignaturas ${revision.conteo.crearAsignaturas}, relaciones ${revision.conteo.crearRelaciones} y grupos ${revision.conteo.crearGrupos}.`,
+            afectara:`Carreras ${revision.conteo.crearCarreras}, niveles ${revision.conteo.crearNiveles}, cursos ${revision.conteo.crearSecciones}, asignaturas ${revision.conteo.crearAsignaturas}, relaciones ${revision.conteo.crearRelaciones} y grupos ${revision.conteo.crearGrupos}.`,
             noTocara:'No borrará datos existentes ni sobreescribirá diferencias manuales.',
             seguridad:'Creará punto de recuperación antes de aplicar.',
             confirmarTexto:'Aplicar carga',
@@ -2195,7 +2195,7 @@ async function aplicarUltimoGestorDesdePestana(){
         shared.guardar({forzar:true});
         shared.refrescarTodo();
         shared.mostrarResultadoAplicacionGestor(resultado);
-        shared.toast('Gestor Secciones aplicado','success');
+        shared.toast('Gestor de Cursos aplicado','success');
     }
         return {normalizarEncabezadoGestor, textoGestor, numeroGestor, codigoCarreraGestor, nombreCarreraGestor, planCarreraGestor, nombreCarreraConPlanGestor, nivelGestor, jornadaGestor, modalidadAsignaturaGestor, areaAsignaturaGestor, especialidadGestor, sincronizarEspecialidadesDesdeGestor, tipoEspacioDesdeTexto, parsearSalaReferenciaGestor, familiaProgramaGestor, recalcularAreasAsignaturasDesdeGestor, esSeccionFusionLiteral, esSeccionRealGestor, seccionBaseSinMarcaGestor, marcaSeccionGestor, tieneMarcaFusionGestor, tipoFilaGestor, normalizarGestorSeccionesData, detectarColumnasGestor, leerFilaGestor, descriptorCarreraRegistroGestor, opcionesFiltroGestor, filtrarRegistrosGestor, prepararRegistrosAplicacionGestor, filtroCompletoGestor, analizarGestorSecciones, normalizarPropuestaGestor, validarPropuestaGestor, construirMemoriaIdsGestor, guardarMemoriaGestor, renderTablaGestorSecciones, seccionPorNombreGestor, asignaturaPorCodigoGestor, keyEnlaceManualGestor, enlacesManualGestorPorId, getEnlaceManualGestor, estadoVisualGestor, descripcionEnlaceManualGestor, descripcionMemoriaAplicadaGestor, datosInformeGestor, filasInformeRelacionesGestor, matrizInformeGestor, formatearHojaInformeGestor, nombreHojaGestor, exportarInformeGestor, renderBuscadorIdGestor, etiquetaEstadoGestor, renderRelacionesGestor, renderPendientesGestor, salaPorReferenciaGestor, cupoPedagogicoGestor, analizarFilaProyeccionGestor, obtenerProyeccionGestor, claseRiesgoProyeccion, renderProyeccionGestor, abrirRelacionManualGestor, renderGestorSecciones, aplicarPropuestaGestor, mostrarResultadoAplicacionGestor, mostrarPreviewGestorSecciones, previsualizarGestorSecciones, aplicarUltimoGestorDesdePestana};
     }};

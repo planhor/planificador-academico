@@ -105,7 +105,7 @@
                         html+=`<div class="slot" data-room="${attr(s.id)}" data-block="${b.n}" style="grid-column:${i+1};grid-row:${index+2}">${items.map(p=>{
                             const sec=data().secciones.find(s=>String(s.id)===String(p.seccionId));
                             const title=[nombre(p),sec?.nombre||'',s.nombre,ctx.DIAS[state.day]+' B'+b.n,p.fijo?'Bloque fijo':''].filter(Boolean).join(' · ');
-                            const contenido=ctx.contenidoBloqueOptimizador?ctx.contenidoBloqueOptimizador(p):`${p.fijo?'🔒 ':''}<span class="lesson-name">${h(data().asignaturas.find(a=>String(a.id)===String(p.asignaturaId))?.nombre||nombre(p))}</span><span class="lesson-section">${h(sec?.nombre||'Sin sección')}</span>`;
+                            const contenido=ctx.contenidoBloqueOptimizador?ctx.contenidoBloqueOptimizador(p):`${p.fijo?'🔒 ':''}<span class="lesson-name">${h(data().asignaturas.find(a=>String(a.id)===String(p.asignaturaId))?.nombre||nombre(p))}</span><span class="lesson-section">${h(sec?.nombre||'Sin curso')}</span>`;
                             return `<button type="button" class="lesson" style="--om-subject-color:${attr(ctx.colorAsignaturaPlanhor?.(data().asignaturas.find(a=>String(a.id)===String(p.asignaturaId)))||'#dce4ec')}" data-os-plan="${attr(p.id)}" title="${attr(title)}" aria-label="${attr(title)}" aria-pressed="false">${contenido}</button>`;
                         }).join('')}</div>`;
                     });
@@ -227,7 +227,7 @@
             if(!group.length||group.some(p=>p.fijo))return notify('Este grupo contiene bloques fijos o se modifica desde Planificación.','blocked');
             drag={button,source:p,id:event.pointerId,x:event.clientX,y:event.clientY,lastX:event.clientX,lastY:event.clientY,rect:button.getBoundingClientRect(),active:false,ghost:null,target:null,expected:snapshot(p)};
             button.setPointerCapture(event.pointerId);
-            notify(`${nombre(p)} · ${group.length} bloque(s) del mismo día, sección, componente y sala.`);
+            notify(`${nombre(p)} · ${group.length} bloque(s) del mismo día, curso, componente y sala.`);
         });
         document.addEventListener('pointermove',event=>{
             if(!drag||event.pointerId!==drag.id)return;

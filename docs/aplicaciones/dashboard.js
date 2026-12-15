@@ -75,7 +75,7 @@ function abrirDetalleProgresoCarrera(carreraId){
             const modal=document.getElementById('modalContainer');
             if(!modal) return;
             const items=shared.obtenerProgresoSecciones().filter(i=>i.carreraId===carreraId);
-            if(!items.length) return shared.ctx.toast('No hay secciones con requerimientos en esta carrera','info');
+            if(!items.length) return shared.ctx.toast('No hay cursos con requerimientos en esta carrera','info');
             const carrera=data.carreras.find(c=>c.id===carreraId);
             const renderContenido=(q='')=>{
                 const filtro=q.trim().toLowerCase();
@@ -91,7 +91,7 @@ function abrirDetalleProgresoCarrera(carreraId){
                         g.planificados+=item.planificados;
                     });
                 const niveles=Array.from(porNivel.values()).sort((a,b)=>a.nombre.localeCompare(b.nombre));
-                if(!niveles.length) return '<p class="auto-plan-empty">No hay secciones que coincidan con la búsqueda.</p>';
+                if(!niveles.length) return '<p class="auto-plan-empty">No hay cursos que coincidan con la búsqueda.</p>';
                 return niveles.map(nivel=>{
                     const pct=nivel.requeridos?Math.round(nivel.planificados/nivel.requeridos*100):0;
                     const completas=nivel.items.filter(i=>i.porcentaje>=100).length;
@@ -99,7 +99,7 @@ function abrirDetalleProgresoCarrera(carreraId){
                         <div class="dashboard-level-header">
                             <div>
                                 <strong>${shared.ctx.escapeHTML(nivel.nombre)}</strong>
-                                <span>${completas}/${nivel.items.length} secciones completas · ${nivel.planificados}/${nivel.requeridos} bloques</span>
+                                <span>${completas}/${nivel.items.length} cursos completos · ${nivel.planificados}/${nivel.requeridos} bloques</span>
                             </div>
                             <div class="dashboard-progress-value">${pct}%</div>
                         </div>
@@ -123,10 +123,10 @@ function abrirDetalleProgresoCarrera(carreraId){
                 <div class="modal-overlay" id="modalOverlay"><div class="modal auto-general-modal">
                     <div class="modal-header">
                         <h3>${shared.ctx.escapeHTML(carrera?.nombre||carrera?.codigo||'Carrera')}</h3>
-                        <p>${items.filter(i=>i.porcentaje>=100).length}/${items.length} secciones completas · avance general ${promedio}%</p>
+                        <p>${items.filter(i=>i.porcentaje>=100).length}/${items.length} cursos completos · avance general ${promedio}%</p>
                     </div>
                     <div class="search-box input-with-clear">
-                        <input class="form-input" id="buscarProgresoCarrera" placeholder="Buscar sección o nivel..." autocomplete="off">
+                        <input class="form-input" id="buscarProgresoCarrera" placeholder="Buscar curso o nivel..." autocomplete="off">
                     </div>
                     <div id="detalleProgresoCarrera" class="dashboard-career-detail">${renderContenido()}</div>
                     <div class="modal-actions">
@@ -143,7 +143,7 @@ function abrirDetalleProgresoCarrera(carreraId){
                 const btn=e.target.closest('[data-seccion]');
                 if(!btn || !shared.ctx.irASeccion) return;
                 cerrar();
-                shared.ctx.irASeccion(btn.dataset.seccion,{mensaje:'Sección abierta desde avance por carrera'});
+                shared.ctx.irASeccion(btn.dataset.seccion,{mensaje:'Curso abierto desde avance por carrera'});
             };
         }
 
@@ -159,13 +159,13 @@ function renderBloqueProgresoSecciones(){
             return `
                 <div class="dashboard-progress-panel">
                     <div class="dashboard-progress-title">Avance de planificación por carrera</div>
-                    <div class="dashboard-progress-subtitle">${completas}/${items.length} secciones completas · promedio ${promedio}% · selecciona una carrera para ver niveles y secciones</div>
+                    <div class="dashboard-progress-subtitle">${completas}/${items.length} cursos completos · promedio ${promedio}% · selecciona una carrera para ver niveles y cursos</div>
                     <div class="dashboard-progress-list">
                         ${carreras.map(item=>`
-                            <div class="dashboard-progress-row dashboard-career-link" data-carrera="${shared.ctx.escapeAttr(item.id)}" role="button" tabindex="0" title="Ver niveles y secciones">
+                            <div class="dashboard-progress-row dashboard-career-link" data-carrera="${shared.ctx.escapeAttr(item.id)}" role="button" tabindex="0" title="Ver niveles y cursos">
                                 <div class="dashboard-progress-meta">
                                     <strong>${shared.ctx.escapeHTML(item.codigo||item.nombre)}</strong>
-                                    <span>${shared.ctx.escapeHTML(item.nombre)} · ${item.completas}/${item.secciones.length} secciones completas</span>
+                                    <span>${shared.ctx.escapeHTML(item.nombre)} · ${item.completas}/${item.secciones.length} cursos completos</span>
                                 </div>
                                 <div class="dashboard-progress-track" aria-label="Avance ${item.porcentaje}%">
                                     <div class="dashboard-progress-fill" style="width:${item.porcentaje}%;background:${shared.colorProgreso(item.porcentaje)};"></div>
@@ -206,7 +206,7 @@ function calcularCalidadHorario(){
                     const ordenados=bloques.sort((a,b)=>a-b);
                     const ventanas=shared.contarVentanas(ordenados);
                     if(ventanas>0) resultado.ventanasSeccion.push({seccionId:sec.id,seccion:sec.nombre,dia,bloques:ordenados,valor:ventanas});
-                    if(ordenados.length>=9) resultado.diasCargados.push({tipo:'Sección',seccionId:sec.id,nombre:sec.nombre,dia,bloques:ordenados.length});
+                    if(ordenados.length>=9) resultado.diasCargados.push({tipo:'Curso',seccionId:sec.id,nombre:sec.nombre,dia,bloques:ordenados.length});
                 });
             });
             data.docentes.filter(d=>d.id!==shared.ctx.DOCENTE_NN_ID).forEach(doc=>{
@@ -233,7 +233,7 @@ function calcularCalidadHorario(){
 
 function calidadItems(calidad){
             return [
-                {id:'ventanasSeccion',titulo:'Ventanas sección',valor:calidad.ventanasSeccion.length,tono:'warning'},
+                {id:'ventanasSeccion',titulo:'Ventanas curso',valor:calidad.ventanasSeccion.length,tono:'warning'},
                 {id:'ventanasDocente',titulo:'Ventanas docente',valor:calidad.ventanasDocente.length,tono:'warning'},
                 {id:'diasCargados',titulo:'Días cargados',valor:calidad.diasCargados.length,tono:'danger'},
                 {id:'extremos',titulo:'Bloques extremos',valor:calidad.extremos.length,tono:'info'},
@@ -346,11 +346,11 @@ function calcularScoreGlobalHorario(){
             const herenciasPendientes=(data.gruposDictacion||[]).filter(g=>g.estado&&g.estado!=='resuelto').length;
             const metricas=[
                 {id:'cobertura',criterio:'bloquesFaltantes',titulo:'Cobertura',valor:100-cobertura,impacto:Math.max(0,100-cobertura),peso:pesoSolver('bloquesFaltantes',1.2),detalle:`${planificados}/${requeridos} bloques requeridos`},
-                {id:'ventanasSeccion',criterio:'ventanasEstudiantes',titulo:'Ventanas de sección',valor:calidad.ventanasSeccion.length,impacto:calidad.ventanasSeccion.length*4,peso:pesoSolver('ventanasEstudiantes',1.1),detalle:'Afectan continuidad del estudiante'},
+                {id:'ventanasSeccion',criterio:'ventanasEstudiantes',titulo:'Ventanas de curso',valor:calidad.ventanasSeccion.length,impacto:calidad.ventanasSeccion.length*4,peso:pesoSolver('ventanasEstudiantes',1.1),detalle:'Afectan continuidad del estudiante'},
                 {id:'ventanasDocente',criterio:'ventanasDocentes',titulo:'Ventanas docentes',valor:calidad.ventanasDocente.length,impacto:calidad.ventanasDocente.length*3,peso:pesoSolver('ventanasDocentes',1),detalle:'Afectan calidad del horario docente'},
                 {id:'conflictos',criterio:'topesDuros',titulo:'Conflictos',valor:conflictos,impacto:conflictos*14,peso:pesoSolver('topesDuros',1.4),detalle:'Topes de docente o sala'},
                 {id:'diasCargados',criterio:'distribucionSemanal',titulo:'Días cargados',valor:calidad.diasCargados.length,impacto:calidad.diasCargados.length*5,peso:pesoSolver('distribucionSemanal',0.9),detalle:'Días con demasiados bloques'},
-                {id:'fueraJornada',criterio:'respetoJornada',titulo:'Fuera de jornada',valor:fueraJornada,impacto:fueraJornada*8,peso:pesoSolver('respetoJornada',1.2),detalle:'Bloques fuera de la jornada de la sección'},
+                {id:'fueraJornada',criterio:'respetoJornada',titulo:'Fuera de jornada',valor:fueraJornada,impacto:fueraJornada*8,peso:pesoSolver('respetoJornada',1.2),detalle:'Bloques fuera de la jornada del curso'},
                 {id:'excesoDocente',criterio:'excesoDiarioDocente',titulo:'Exceso docente',valor:excesoDiarioDocente,impacto:excesoDiarioDocente*7,peso:pesoSolver('excesoDiarioDocente',1.1),detalle:'Días docentes sobre 13 bloques'},
                 {id:'nn',criterio:'bloquesFaltantes',titulo:'Docente NN',valor:calidad.nn.length,impacto:calidad.nn.length*2.5,peso:pesoSolver('bloquesFaltantes',0.8),detalle:'Bloques sin docente real'},
                 {id:'tro2',criterio:'salasCorrectas',titulo:'S/A',valor:calidad.tro2.length,impacto:calidad.tro2.length*2,peso:pesoSolver('salasCorrectas',0.7),detalle:'Bloques sin sala definitiva'},
@@ -438,7 +438,7 @@ function abrirDetallePreparacionCarrera(carreraId){
             const modal=document.getElementById('modalContainer');
             if(!modal) return;
             const items=shared.calcularPreparacionSecciones().filter(x=>x.carreraId===carreraId);
-            if(!items.length) return shared.ctx.toast('No hay secciones para esta carrera','info');
+            if(!items.length) return shared.ctx.toast('No hay cursos para esta carrera','info');
             const carrera=items[0];
             const porNivel=new Map();
             items.forEach(item=>{
@@ -457,7 +457,7 @@ function abrirDetallePreparacionCarrera(carreraId){
                 <div class="modal-overlay" id="modalOverlay"><div class="modal auto-general-modal">
                     <div class="modal-header">
                         <h3>${shared.ctx.escapeHTML(carrera.carrera)}</h3>
-                        <p>Preparación previa por nivel y sección. Abre una sección para corregir o completar datos antes de autoplanificar.</p>
+                        <p>Preparación previa por nivel y curso. Abre un curso para corregir o completar datos antes de autoplanificar.</p>
                     </div>
                     <div class="dashboard-career-detail">
                         ${niveles.map(nivel=>{
@@ -491,10 +491,10 @@ function renderPreparacionPorCarrera(){
             const listas=items.filter(s=>s.estado==='Listo').length;
             return `<div class="dashboard-preparation-panel">
                 <div class="dashboard-progress-title">Preparación por carrera</div>
-                <div class="dashboard-progress-subtitle">${listas}/${items.length} secciones listas · presiona una carrera para ver niveles y secciones</div>
+                <div class="dashboard-progress-subtitle">${listas}/${items.length} cursos listos · presiona una carrera para ver niveles y cursos</div>
                 <div class="dashboard-progress-list">
                     ${carreras.map(c=>`
-                        <div class="dashboard-progress-row dashboard-preparation-link" data-preparacion-carrera="${shared.ctx.escapeAttr(c.id)}" role="button" tabindex="0" title="Ver preparación por sección">
+                        <div class="dashboard-progress-row dashboard-preparation-link" data-preparacion-carrera="${shared.ctx.escapeAttr(c.id)}" role="button" tabindex="0" title="Ver preparación por curso">
                             <div class="dashboard-progress-meta">
                                 <strong>${shared.ctx.escapeHTML(c.codigo||c.nombre)}</strong>
                                 <span>${shared.ctx.escapeHTML(c.nombre)} · ${c.listas} listas · ${c.revisar} revisar · ${c.noListas} no listas</span>
@@ -635,7 +635,7 @@ function renderDashboard(){
                 const progreso=shared.obtenerProgresoSecciones();
                 if(progreso.length){
                     const completas=progreso.filter(i=>i.porcentaje>=100).length;
-                    cards.push({t:'✅ Secciones completas',v:`${completas}/${progreso.length}`,c:completas===progreso.length?'var(--success)':'var(--warning)'});
+                    cards.push({t:'✅ Cursos completos',v:`${completas}/${progreso.length}`,c:completas===progreso.length?'var(--success)':'var(--warning)'});
                 }
             }
             cont.innerHTML=cards.map(c=>`<div class="dashboard-card ${(c.report||c.autoGeneral||c.undoAuto||c.gestorPendientes)?'dashboard-card-action':''}" ${c.report?`data-report="${shared.ctx.escapeHTML(c.report)}" role="button" tabindex="0" title="Abrir reporte"`:''}${c.autoGeneral?'data-auto-general="ultimo" role="button" tabindex="0" title="Abrir último Auto-general"':''}${c.undoAuto?'data-undo-auto="ultimo" role="button" tabindex="0" title="Revertir autos"':''}${c.gestorPendientes?'data-gestor-pendientes="true" role="button" tabindex="0" title="Revisar IDs pendientes del Gestor"':''}><div style="font-size:1.5rem;font-weight:700;color:${c.c||'var(--accent)'}">${shared.ctx.escapeHTML(c.v)}</div><div style="font-size:0.78rem;color:var(--text-secondary);margin-top:4px;">${shared.ctx.escapeHTML(c.t)}</div></div>`).join('');

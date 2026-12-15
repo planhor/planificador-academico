@@ -342,20 +342,20 @@ get tonoSeveridad(){return tonoSeveridad;},
             data.secciones.forEach(sec=>{
                 const nivel=data.niveles.find(n=>n.id===sec.nivelId);
                 if(!nivel){
-                    add('critico','Estructura académica',sec.nombre,'La sección no tiene un nivel válido.',{seccionId:sec.id,accionTipo:'seccion',accionId:sec.id});
+                    add('critico','Estructura académica',sec.nombre,'El curso no tiene un nivel válido.',{seccionId:sec.id,accionTipo:'seccion',accionId:sec.id});
                     return;
                 }
                 const relaciones=asignaturasDeSeccion(data,sec);
-                if(!relaciones.length) add('critico','Estructura académica',sec.nombre,'La sección no tiene asignaturas asociadas.',{seccionId:sec.id,accionTipo:'seccion',accionId:sec.id});
+                if(!relaciones.length) add('critico','Estructura académica',sec.nombre,'El curso no tiene asignaturas asociadas.',{seccionId:sec.id,accionTipo:'seccion',accionId:sec.id});
             });
             data.planificaciones.forEach(plan=>{
                 const sec=data.secciones.find(s=>s.id===plan.seccionId);
                 const asig=data.asignaturas.find(a=>a.id===plan.asignaturaId);
                 const doc=data.docentes.find(d=>d.id===plan.docenteId);
                 const sala=data.salas.find(s=>s.id===plan.salaId);
-                const elemento=[sec?.nombre||'Sin sección', asig?.codigo||asig?.nombre||'Sin asignatura'].join(' · ');
+                const elemento=[sec?.nombre||'Sin curso', asig?.codigo||asig?.nombre||'Sin asignatura'].join(' · ');
                 if(!sec){
-                    add('critico','Planificación fuera de modelo',elemento,'Existe un bloque planificado en una sección que ya no existe.');
+                    add('critico','Planificación fuera de modelo',elemento,'Existe un bloque planificado en un curso que ya no existe.');
                     return;
                 }
                 if(!asig){
@@ -363,7 +363,7 @@ get tonoSeveridad(){return tonoSeveridad;},
                     return;
                 }
                 if(!asignaturaAplicaSeccion(data,asig.id,sec.id)){
-                    add('critico','Planificación fuera de modelo',elemento,'La asignatura tiene bloques en esta sección, pero no aplica dentro del modelo sección/asignatura.',{seccionId:sec.id,asignaturaId:asig.id,accionTipo:'seccion',accionId:sec.id});
+                    add('critico','Planificación fuera de modelo',elemento,'La asignatura tiene bloques en este curso, pero no aplica dentro del modelo sección/asignatura.',{seccionId:sec.id,asignaturaId:asig.id,accionTipo:'seccion',accionId:sec.id});
                 }
                 if(!doc) add('critico','Planificación fuera de modelo',elemento,'El bloque usa un docente que ya no existe.',{seccionId:sec.id,asignaturaId:asig.id,accionTipo:'seccion',accionId:sec.id});
                 if(plan.salaId!==ctx.SALA_VIRTUAL_ID && plan.salaId!==ctx.SALA_TRO2_ID && !sala) add('critico','Planificación fuera de modelo',elemento,'El bloque usa una sala que ya no existe.',{seccionId:sec.id,asignaturaId:asig.id,accionTipo:'seccion',accionId:sec.id});
@@ -380,7 +380,7 @@ get tonoSeveridad(){return tonoSeveridad;},
                     return;
                 }
                 if(!carrera || !nivel) add('critico','Estructura académica',asig.codigo||asig.nombre,'La asignatura tiene una relación con carrera o nivel inexistente.',{asignaturaId:asig.id,accionTipo:'asignatura',accionId:asig.id});
-                if(!secciones.length) add('advertencia','Estructura académica',`${asig.codigo||''} ${asig.nombre||''}`.trim(),'El nivel tiene asignaturas, pero no tiene secciones creadas.',{asignaturaId:asig.id,accionTipo:'asignatura',accionId:asig.id});
+                if(!secciones.length) add('advertencia','Estructura académica',`${asig.codigo||''} ${asig.nombre||''}`.trim(),'El nivel tiene asignaturas, pero no tiene cursos creados.',{asignaturaId:asig.id,accionTipo:'asignatura',accionId:asig.id});
                 const reqP=Number(asig.bloquesPresenciales)||0;
                 const reqV=Number(asig.bloquesVirtuales)||0;
                 if(reqP+reqV<=0) add('critico','Horas de asignatura',`${asig.codigo||''} ${asig.nombre||''}`.trim(),'No tiene bloques presenciales ni virtuales definidos.',{asignaturaId:asig.id,accionTipo:'asignatura',accionId:asig.id});
@@ -430,25 +430,25 @@ get tonoSeveridad(){return tonoSeveridad;},
                 const elemento=[asig?.codigo||asig?.nombre||'Asignatura', madre?.nombre||'Sin madre'].filter(Boolean).join(' · ');
                 const asignaturasGrupo=[grupo.asignaturaId,...(grupo.asignaturasEquivalentesIds||[])].filter(Boolean);
                 if(!asig) add('critico','Grupo de dictación',elemento,'El grupo apunta a una asignatura inexistente.',{accionTipo:'asignatura',accionId:grupo.asignaturaId});
-                if(!madre) add('critico','Grupo de dictación',elemento,'El grupo no tiene una sección madre válida.');
-                if(!(grupo.seccionesVinculadasIds||[]).length) add('info','Grupo de dictación',elemento,'La asignatura está marcada como dictada aquí, pero aún no se comparte con otra sección.',{seccionId:grupo.seccionMadreId,asignaturaId:grupo.asignaturaId,accionTipo:'seccion',accionId:grupo.seccionMadreId});
+                if(!madre) add('critico','Grupo de dictación',elemento,'El grupo no tiene un curso madre válido.');
+                if(!(grupo.seccionesVinculadasIds||[]).length) add('info','Grupo de dictación',elemento,'La asignatura está marcada como dictada aquí, pero aún no se comparte con otro curso.',{seccionId:grupo.seccionMadreId,asignaturaId:grupo.asignaturaId,accionTipo:'seccion',accionId:grupo.seccionMadreId});
                 (grupo.seccionesVinculadasIds||[]).forEach(secId=>{
-                    if(secId===grupo.seccionMadreId) add('critico','Grupo de dictación',elemento,'Una sección vinculada no puede ser también la sección madre.',{seccionId:grupo.seccionMadreId,asignaturaId:grupo.asignaturaId});
-                    if(!data.secciones.some(s=>s.id===secId)) add('critico','Grupo de dictación',elemento,'El grupo tiene una sección vinculada que ya no existe.',{seccionId:grupo.seccionMadreId,asignaturaId:grupo.asignaturaId});
+                    if(secId===grupo.seccionMadreId) add('critico','Grupo de dictación',elemento,'Un curso vinculado no puede ser también el curso madre.',{seccionId:grupo.seccionMadreId,asignaturaId:grupo.asignaturaId});
+                    if(!data.secciones.some(s=>s.id===secId)) add('critico','Grupo de dictación',elemento,'El grupo tiene un curso vinculado que ya no existe.',{seccionId:grupo.seccionMadreId,asignaturaId:grupo.asignaturaId});
                 });
                 if(!madre || !asig) return;
                 const planesMadre=data.planificaciones.filter(p=>p.seccionId===grupo.seccionMadreId&&asignaturasGrupo.includes(p.asignaturaId));
                 if(!planesMadre.length){
-                    add('advertencia','Grupo de dictación',elemento,'La sección madre dicta esta asignatura, pero aún no tiene bloques planificados.',{seccionId:grupo.seccionMadreId,asignaturaId:grupo.asignaturaId,accionTipo:'seccion',accionId:grupo.seccionMadreId});
+                    add('advertencia','Grupo de dictación',elemento,'El curso madre dicta esta asignatura, pero aún no tiene bloques planificados.',{seccionId:grupo.seccionMadreId,asignaturaId:grupo.asignaturaId,accionTipo:'seccion',accionId:grupo.seccionMadreId});
                 }
                 vinculadas.forEach(sec=>{
                     const planesPropios=data.planificaciones.filter(p=>p.seccionId===sec.id&&asignaturasGrupo.includes(p.asignaturaId));
                     if(planesPropios.length){
-                        add('critico','Grupo de dictación',`${sec.nombre} · ${asig.codigo||asig.nombre}`,'La sección está vinculada a una sección madre, pero también tiene bloques propios para la misma asignatura/equivalente.',{seccionId:sec.id,asignaturaId:grupo.asignaturaId,accionTipo:'seccion',accionId:sec.id});
+                        add('critico','Grupo de dictación',`${sec.nombre} · ${asig.codigo||asig.nombre}`,'El curso está vinculado a un curso madre, pero también tiene bloques propios para la misma asignatura/equivalente.',{seccionId:sec.id,asignaturaId:grupo.asignaturaId,accionTipo:'seccion',accionId:sec.id});
                     }
                     const conflictos=planesMadre.filter(pm=>data.planificaciones.some(p=>p.seccionId===sec.id&&p.dia===pm.dia&&p.bloque===pm.bloque&&!asignaturasGrupo.includes(p.asignaturaId)));
                     if(conflictos.length){
-                        add('critico','Grupo de dictación',`${sec.nombre} · ${asig.codigo||asig.nombre}`,`La sección vinculada tiene ${conflictos.length} choque(s) con los bloques heredados desde ${madre.nombre}.`,{seccionId:sec.id,asignaturaId:grupo.asignaturaId,accionTipo:'seccion',accionId:sec.id});
+                        add('critico','Grupo de dictación',`${sec.nombre} · ${asig.codigo||asig.nombre}`,`El curso vinculado tiene ${conflictos.length} choque(s) con los bloques heredados desde ${madre.nombre}.`,{seccionId:sec.id,asignaturaId:grupo.asignaturaId,accionTipo:'seccion',accionId:sec.id});
                     }
                 });
                 if(Number(grupo.alumnosTotales)>0){
@@ -505,7 +505,7 @@ get tonoSeveridad(){return tonoSeveridad;},
             };
             idsDuplicados(data.carreras,'Carreras');
             idsDuplicados(data.niveles,'Niveles');
-            idsDuplicados(data.secciones,'Secciones');
+            idsDuplicados(data.secciones,'Cursos');
             idsDuplicados(data.asignaturas,'Asignaturas');
             idsDuplicados(data.docentes,'Docentes');
             idsDuplicados(data.salas,'Salas');
@@ -522,7 +522,7 @@ get tonoSeveridad(){return tonoSeveridad;},
                 if(!carreraIds.has(n.carreraId)) add('critico','Estructura académica',n.nombre||n.id,'Nivel apunta a una carrera inexistente.',{accionTipo:'nivel',accionId:n.id});
             });
             data.secciones.forEach(s=>{
-                if(!nivelIds.has(s.nivelId)) add('critico','Estructura académica',s.nombre||s.id,'Sección apunta a un nivel inexistente.',{seccionId:s.id,accionTipo:'seccion',accionId:s.id});
+                if(!nivelIds.has(s.nivelId)) add('critico','Estructura académica',s.nombre||s.id,'Curso apunta a un nivel inexistente.',{seccionId:s.id,accionTipo:'seccion',accionId:s.id});
             });
             (data.asignaturaCarreraNivel||[]).forEach(rel=>{
                 const asig=data.asignaturas.find(a=>a.id===rel.asignaturaId);
@@ -535,8 +535,8 @@ get tonoSeveridad(){return tonoSeveridad;},
                 const asig=data.asignaturas.find(a=>a.id===rel.asignaturaId);
                 const sec=data.secciones.find(s=>s.id===rel.seccionId);
                 const contexto=[asig?.codigo||rel.asignaturaId, sec?.nombre||rel.seccionId].filter(Boolean).join(' · ');
-                if(!asignaturaIds.has(rel.asignaturaId)) add('critico','Relación asignatura/sección',contexto,'Relación apunta a una asignatura inexistente.',{seccionId:rel.seccionId});
-                if(!seccionIds.has(rel.seccionId)) add('critico','Relación asignatura/sección',contexto,'Relación apunta a una sección inexistente.',{asignaturaId:rel.asignaturaId,accionTipo:'asignatura',accionId:rel.asignaturaId});
+                if(!asignaturaIds.has(rel.asignaturaId)) add('critico','Relación asignatura/curso',contexto,'Relación apunta a una asignatura inexistente.',{seccionId:rel.seccionId});
+                if(!seccionIds.has(rel.seccionId)) add('critico','Relación asignatura/curso',contexto,'Relación apunta a un curso inexistente.',{asignaturaId:rel.asignaturaId,accionTipo:'asignatura',accionId:rel.asignaturaId});
                 if(rel.fusionDesvinculada && !rel.fusionDesvinculadaEn) add('advertencia','Fusión desvinculada',contexto,'Está marcada como desvinculada, pero no conserva fecha de desvinculación.',{seccionId:rel.seccionId,asignaturaId:rel.asignaturaId,accionTipo:'seccion',accionId:rel.seccionId});
             });
 
@@ -546,14 +546,14 @@ get tonoSeveridad(){return tonoSeveridad;},
             (ctx.getPlanificaciones?.()||data.planificaciones||[]).forEach(p=>{
                 const sec=data.secciones.find(s=>s.id===p.seccionId);
                 const asig=data.asignaturas.find(a=>a.id===p.asignaturaId);
-                const elem=[sec?.nombre||p.seccionId||'Sin sección', asig?.codigo||p.asignaturaId||'Sin asignatura', `${diaCorto[p.dia]||'?'}-${p.bloque}`].join(' · ');
-                if(!seccionIds.has(p.seccionId)) add('critico','Planificación',elem,'Bloque apunta a una sección inexistente.',{reparacion:{accion:'eliminar-planificacion',ids:[p.id]}});
+                const elem=[sec?.nombre||p.seccionId||'Sin curso', asig?.codigo||p.asignaturaId||'Sin asignatura', `${diaCorto[p.dia]||'?'}-${p.bloque}`].join(' · ');
+                if(!seccionIds.has(p.seccionId)) add('critico','Planificación',elem,'Bloque apunta a un curso inexistente.',{reparacion:{accion:'eliminar-planificacion',ids:[p.id]}});
                 if(!asignaturaIds.has(p.asignaturaId)) add('critico','Planificación',elem,'Bloque apunta a una asignatura inexistente.',{seccionId:p.seccionId,reparacion:{accion:'eliminar-planificacion',ids:[p.id]}});
                 if(p.docenteId && !docenteIds.has(p.docenteId)) add('critico','Planificación',elem,'Bloque apunta a un docente inexistente.',{seccionId:p.seccionId,asignaturaId:p.asignaturaId,reparacion:{accion:'eliminar-planificacion',ids:[p.id]}});
                 if(p.salaId && p.salaId!==ctx.SALA_VIRTUAL_ID && p.salaId!==ctx.SALA_TRO2_ID && !salaIds.has(p.salaId)) add('critico','Planificación',elem,'Bloque apunta a una sala inexistente.',{seccionId:p.seccionId,asignaturaId:p.asignaturaId,reparacion:{accion:'eliminar-planificacion',ids:[p.id]}});
-                if(sec && asig && !asignaturaAplicaSeccion(data,asig.id,sec.id)) add('critico','Planificación',elem,'La asignatura está planificada en una sección donde no aplica.',{seccionId:sec.id,asignaturaId:asig.id,accionTipo:'seccion',accionId:sec.id});
+                if(sec && asig && !asignaturaAplicaSeccion(data,asig.id,sec.id)) add('critico','Planificación',elem,'La asignatura está planificada en un curso donde no aplica.',{seccionId:sec.id,asignaturaId:asig.id,accionTipo:'seccion',accionId:sec.id});
                 const keys=[
-                    [celdaSeccion,`sec|${p.seccionId}|${p.dia}|${p.bloque}`,'Bloque duplicado en sección'],
+                    [celdaSeccion,`sec|${p.seccionId}|${p.dia}|${p.bloque}`,'Bloque duplicado en curso'],
                     [celdaDocente,p.docenteId&&p.docenteId!==ctx.DOCENTE_NN_ID?`doc|${p.docenteId}|${p.dia}|${p.bloque}`:'','Choque de docente'],
                     [celdaSala,p.salaId&&p.salaId!==ctx.SALA_VIRTUAL_ID&&p.salaId!==ctx.SALA_TRO2_ID?`sala|${p.salaId}|${p.dia}|${p.bloque}`:'','Choque de sala']
                 ];
@@ -571,18 +571,18 @@ get tonoSeveridad(){return tonoSeveridad;},
                 const madre=data.secciones.find(s=>s.id===grupo.seccionMadreId);
                 const elemento=[asig?.codigo||grupo.asignaturaId||'Sin asignatura', madre?.nombre||grupo.seccionMadreId||'Sin madre'].join(' · ');
                 if(!asignaturaIds.has(grupo.asignaturaId)) add('critico','Grupo de dictación',elemento,'Grupo apunta a una asignatura inexistente.');
-                if(!seccionIds.has(grupo.seccionMadreId)) add('critico','Grupo de dictación',elemento,'Grupo apunta a una sección madre inexistente.');
+                if(!seccionIds.has(grupo.seccionMadreId)) add('critico','Grupo de dictación',elemento,'Grupo apunta a un curso madre inexistente.');
                 const clave=`${grupo.asignaturaId}|${grupo.seccionMadreId}`;
                 if(!gruposPorClave.has(clave)) gruposPorClave.set(clave,[]);
                 gruposPorClave.get(clave).push(grupo);
-                if(gruposPorClave.get(clave).length===2) add('advertencia','Grupo de dictación',elemento,'Hay más de un grupo para la misma asignatura y sección madre.',{seccionId:grupo.seccionMadreId,asignaturaId:grupo.asignaturaId,accionTipo:'seccion',accionId:grupo.seccionMadreId});
+                if(gruposPorClave.get(clave).length===2) add('advertencia','Grupo de dictación',elemento,'Hay más de un grupo para la misma asignatura y curso madre.',{seccionId:grupo.seccionMadreId,asignaturaId:grupo.asignaturaId,accionTipo:'seccion',accionId:grupo.seccionMadreId});
                 (grupo.seccionesVinculadasIds||[]).forEach(secId=>{
                     const rel=relacionAsignaturaSeccion(data,grupo.asignaturaId,secId);
-                    if(!seccionIds.has(secId)) add('critico','Grupo de dictación',elemento,'Incluye una sección vinculada inexistente.',{seccionId:grupo.seccionMadreId,asignaturaId:grupo.asignaturaId,reparacion:{accion:'limpiar-vinculo-grupo',grupoId:grupo.id,seccionId:secId}});
-                    if(secId===grupo.seccionMadreId) add('critico','Grupo de dictación',elemento,'La sección madre también aparece como vinculada.',{seccionId:grupo.seccionMadreId,asignaturaId:grupo.asignaturaId,reparacion:{accion:'limpiar-vinculo-grupo',grupoId:grupo.id,seccionId:secId}});
-                    if(rel?.fusionDesvinculada) add('critico','Fusión desvinculada',`${nombreSeccion(data,secId)||secId} · ${asig?.codigo||''}`,'La sección está marcada como desvinculada, pero todavía figura como vinculada en el grupo madre.',{seccionId:secId,asignaturaId:grupo.asignaturaId,accionTipo:'seccion',accionId:secId,reparacion:{accion:'limpiar-vinculo-grupo',grupoId:grupo.id,seccionId:secId}});
+                    if(!seccionIds.has(secId)) add('critico','Grupo de dictación',elemento,'Incluye un curso vinculado inexistente.',{seccionId:grupo.seccionMadreId,asignaturaId:grupo.asignaturaId,reparacion:{accion:'limpiar-vinculo-grupo',grupoId:grupo.id,seccionId:secId}});
+                    if(secId===grupo.seccionMadreId) add('critico','Grupo de dictación',elemento,'El curso madre también aparece como vinculada.',{seccionId:grupo.seccionMadreId,asignaturaId:grupo.asignaturaId,reparacion:{accion:'limpiar-vinculo-grupo',grupoId:grupo.id,seccionId:secId}});
+                    if(rel?.fusionDesvinculada) add('critico','Fusión desvinculada',`${nombreSeccion(data,secId)||secId} · ${asig?.codigo||''}`,'El curso está marcado como desvinculado, pero todavía figura como vinculado en el grupo madre.',{seccionId:secId,asignaturaId:grupo.asignaturaId,accionTipo:'seccion',accionId:secId,reparacion:{accion:'limpiar-vinculo-grupo',grupoId:grupo.id,seccionId:secId}});
                 });
-                if(grupo.fusionDesvinculada && (grupo.seccionesVinculadasIds||[]).length) add('advertencia','Fusión desvinculada',elemento,'Un grupo propio desvinculado conserva secciones vinculadas. Conviene revisar.',{seccionId:grupo.seccionMadreId,asignaturaId:grupo.asignaturaId,accionTipo:'seccion',accionId:grupo.seccionMadreId,reparacion:{accion:'limpiar-vinculos-grupo-desvinculado',grupoId:grupo.id}});
+                if(grupo.fusionDesvinculada && (grupo.seccionesVinculadasIds||[]).length) add('advertencia','Fusión desvinculada',elemento,'Un grupo propio desvinculado conserva cursos vinculados. Conviene revisar.',{seccionId:grupo.seccionMadreId,asignaturaId:grupo.asignaturaId,accionTipo:'seccion',accionId:grupo.seccionMadreId,reparacion:{accion:'limpiar-vinculos-grupo-desvinculado',grupoId:grupo.id}});
                 const total=(Number(grupo.alumnosBase)||0)+(Number(grupo.alumnosVinculados)||0);
                 if(Number(grupo.alumnosTotales)&&Math.abs(Number(grupo.alumnosTotales)-total)>1) add('advertencia','Alumnos grupo dictación',elemento,`El total de alumnos (${grupo.alumnosTotales}) no calza con propios + vinculados (${total}).`,{seccionId:grupo.seccionMadreId,asignaturaId:grupo.asignaturaId,accionTipo:'seccion',accionId:grupo.seccionMadreId,reparacion:{accion:'recalcular-total-grupo',grupoId:grupo.id}});
             });
@@ -593,7 +593,7 @@ get tonoSeveridad(){return tonoSeveridad;},
             if(ultima){
                 const ids=Array.isArray(gestor.ids)?gestor.ids.filter(x=>x.cargaId===ultima.id):[];
                 const pendientes=ids.filter(x=>x.estado==='pendiente_externa');
-                if(pendientes.length) add('info','Gestor Secciones','IDs pendientes externos',`${pendientes.length} ID(s) con madre en carrera no cargada o pendiente de relación.`,{accionTipo:'gestorPendientes',accionId:'pendiente_externa'});
+                if(pendientes.length) add('info','Gestor de Cursos','IDs pendientes externos',`${pendientes.length} ID(s) con madre en carrera no cargada o pendiente de relación.`,{accionTipo:'gestorPendientes',accionId:'pendiente_externa'});
             }
 
             return issues.sort((a,b)=>(ordenSeveridad[a.severidad]??9)-(ordenSeveridad[b.severidad]??9)||a.categoria.localeCompare(b.categoria)||a.elemento.localeCompare(b.elemento));
@@ -851,17 +851,17 @@ get tonoSeveridad(){return tonoSeveridad;},
                     </div>
                     <div class="export-preview-grid">
                         <div><span>Bloques asignados</span><strong>${resumen.total||0}</strong></div>
-                        <div><span>Secciones modificadas</span><strong>${resumen.seccionesConCambio||0}</strong></div>
+                        <div><span>Cursos modificados</span><strong>${resumen.seccionesConCambio||0}</strong></div>
                         <div><span>Pendientes detectados</span><strong>${resumen.pendientes||0}</strong></div>
                         <div><span>Omitidas por filtros</span><strong>${resumen.omitidas||0}</strong></div>
                     </div>
                     ${(resumen.detalle||[]).length?`
                         <table class="report-table auto-general-result-table">
-                            <thead><tr><th>Sección</th><th>Carrera / nivel</th><th>Bloques</th><th>Pendientes</th><th>Omitidas</th><th>Alertas</th><th>Acción</th></tr></thead>
+                            <thead><tr><th>Curso</th><th>Carrera / nivel</th><th>Bloques</th><th>Pendientes</th><th>Omitidas</th><th>Alertas</th><th>Acción</th></tr></thead>
                             <tbody>${filas}</tbody>
                         </table>
                     `:'<p class="auto-plan-empty">No hay detalle guardado.</p>'}
-                    ${(resumen.detalle||[]).length>20?`<p class="auto-plan-empty">Se muestran las primeras 20 secciones modificadas.</p>`:''}
+                    ${(resumen.detalle||[]).length>20?`<p class="auto-plan-empty">Se muestran los primeros 20 cursos modificados.</p>`:''}
                     <div class="modal-actions">
                         ${data.ultimaAutoEjecucion?.tipo==='auto_general'?'<button class="btn btn-danger" id="btnDeshacerAutoGeneral">Deshacer Auto-general</button>':''}
                         <button class="btn" id="btnCerrarUltimoAutoGeneral">Cerrar</button>
@@ -877,7 +877,7 @@ get tonoSeveridad(){return tonoSeveridad;},
             modal.querySelectorAll('.auto-general-review').forEach(btn=>btn.onclick=()=>{
                 const seccionId=btn.dataset.seccion;
                 cerrar();
-                if(ctx.irASeccion) ctx.irASeccion(seccionId,{mensaje:'Sección abierta desde último Auto-general'});
+                if(ctx.irASeccion) ctx.irASeccion(seccionId,{mensaje:'Curso abierto desde último Auto-general'});
             });
         };
 
@@ -890,14 +890,14 @@ get tonoSeveridad(){return tonoSeveridad;},
                 const texto=(valor)=>Array.isArray(valor)?valor.map(texto).filter(Boolean).join(' · '):valor&&typeof valor==='object'?String(valor.texto||valor.observacion||valor.nombre||''):String(valor??'');
                 const seguimiento=window.PlanhorDistribucionEspacios?.obtenerSeguimiento?.(data)||[];
                 datos=seguimiento.map(x=>[
-                    x.plan||'',x.semestre||'',x.codigo||'',x.asignatura||'',x.seccionNombre||'Sin sección identificada',
+                    x.plan||'',x.semestre||'',x.codigo||'',x.asignatura||'',x.seccionNombre||'Sin curso identificado',
                     texto(x.espaciosRecomendados)||'—',texto(x.salasAsignadas)||'—',etiquetas[x.estado]||'Sin datos suficientes',
                     texto(x.espaciosSinRelacion)||'—',x.motivo||'—',texto(x.observaciones)||'—',
                     accionSeccion(x.seccionId,x.asignaturaId,'Planificador'),
                     {text:'Gestor',html:`<button type="button" class="btn btn-xs" data-dist-gestor data-plan="${ctx.escapeAttr(x.plan||'')}" data-semestre="${ctx.escapeAttr(x.semestre||'')}" data-codigo="${ctx.escapeAttr(x.codigo||'')}">Gestor</button>`},
                     {text:'Optimizador',html:'<button type="button" class="btn btn-xs" data-dist-optimizador>Optimizador</button>'}
                 ]);
-                columnas=['Plan','Temporada','Código','Asignatura','Sección','Espacios recomendados S1','Salas asignadas','Estado','Sin sala relacionada','Detalle del estado','Observaciones','Planificación','Gestor','Optimizador'];
+                columnas=['Plan','Temporada','Código','Asignatura','Curso','Espacios recomendados S1','Salas asignadas','Estado','Sin sala relacionada','Detalle del estado','Observaciones','Planificación','Gestor','Optimizador'];
             } else if (tipo === 'tro2') {
                 const grupos = new Map();
                 data.planificaciones
@@ -936,7 +936,7 @@ get tonoSeveridad(){return tonoSeveridad;},
                             accionSeccion(g.seccionId,g.asignaturaId)
                         ];
                     });
-                columnas = ['Sección','Código','Asignatura','Área','Modalidad','S/A / Requeridos','Estado','Bloques sin sala','Acción'];
+                columnas = ['Curso','Código','Asignatura','Área','Modalidad','S/A / Requeridos','Estado','Bloques sin sala','Acción'];
             } else if (tipo === 'docenteNN') {
                 const grupos = new Map();
                 data.planificaciones
@@ -968,7 +968,7 @@ get tonoSeveridad(){return tonoSeveridad;},
                         bloquesTexto(g.bloquesNN),
                         accionSeccion(g.sec?.id,g.asig?.id)
                     ]);
-                columnas = ['Sección','Código','Asignatura','Área','Modalidad','Tipo','NN/Planificados','Estado','Bloques NN','Acción'];
+                columnas = ['Curso','Código','Asignatura','Área','Modalidad','Tipo','NN/Planificados','Estado','Bloques NN','Acción'];
             } else if (tipo === 'asignaturasPlanificadas') {
                 const grupos=new Map();
                 data.planificaciones.forEach(p=>{
@@ -1003,7 +1003,7 @@ get tonoSeveridad(){return tonoSeveridad;},
                         bloquesTexto(g.planes),
                         accionSeccion(g.sec?.id,g.asig?.id)
                     ]);
-                columnas=['Código','Asignatura','Área','Modalidad','Carrera','Nivel','Sección','Tipo','Componente','Docente','Sala','Bloques','Horario','Acción'];
+                columnas=['Código','Asignatura','Área','Modalidad','Carrera','Nivel','Curso','Tipo','Componente','Docente','Sala','Bloques','Horario','Acción'];
             } else if (tipo === 'observacionesPlanificacion') {
                 const grupos = new Map();
                 data.planificaciones
@@ -1034,7 +1034,7 @@ get tonoSeveridad(){return tonoSeveridad;},
                         String(g.p.nota||'').trim(),
                         accionSeccion(g.sec?.id,g.asig?.id)
                     ]);
-                columnas = ['Carrera','Nivel','Sección','Código','Asignatura','Área','Modalidad','Bloques','Observación','Acción'];
+                columnas = ['Carrera','Nivel','Curso','Código','Asignatura','Área','Modalidad','Bloques','Observación','Acción'];
             } else if (tipo === 'seguimientoPlanificacion') {
                 const grupos = new Map();
                 data.planificaciones
@@ -1069,7 +1069,7 @@ get tonoSeveridad(){return tonoSeveridad;},
                         g.p.seguimientoActualizadoEn?new Date(g.p.seguimientoActualizadoEn).toLocaleString():'',
                         accionSeccion(g.sec?.id,g.asig?.id)
                     ]);
-                columnas = ['Estado','Carrera','Nivel','Sección','Código','Asignatura','Área','Modalidad','Componente','Bloques','Actualizado','Acción'];
+                columnas = ['Estado','Carrera','Nivel','Curso','Código','Asignatura','Área','Modalidad','Componente','Bloques','Actualizado','Acción'];
             } else if (tipo === 'criticas') {
                 const criticas=data.asignaturas.filter(a=>['alta-reprobacion','requiere-ayudantia','alta-reprobacion-ayudantia'].includes(a.condicion));
                 const filas=[];
@@ -1108,7 +1108,7 @@ get tonoSeveridad(){return tonoSeveridad;},
                         return [
                             f.carrera?.codigo||f.carrera?.nombre||'',
                             f.nivel?.nombre||'',
-                            f.sec?.nombre||'Sin sección',
+                            f.sec?.nombre||'Sin curso',
                             f.a.codigo||'',
                             f.a.nombre||'',
                             criterio(f.a,'area','especialidad'),
@@ -1121,7 +1121,7 @@ get tonoSeveridad(){return tonoSeveridad;},
                             accionSeccion(f.sec?.id,f.a.id)
                         ];
                     });
-                columnas = ['Carrera','Nivel','Sección','Código','Asignatura','Área','Modalidad','Condición','Planificados/Req','Estado','Bloques','Observación','Acción'];
+                columnas = ['Carrera','Nivel','Curso','Código','Asignatura','Área','Modalidad','Condición','Planificados/Req','Estado','Bloques','Observación','Acción'];
             } else if (tipo === 'transversales') {
                 const asignaturas=data.asignaturas.filter(a=>a.area==='transversal'||a.controlHorario==='coordinacion-externa');
                 const filas=[];
@@ -1153,7 +1153,7 @@ get tonoSeveridad(){return tonoSeveridad;},
                         return [
                             f.carrera?.codigo||f.carrera?.nombre||'',
                             f.nivel?.nombre||'',
-                            f.sec?.nombre||'Sin sección',
+                            f.sec?.nombre||'Sin curso',
                             f.a.codigo||'',
                             f.a.nombre||'',
                             criterio(f.a,'modalidad','lectiva'),
@@ -1165,7 +1165,7 @@ get tonoSeveridad(){return tonoSeveridad;},
                             accionSeccion(f.sec?.id,f.a.id)
                         ];
                     });
-                columnas = ['Carrera','Nivel','Sección','Código','Asignatura','Modalidad','Planificados/Req','Estado','Bloques','Docentes','Observación','Acción'];
+                columnas = ['Carrera','Nivel','Curso','Código','Asignatura','Modalidad','Planificados/Req','Estado','Bloques','Docentes','Observación','Acción'];
             } else if (tipo === 'conflictos') {
                 const conflictos=detectarConflictosBase();
                 datos=conflictos.map(c=>{
@@ -1180,7 +1180,7 @@ get tonoSeveridad(){return tonoSeveridad;},
                         accionSeccion(primero.seccionId,primero.asignaturaId)
                     ];
                 });
-                columnas=['Tipo','Recurso','Día','Bloque','Secciones afectadas','Asignaturas','Acción'];
+                columnas=['Tipo','Recurso','Día','Bloque','Cursos afectados','Asignaturas','Acción'];
             } else if (tipo === 'softwareSala') {
                 const grupos=new Map();
                 data.planificaciones
@@ -1217,7 +1217,7 @@ get tonoSeveridad(){return tonoSeveridad;},
                         bloquesTexto(g.bloques),
                         accionEntidad('sala',g.sala?.id,'Revisar sala')
                     ]);
-                columnas=['Sala','Tipo de espacio','Capacidad','Softwares requeridos','Asignaturas','Secciones','Bloques','Acción'];
+                columnas=['Sala','Tipo de espacio','Capacidad','Softwares requeridos','Asignaturas','Cursos','Bloques','Acción'];
             } else if (tipo === 'softwareAsignatura') {
                 datos=data.asignaturas
                     .filter(a=>Array.isArray(a.softwares)&&a.softwares.length)
@@ -1298,11 +1298,11 @@ get tonoSeveridad(){return tonoSeveridad;},
                     const estado=!madre||!asig?'Crítico':alertas.some(x=>x.severidad==='critico')?'Crítico':alertas.some(x=>x.severidad==='advertencia')?'Revisar':planes.length>=req?'Completo':'Pendiente';
                     const alertasTexto=alertas.length
                         ? [...new Set(alertas.map(x=>`${etiquetaSeveridad[x.severidad]||x.severidad}: ${x.detalle}`))].slice(0,3).join(' | ')
-                        : (vinculadas.length?'Sin alertas':'Sin secciones vinculadas');
+                        : (vinculadas.length?'Sin alertas':'Sin cursos vinculados');
                     return [
                         estado,
                         nombreAsignatura(data,grupo.asignaturaId),
-                        madre?.nombre||'Sin sección madre',
+                        madre?.nombre||'Sin curso madre',
                         vinculadas.map(s=>s.nombre).join(', ')||'Sin vinculadas',
                         vinculadas.length,
                         Number(grupo.alumnosTotales)||'',
@@ -1354,7 +1354,7 @@ get tonoSeveridad(){return tonoSeveridad;},
                             ];
                         }).sort((a,b)=>String(a[0]).localeCompare(String(b[0]))||String(a[2]).localeCompare(String(b[2]))||String(a[1]).localeCompare(String(b[1])));
                 }
-                columnas=['Estado','Asignatura','Sección madre','Secciones heredadas','N° heredadas','Alumnos totales','Plan/Req','Bloques','Docentes','Salas','Alertas','Acción'];
+                columnas=['Estado','Asignatura','Curso madre','Cursos heredados','N° heredadas','Alumnos totales','Plan/Req','Bloques','Docentes','Salas','Alertas','Acción'];
             } else if (tipo === 'horasNegociacion') {
                 const filas=[];
                 const grupos=Array.isArray(data.gruposDictacion)?data.gruposDictacion:[];
@@ -1447,7 +1447,7 @@ get tonoSeveridad(){return tonoSeveridad;},
                         f.salas,
                         accionSeccion(f.seccion.id,f.asig.id,'Revisar')
                     ]);
-                columnas=['Especialidad','Docente','Carrera','Nivel','Sección madre/propia','Código','Asignatura','Origen','Alumnos grupo','Heredadas ref.','Bloques planificados/req','Horas planificadas','Horas requeridas','Bloques','Salas','Acción'];
+                columnas=['Especialidad','Docente','Carrera','Nivel','Curso madre/propio','Código','Asignatura','Origen','Alumnos grupo','Heredadas ref.','Bloques planificados/req','Horas planificadas','Horas requeridas','Bloques','Salas','Acción'];
             } else if (tipo === 'subseccionesAsignatura') {
                 const filas=[];
                 (data.asignaturaSeccion||[]).filter(r=>r.usaSubsecciones&&Array.isArray(r.componentesSubseccion)&&r.componentesSubseccion.length).forEach(rel=>{
@@ -1509,11 +1509,11 @@ get tonoSeveridad(){return tonoSeveridad;},
                     f.salas,
                     accionSeccion(f.seccion.id,f.asig.id)
                 ]);
-                columnas=['Carrera','Nivel','Sección','Código','Asignatura','Grupos','Alumnos grupos','Horas referencia','Horas estudiante','Carga operativa','Horas','Cobertura','Componentes','Bloques','Docentes','Salas','Acción'];
+                columnas=['Carrera','Nivel','Curso','Código','Asignatura','Grupos','Alumnos grupos','Horas referencia','Horas estudiante','Carga operativa','Horas','Cobertura','Componentes','Bloques','Docentes','Salas','Acción'];
             } else if (tipo === 'calidadHorario') {
                 const calidad=calcularCalidadHorario();
                 const etiquetas={
-                    ventanasSeccion:'Ventanas sección',
+                    ventanasSeccion:'Ventanas curso',
                     ventanasDocente:'Ventanas docente',
                     diasCargados:'Días cargados',
                     extremos:'Bloques extremos',
@@ -1585,7 +1585,7 @@ get tonoSeveridad(){return tonoSeveridad;},
                         bloquesTexto(f.planes),
                         accionSeccion(f.sec.id,f.a.id)
                     ]);
-                columnas = ['Carrera','Nivel','Sección','Código','Nombre','Área','Modalidad','Condición','Req P','Req V','Plan P','Plan V','Estado','Bloques','Acción'];
+                columnas = ['Carrera','Nivel','Curso','Código','Nombre','Área','Modalidad','Condición','Req P','Req V','Plan P','Plan V','Estado','Bloques','Acción'];
             } else if (tipo === 'cargaDocente') {
                 datos = data.docentes
                     .slice()
@@ -1797,7 +1797,7 @@ get tonoSeveridad(){return tonoSeveridad;},
                 const resumen=hojaSinColumnaAccion(columnas,datos);
                 return [
                     {nombre:'Resumen por sala', columnas:resumen.columnas, datos:resumen.datos},
-                    {nombre:'Solicitud instalación', columnas:['Sala','Tipo de espacio','Capacidad','Software','Asignaturas','Secciones','Bloques','Observaciones'], datos:filasSoftwarePorSalaDetalladas(datos)}
+                    {nombre:'Solicitud instalación', columnas:['Sala','Tipo de espacio','Capacidad','Software','Asignaturas','Cursos','Bloques','Observaciones'], datos:filasSoftwarePorSalaDetalladas(datos)}
                 ];
             }
             if(tipo==='softwareAsignatura'){
@@ -1938,7 +1938,7 @@ get tonoSeveridad(){return tonoSeveridad;},
                 const a=data.asignaturas.find(x=>x.id===id);
                 return [a?.codigo,a?.nombre].filter(Boolean).join(' - ') || id || 'Sin asignatura';
             };
-            const nombreSecLocal=(id)=>data.secciones.find(s=>s.id===id)?.nombre || id || 'Sin sección';
+            const nombreSecLocal=(id)=>data.secciones.find(s=>s.id===id)?.nombre || id || 'Sin curso';
             let titulo='Reparar integridad de datos';
             let mensaje='Esta reparación modificará datos técnicos del modelo.';
             let queHara='';
@@ -1955,7 +1955,7 @@ get tonoSeveridad(){return tonoSeveridad;},
                 mensaje='Hay bloques que apuntan a datos que ya no existen.';
                 queHara=`Eliminará ${encontrados.length} bloque(s) huérfano(s).`;
                 afectara='Solo registros de planificación inválidos.';
-                noTocara='No eliminará secciones, asignaturas, docentes ni salas.';
+                noTocara='No eliminará cursos, asignaturas, docentes ni salas.';
                 detalles=[
                     `${encontrados.length} bloque(s) serán eliminados porque apuntan a datos inexistentes.`,
                     'Causa raíz: la planificación conserva referencias a un elemento eliminado o no disponible.'
@@ -1967,13 +1967,13 @@ get tonoSeveridad(){return tonoSeveridad;},
                 const seccionId=payload.seccionId;
                 const seccion=nombreSecLocal(seccionId);
                 titulo='Limpiar vínculo inválido';
-                mensaje='El grupo de dictación conserva una sección vinculada que no debería estar activa.';
+                mensaje='El grupo de dictación conserva un curso vinculado que no debería estar activa.';
                 queHara=`Quitará ${seccion} del grupo de ${nombreAsigLocal(grupo.asignaturaId)}.`;
                 afectara=`Grupo madre: ${nombreSecLocal(grupo.seccionMadreId)}.`;
                 noTocara='No eliminará bloques existentes ni la asignatura del catálogo.';
                 detalles=[
                     'Causa raíz: una relación heredada/desvinculada quedó todavía dentro del grupo madre.',
-                    'Si corresponde a una fusión desvinculada, se conservará la marca histórica en la sección hija.'
+                    'Si corresponde a una fusión desvinculada, se conservará la marca histórica en el curso hija.'
                 ];
                 ejecutar=()=>{
                     const antes=(grupo.seccionesVinculadasIds||[]).length;
@@ -1990,7 +1990,7 @@ get tonoSeveridad(){return tonoSeveridad;},
                 if(!grupo) return ctx.toast('El grupo ya no existe','info');
                 const vinculadas=(grupo.seccionesVinculadasIds||[]).map(nombreSecLocal).filter(Boolean);
                 titulo='Limpiar compartidas de grupo desvinculado';
-                mensaje='Un grupo que ya fue separado sigue mostrando secciones vinculadas.';
+                mensaje='Un grupo que ya fue separado sigue mostrando cursos vinculados.';
                 queHara=`Retirará ${vinculadas.length} vínculo(s) de ${nombreAsigLocal(grupo.asignaturaId)}.`;
                 afectara=`Grupo propio en ${nombreSecLocal(grupo.seccionMadreId)}${vinculadas.length?` y sus vínculos: ${vinculadas.slice(0,4).join(', ')}${vinculadas.length>4?'...':''}`:''}.`;
                 noTocara='No eliminará bloques ya planificados ni quitará la marca histórica de desvinculación.';
@@ -2160,7 +2160,7 @@ get tonoSeveridad(){return tonoSeveridad;},
                         return `<div class="dashboard-conflict-item">
                             <div>
                                 <strong>${ctx.escapeHTML(detalle)}</strong>
-                                <span>${ctx.escapeHTML(secciones||'Sin sección')}</span>
+                                <span>${ctx.escapeHTML(secciones||'Sin curso')}</span>
                             </div>
                             ${accionSeccion(primero.seccionId,primero.asignaturaId,'Revisar').html}
                         </div>`;
@@ -2214,7 +2214,7 @@ get tonoSeveridad(){return tonoSeveridad;},
                 if(btn && ctx.irASeccion){
                     ctx.irASeccion(btn.dataset.seccion,{
                         asignaturaId:btn.dataset.asignatura||null,
-                        mensaje:'Sección abierta desde el reporte'
+                        mensaje:'Curso abierto desde el reporte'
                     });
                     return;
                 }
@@ -2244,7 +2244,7 @@ get tonoSeveridad(){return tonoSeveridad;},
                 const calidad=e.target.closest('[data-calidad]');
                 if(calidad) return abrirDetalleCalidad(calidad.dataset.calidad);
                 const row=e.target.closest('[data-seccion]');
-                if(row && ctx.irASeccion) ctx.irASeccion(row.dataset.seccion,{mensaje:'Sección abierta desde el dashboard'});
+                if(row && ctx.irASeccion) ctx.irASeccion(row.dataset.seccion,{mensaje:'Curso abierto desde el dashboard'});
             });
             document.getElementById('modalContainer')?.addEventListener('click',(e)=>{
                 const dist=e.target.closest('[data-dist-gestor]');if(dist){ctx.cerrarModal();ctx.abrirDistribucion?.(dist.dataset);return;}
@@ -2261,7 +2261,7 @@ get tonoSeveridad(){return tonoSeveridad;},
                     ctx.cerrarModal();
                     ctx.irASeccion(revisar.dataset.seccion,{
                         asignaturaId:revisar.dataset.asignatura||null,
-                        mensaje:'Sección abierta desde el dashboard'
+                        mensaje:'Curso abierto desde el dashboard'
                     });
                     return;
                 }
@@ -2289,7 +2289,7 @@ get tonoSeveridad(){return tonoSeveridad;},
                 if(revisar && ctx.irASeccion){
                     ctx.irASeccion(revisar.dataset.seccion,{
                         asignaturaId:revisar.dataset.asignatura||null,
-                        mensaje:'Sección abierta desde conflictos'
+                        mensaje:'Curso abierto desde conflictos'
                     });
                     return;
                 }

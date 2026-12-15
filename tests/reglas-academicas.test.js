@@ -38,7 +38,7 @@ test('una asignatura heredada se edita únicamente desde la madre', () => {
     const { api, avisos } = crearPlanificacionPrueba(data);
 
     assert.equal(api.validarSeleccionManual(), false);
-    assert.match(avisos[0].mensaje, /sección madre/i);
+    assert.match(avisos[0].mensaje, /curso madre/i);
 });
 
 test('la disponibilidad del docente y el límite de sábado son obligatorios', () => {

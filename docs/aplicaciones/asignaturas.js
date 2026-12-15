@@ -36,7 +36,7 @@ function abrirModalAsignatura(id=null){
                 <div class="form-group"><label class="form-label">Carreras/Niveles donde se dicta</label>
                     <div id="chipsCarrerasNivel" style="margin-bottom:8px;"></div>
                     <div class="search-box input-with-clear"><input class="form-input" id="buscarCarreraNivel" placeholder="🔍 Buscar carrera o nivel..." autocomplete="off"><button class="clear-btn" id="clearBuscarCarreraNivel">✕</button><ul class="search-results" id="resultadosCarreraNivel"></ul></div>
-                    <p class="criteria-note">Para electivas, conserva aquí su origen ELEC. Los destinos se administran desde Secciones → Asignaturas.</p>
+                    <p class="criteria-note">Para electivas, conserva aquí su origen ELEC. Los destinos se administran desde Cursos → Asignaturas.</p>
                 </div>
                 <button class="btn btn-primary" id="btnGuardarAsignatura">Guardar</button>
             </div></div>`;

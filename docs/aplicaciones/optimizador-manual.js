@@ -37,7 +37,7 @@
    const d=ctx.getData(),igual=(x,y)=>String(x)===String(y);
    const asig=d.asignaturas.find(x=>igual(x.id,p.asignaturaId)),doc=d.docentes.find(x=>igual(x.id,p.docenteId)),sec=d.secciones.find(x=>igual(x.id,p.seccionId));
    const nombreDoc=[doc?.nombre,doc?.apellido].filter(Boolean).join(' ')||'Sin docente';
-   return `<strong>${h(asig?.codigo||p.nombreExterno||'Actividad')}</strong><span>${h(nombreDoc)}</span><span>${h(sec?.nombre||'Sin sección')}</span>${p.fijo?'<span>Fijo</span>':''}`;
+   return `<strong>${h(asig?.codigo||p.nombreExterno||'Actividad')}</strong><span>${h(nombreDoc)}</span><span>${h(sec?.nombre||'Sin curso')}</span>${p.fijo?'<span>Fijo</span>':''}`;
   }
   const salas=window.PlanhorAplicaciones['organizar-salas'].create({...ctx,contenidoBloqueOptimizador:contenidoBloque,mostrarDetalle:(...args)=>{if(!menu)ctx.mostrarDetalle?.(...args);}});
   const $=s=>root.querySelector(s),data=()=>ctx.getData();
@@ -119,7 +119,7 @@
    $('#om-filter').innerHTML=options.map(x=>`<option value="${a(x.id)}" ${x.id===filter?'selected':''}>${h(x.name)}</option>`).join('')||'<option>No hay datos disponibles</option>';
    const visible=filter?data().planificaciones.filter(p=>mode==='docentes'?eq(p.docenteId,filter):String(asignatura(p)?.codigo||'')===filter):[];
    const source=plan();
-   $('#om-selection').textContent=source?`${asignatura(source)?.codigo||'Actividad'} · ${seccion(source)?.nombre||'Sin sección'} · ${docName(docente(source))}. Verde: destino permitido; rojo: no permitido. Esc cancela.`:'Selecciona un bloque para consultar sus destinos.';
+   $('#om-selection').textContent=source?`${asignatura(source)?.codigo||'Actividad'} · ${seccion(source)?.nombre||'Sin curso'} · ${docName(docente(source))}. Verde: destino permitido; rojo: no permitido. Esc cancela.`:'Selecciona un bloque para consultar sus destinos.';
    let html='<div class="om-heading">Horario</div>'+ctx.DIAS.map(d=>`<div class="om-heading">${h(d)}</div>`).join('');
    for(const b of ctx.BLOQUES){
     html+=`<div class="om-time"><strong class="jornada-etiqueta">${h(b.etiqueta||b.nombre||`B${b.n}`)}</strong><small>${h(b.inicio)}–${h(b.fin)}</small></div>`;
@@ -127,7 +127,7 @@
      const result=source?ctx.validarMovimiento(source.id,day,b.n,expected):null;
      const sectionBusy=source&&data().planificaciones.some(p=>!eq(p.id,source.id)&&eq(p.seccionId,source.seccionId)&&Number(p.dia)===day&&Number(p.bloque)===b.n);
      const items=visible.filter(p=>Number(p.dia)===day&&Number(p.bloque)===b.n);
-     html+=`<div class="om-slot ${result?(result.ok?'om-available':'om-blocked'):''}" data-om-day="${day}" data-om-block="${b.n}" title="${a(result?(result.ok?(result.advertencia||'Destino disponible'):result.msg):'')}">${sectionBusy?'<small class="om-section-busy">Sección ocupada</small>':''}${items.map(p=>`<button class="om-lesson" style="--om-subject-color:${a(ctx.colorAsignaturaPlanhor?.(asignatura(p))||'#dce4ec')}" draggable="${!p.fijo&&!p.esCargaExterna}" data-om-plan="${a(p.id)}" title="${a([asignatura(p)?.codigo||p.nombreExterno||'Actividad',docName(docente(p)),seccion(p)?.nombre||'Sin sección',p.fijo?'Fijo':''].filter(Boolean).join(' · '))}" aria-pressed="${eq(p.id,selected)}">${contenidoBloque(p)}</button>`).join('')}</div>`;
+     html+=`<div class="om-slot ${result?(result.ok?'om-available':'om-blocked'):''}" data-om-day="${day}" data-om-block="${b.n}" title="${a(result?(result.ok?(result.advertencia||'Destino disponible'):result.msg):'')}">${sectionBusy?'<small class="om-section-busy">Curso ocupado</small>':''}${items.map(p=>`<button class="om-lesson" style="--om-subject-color:${a(ctx.colorAsignaturaPlanhor?.(asignatura(p))||'#dce4ec')}" draggable="${!p.fijo&&!p.esCargaExterna}" data-om-plan="${a(p.id)}" title="${a([asignatura(p)?.codigo||p.nombreExterno||'Actividad',docName(docente(p)),seccion(p)?.nombre||'Sin curso',p.fijo?'Fijo':''].filter(Boolean).join(' · '))}" aria-pressed="${eq(p.id,selected)}">${contenidoBloque(p)}</button>`).join('')}</div>`;
     });
    }
    $('.om-grid').style.setProperty('--om-days',ctx.DIAS.length);$('.om-grid').style.setProperty('--om-rows',ctx.BLOQUES.length);$('.om-grid').innerHTML=html;adjustHeight();requestAnimationFrame(compactCoincidences);
@@ -173,7 +173,7 @@
    const b=e.target.closest('[data-om-plan],[data-os-plan]');if(!b)return;e.preventDefault();closeMenu();
    const id=b.dataset.omPlan||b.dataset.osPlan;
    menu=document.createElement('div');menu.className='action-popup om-context-menu';menu.setAttribute('role','group');menu.setAttribute('aria-label','Abrir bloque');
-   menu.innerHTML='<button type="button" data-om-open="planificacion">Abrir en Planificador</button><button type="button" data-om-open="secciones">Abrir en Secciones</button>';
+   menu.innerHTML='<button type="button" data-om-open="planificacion">Abrir en Planificador</button><button type="button" data-om-open="secciones">Abrir en Cursos</button>';
    document.body.append(menu);const bounds=menu.getBoundingClientRect();menu.style.position='fixed';menu.style.left=Math.max(4,Math.min(e.clientX,window.innerWidth-bounds.width-4))+'px';menu.style.top=Math.max(4,Math.min(e.clientY,window.innerHeight-bounds.height-4))+'px';
    menu.addEventListener('click',event=>{const action=event.target.closest('[data-om-open]');if(!action)return;const destination=action.dataset.omOpen;closeMenu();ctx.abrirDestino(id,destination);});
   });
