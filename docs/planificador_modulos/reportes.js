@@ -108,13 +108,13 @@ get tonoSeveridad(){return tonoSeveridad;},
             const b=Number(bloques)||0;
             const horas=b*BLOQUE_HORAS_SEMESTRALES;
             const pct=base!==null?` · ${formatoPct(b,Number(base)||0)}`:'';
-            return `${formatoNumero(b,1)} bloque(s) (${formatoNumero(horas,0)} h semestrales${pct})`;
+            return `${formatoNumero(b,1)} bloque(s) (${formatoNumero(horas,0)} h del periodo${pct})`;
         };
         const lecturaHoras=(horas,baseHoras=null)=>{
             const h=Number(horas)||0;
             const bloques=h/BLOQUE_HORAS_SEMESTRALES;
             const pct=baseHoras!==null?` · ${formatoPct(h,Number(baseHoras)||0)}`:'';
-            return `${formatoNumero(h,0)} h semestrales (${formatoNumero(bloques,1)} bloque(s)${pct})`;
+            return `${formatoNumero(h,0)} h del periodo (${formatoNumero(bloques,1)} bloque(s)${pct})`;
         };
         const contarDisponibilidadDocente=(doc)=>{
             const disp=Array.isArray(doc?.disponibilidad)?doc.disponibilidad:[];
@@ -759,7 +759,7 @@ get tonoSeveridad(){return tonoSeveridad;},
                     <div class="predictive-proposal" style="margin-top:12px;">
                         <div class="predictive-scenarios-head">
                             <strong>Disponibilidad técnica</strong>
-                            <span>Conversión institucional: 1 bloque semanal = 18 horas semestrales.</span>
+                            <span>Conversión institucional: 1 bloque semanal = 18 horas del periodo.</span>
                         </div>
                         <div class="dashboard-detail-summary">
                             ${disponibilidad.map(([k,v])=>`<div><span>${ctx.escapeHTML(k)}</span><strong>${ctx.escapeHTML(v)}</strong></div>`).join('')}
@@ -897,7 +897,7 @@ get tonoSeveridad(){return tonoSeveridad;},
                     {text:'Gestor',html:`<button type="button" class="btn btn-xs" data-dist-gestor data-plan="${ctx.escapeAttr(x.plan||'')}" data-semestre="${ctx.escapeAttr(x.semestre||'')}" data-codigo="${ctx.escapeAttr(x.codigo||'')}">Gestor</button>`},
                     {text:'Optimizador',html:'<button type="button" class="btn btn-xs" data-dist-optimizador>Optimizador</button>'}
                 ]);
-                columnas=['Plan','Semestre','Código','Asignatura','Sección','Espacios recomendados S1','Salas asignadas','Estado','Sin sala relacionada','Detalle del estado','Observaciones','Planificación','Gestor','Optimizador'];
+                columnas=['Plan','Periodo','Código','Asignatura','Sección','Espacios recomendados S1','Salas asignadas','Estado','Sin sala relacionada','Detalle del estado','Observaciones','Planificación','Gestor','Optimizador'];
             } else if (tipo === 'tro2') {
                 const grupos = new Map();
                 data.planificaciones
@@ -1782,13 +1782,13 @@ get tonoSeveridad(){return tonoSeveridad;},
                     {nombre:'Resumen ejecutivo', columnas:resumen.columnas, datos:resumen.datos},
                     {nombre:'Detalle tecnico', columnas:columnasDetalle, datos:detalle},
                     {nombre:'Criterios de calculo', columnas:['Criterio','Valor','Descripción'], datos:[
-                        ['Equivalencia institucional','1 bloque semanal = 18 horas semestrales','La app representa una semana ideal del semestre, no horas reloj semanales.'],
+                        ['Equivalencia institucional','1 bloque semanal = 18 horas del periodo','La app representa una semana ideal del periodo, no horas reloj semanales.'],
                         ['Disponibilidad declarada','Bloques marcados por el docente','Incluye lunes a sábado.'],
                         ['Disponibilidad sin sábado','Total menos sábado','Se usa como base principal porque sábado suele corresponder a virtuales, ajustes, recuperaciones o casos especiales.'],
                         ['Disponibilidad utilizable',`Máximo ${MAX_DIARIO_DOCENTE_DEFENDIBLE} bloques por día, sin sábado`,'Evita leer jornadas completas como totalmente ocupables cuando exceden el máximo diario docente.'],
                         ['Margen operativo',`${formatoNumero(MARGEN_OPERATIVO_DOCENTE*100,0)}%`,'Reserva para restricciones, descansos, ventanas, topes de sala y movimiento real de planificación.'],
                         ['Capacidad defendible','Disponibilidad utilizable × (1 - margen)','Referencia técnica para defender o revisar carga docente.'],
-                        ['Homólogo anterior','Horas semestrales informadas en ficha docente','Se compara contra capacidad defendible y carga planificada actual.'],
+                        ['Homólogo anterior','Horas del periodo informadas en ficha docente','Se compara contra capacidad defendible y carga planificada actual.'],
                         ['Sábado','Se informa separado y con porcentaje','No se elimina: se transparenta para conversación con docente o dirección académica.']
                     ]}
                 ];

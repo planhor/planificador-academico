@@ -190,7 +190,7 @@
             if(doc.id!==ctx.DOCENTE_NN_ID){
                 if(!doc.disponibilidad?.[dia]?.[bloque-1]) return {ok:false,msg:'El docente no está disponible en ese bloque'};
                 if(planesOcupados.some(p=>Number(p.dia)===dia&&Number(p.bloque)===bloque)) return {ok:false,msg:'El docente ya tiene clase en ese bloque'};
-                if(!doc.autorizadoExceder && planesOcupados.length+seleccionados.length>=maxSemestral) return {ok:false,msg:'El docente alcanza el máximo semestral'};
+                if(!doc.autorizadoExceder && planesOcupados.length+seleccionados.length>=maxSemestral) return {ok:false,msg:'El docente alcanza el máximo del periodo'};
                 const cargaDia=planesOcupados.filter(p=>Number(p.dia)===dia).length+seleccionados.filter(p=>Number(p.dia)===dia).length;
                 if(cargaDia>=maxDiario) return {ok:false,msg:`El docente ya alcanza el máximo diario (${maxDiario} bloques)`};
                 if(descansoHoras>0){
@@ -512,7 +512,7 @@
             const cargaDefendible=esNN?null:calcularResumenDefendible(doc,data);
             let html='<div class="teacher-sheet-layout">';
             html+='<div class="teacher-sheet-main"><div style="font-size:1.1rem;font-weight:600;margin-bottom:8px;">'+ctx.escapeHTML(doc.nombre)+' '+ctx.escapeHTML(doc.apellido)+(doc.especialidad?' <small style="font-size:0.8rem;color:var(--text-secondary)">['+ctx.escapeHTML(doc.especialidad)+']</small>':'')+'</div>';
-            if(esNN) html+='<p>Carga pendiente distribuible · '+p.length+' bloque(s) · '+(p.length*BLOQUE_HORAS_SEMESTRALES)+' horas semestrales de referencia.</p>';
+            if(esNN) html+='<p>Carga pendiente distribuible · '+p.length+' bloque(s) · '+(p.length*BLOQUE_HORAS_SEMESTRALES)+' horas de referencia del periodo.</p>';
             if(!esNN){
             html+='<div class="teacher-defensible-panel">';
             html+='<div class="teacher-defensible-header"><div><strong>Carga defendible</strong><span>Resumen ejecutivo para comparar disponibilidad, homólogo y carga actual.</span></div><div style="display:flex;gap:8px;flex-wrap:wrap;"><button type="button" class="btn btn-sm" id="btnFichaCargaExterna">+ Carga externa</button><button type="button" class="btn btn-sm" id="btnFichaCargaDefendible">Ver detalle</button></div></div>';

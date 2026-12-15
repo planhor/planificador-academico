@@ -28,7 +28,7 @@
         ['Primer bloque',modulos.planificacion[1],'planificacion','planificacion'],
         ['Revisar el horario',modulos.vistaHorarios[1],'vistaHorarios','vistaHorarios']
     ];
-    const ejemplo={temporada:'Primer semestre',ajustes:'Horario semanal base',dashboard:'Taller A · Pendiente de revisar',gestorSecciones:'Nivel 1 → Taller A',secciones:'Diseño · Nivel 1 · Taller A',asignaturas:'Introducción al Diseño',docentes:'Docente Demo · Martes disponible',fichaDocente:'Docente Demo · Taller A',salas:'Sala 101 · Capacidad 30',planificacion:'Taller A · Martes, 09:40',organizarSalas:'Alternativa · Sala 102',vistaHorarios:'Taller A · Martes, 09:40',reportes:'Sala 101 · Revisar posible tope',historial:'Acción · Bloque asignado'};
+    const ejemplo={temporada:'Primer periodo',ajustes:'Horario semanal base',dashboard:'Taller A · Pendiente de revisar',gestorSecciones:'Nivel 1 → Taller A',secciones:'Diseño · Nivel 1 · Taller A',asignaturas:'Introducción al Diseño',docentes:'Docente Demo · Martes disponible',fichaDocente:'Docente Demo · Taller A',salas:'Sala 101 · Capacidad 30',planificacion:'Taller A · Martes, 09:40',organizarSalas:'Alternativa · Sala 102',vistaHorarios:'Taller A · Martes, 09:40',reportes:'Sala 101 · Revisar posible tope',historial:'Acción · Bloque asignado'};
     function crear(opciones){
         const {identidad, ir, realizado}=opciones;
         const barra=document.getElementById('guiaBarra');

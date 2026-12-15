@@ -1,6 +1,6 @@
 self.window=self;
 
-importScripts('planificacion.js?v=sala-sin-asignar-1');
+importScripts('planificacion.js?v=periodo-1');
 importScripts('jornada.js?v=orden-visible-2');
 
 const DIAS=['Lunes','Martes','Miércoles','Jueves','Viernes','Sábado'];

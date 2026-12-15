@@ -117,7 +117,7 @@
                                 <p>La pestaña Secciones construye la base sobre la que se asignan asignaturas y horarios.</p>
                                 <ul>
                                     <li><strong>Carrera:</strong> conserva el plan completo cuando exista, por ejemplo IEL-IEL-2 o IEL-IEL-1.</li>
-                                    <li><strong>Nivel:</strong> representa semestre académico, por ejemplo N1, N2, N7.</li>
+                                    <li><strong>Nivel:</strong> representa el periodo académico, por ejemplo N1, N2, N7.</li>
                                     <li><strong>Jornada:</strong> Día o Noche. Esto ayuda a filtrar y evita mezclar secciones diurnas y vespertinas.</li>
                                     <li><strong>Sección regular:</strong> se planifica directamente.</li>
                                     <li><strong>Sección fusionada/heredada:</strong> puede consumir asignaturas dictadas desde una sección madre.</li>
@@ -237,7 +237,7 @@
                                     <li><strong>Crear archivo de importación:</strong> genera plantilla con columnas y ayuda.</li>
                                     <li><strong>Alertas de importación:</strong> quedan disponibles en la pestaña correspondiente aunque cierres la ventana inicial.</li>
                                 </ul>
-                                <p><strong>Ejemplo:</strong> si quieres reutilizar docentes del semestre anterior, exporta solo el archivo docente e impórtalo en la nueva temporada.</p>
+                                <p><strong>Ejemplo:</strong> si quieres reutilizar docentes del periodo anterior, exporta solo el archivo docente e impórtalo en la nueva temporada.</p>
                             </section>
 
                             <section id="ayuda-buenas">
@@ -377,7 +377,7 @@
                                 <p>La app trabaja con un modelo orientado a planificación académica real. Las entidades principales son:</p>
                                 <ul>
                                     <li><strong>Carreras:</strong> incluyen área/especialidad y plan de estudio.</li>
-                                    <li><strong>Niveles:</strong> representan semestre académico y configuración de online.</li>
+                                    <li><strong>Niveles:</strong> representan el periodo académico y configuración de online.</li>
                                     <li><strong>Secciones:</strong> contienen jornada, tipo y relaciones de planificación.</li>
                                     <li><strong>Asignaturas:</strong> incluyen horas presenciales, virtuales, modalidad, condición, área y sala sugerida.</li>
                                     <li><strong>Docentes:</strong> disponibilidad, especialidad, contrato, asignaturas que puede dictar e idoneidad.</li>
@@ -832,7 +832,7 @@
                 onlineTeams:'Respetar Online TEAMS',
                 sabadoPresencial:'Evitar sábado presencial',
                 evitarTemprano:'Evitar bloques tempranos',
-                primerSemestre:'Cuidar primer semestre/N1',
+                primerSemestre:'Cuidar primer periodo/N1',
                 criticas:'Cuidar asignaturas críticas',
                 ayudantias:'Reservar margen para ayudantías',
                 recreo:'Tratar recreo como recomendación',
