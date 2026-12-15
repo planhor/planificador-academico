@@ -253,7 +253,7 @@ get tonoSeveridad(){return tonoSeveridad;},
             return Array.from(mapa.values()).sort((a,b)=>a.dia-b.dia||a.bloque-b.bloque||a.tipo.localeCompare(b.tipo)||a.recurso.localeCompare(b.recurso));
         };
         const etiquetaReporte={
-            tro2:'Asignaturas en TRO2',
+            tro2:'Asignaturas sin sala asignada',
             docenteNN:'Asignaturas con Docente NN',
             criticas:'Asignaturas críticas',
             transversales:'Transversales / externas',
@@ -384,7 +384,7 @@ get tonoSeveridad(){return tonoSeveridad;},
                 const reqP=Number(asig.bloquesPresenciales)||0;
                 const reqV=Number(asig.bloquesVirtuales)||0;
                 if(reqP+reqV<=0) add('critico','Horas de asignatura',`${asig.codigo||''} ${asig.nombre||''}`.trim(),'No tiene bloques presenciales ni virtuales definidos.',{asignaturaId:asig.id,accionTipo:'asignatura',accionId:asig.id});
-                if(reqP>0 && !(asig.salasPreferidas||[]).length) add('advertencia','Sala',`${asig.codigo||''} ${asig.nombre||''}`.trim(),'Tiene horas presenciales, pero no tiene salas preferidas. La planificación tenderá a usar TRO2 o requerirá ajuste manual.',{asignaturaId:asig.id,accionTipo:'asignatura',accionId:asig.id});
+                if(reqP>0 && !(asig.salasPreferidas||[]).length) add('advertencia','Sala',`${asig.codigo||''} ${asig.nombre||''}`.trim(),'Tiene horas presenciales, pero no tiene salas preferidas. La planificación puede dejar la sala sin asignar o requerirá ajuste manual.',{asignaturaId:asig.id,accionTipo:'asignatura',accionId:asig.id});
                 (asig.salasPreferidas||[]).forEach(salaId=>{
                     if(!data.salas.some(s=>s.id===salaId)) add('critico','Sala',`${asig.codigo||''} ${asig.nombre||''}`.trim(),'Tiene una sala preferida que ya no existe.',{asignaturaId:asig.id,accionTipo:'asignatura',accionId:asig.id});
                 });
@@ -410,7 +410,7 @@ get tonoSeveridad(){return tonoSeveridad;},
                         add('advertencia','Docente NN',`${sec.nombre} · ${asig.codigo||asig.nombre}`,'Tiene bloques con Docente NN. Sirve para bosquejar, pero debe resolverse antes del cierre.',{seccionId:sec.id,asignaturaId:asig.id,accionTipo:'seccion',accionId:sec.id});
                     }
                     if(planes.some(p=>p.salaId===ctx.SALA_TRO2_ID)){
-                        add('info','Sala TRO2',`${sec.nombre} · ${asig.codigo||asig.nombre}`,'Tiene bloques en TRO2. Úsalo como señal de revisión de sala.',{seccionId:sec.id,asignaturaId:asig.id,accionTipo:'seccion',accionId:sec.id});
+                        add('info','Sala S/A',`${sec.nombre} · ${asig.codigo||asig.nombre}`,'Tiene bloques sin sala asignada. Úsalo como señal de revisión de sala.',{seccionId:sec.id,asignaturaId:asig.id,accionTipo:'seccion',accionId:sec.id});
                     }
                 });
             });
@@ -931,12 +931,12 @@ get tonoSeveridad(){return tonoSeveridad;},
                             criterio(asig,'area','especialidad'),
                             criterio(asig,'modalidad','lectiva'),
                             `${g.bloques.length}/${req}`,
-                            estadoParcial(g.bloques.length,req,'TRO2')||'Revisar',
+                            estadoParcial(g.bloques.length,req,'S/A')||'Revisar',
                             bloquesTexto(g.bloques),
                             accionSeccion(g.seccionId,g.asignaturaId)
                         ];
                     });
-                columnas = ['Sección','Código','Asignatura','Área','Modalidad','TRO2/Req','Estado','Bloques TRO2','Acción'];
+                columnas = ['Sección','Código','Asignatura','Área','Modalidad','S/A / Requeridos','Estado','Bloques sin sala','Acción'];
             } else if (tipo === 'docenteNN') {
                 const grupos = new Map();
                 data.planificaciones
@@ -1104,7 +1104,7 @@ get tonoSeveridad(){return tonoSeveridad;},
                         const notas=[];
                         if(['requiere-ayudantia','alta-reprobacion-ayudantia'].includes(f.a.condicion)) notas.push('Revisar ayudantía');
                         if(f.nn) notas.push(`${f.nn} bloque(s) con NN`);
-                        if(f.tro2) notas.push(`${f.tro2} bloque(s) en TRO2`);
+                        if(f.tro2) notas.push(`${f.tro2} bloque(s) sin sala asignada`);
                         return [
                             f.carrera?.codigo||f.carrera?.nombre||'',
                             f.nivel?.nombre||'',
@@ -1519,7 +1519,7 @@ get tonoSeveridad(){return tonoSeveridad;},
                     extremos:'Bloques extremos',
                     virtuales:'Virtuales a revisar',
                     nn:'Docente NN',
-                    tro2:'TRO2'
+                    tro2:'S/A'
                 };
                 const gruposCalidad={
                     ventanasSeccion:calidad.ventanasSeccion,
@@ -1888,7 +1888,7 @@ get tonoSeveridad(){return tonoSeveridad;},
                 if(total) datosExportar.push(total);
             }
             if (!datosExportar.length) return ctx.toast('No hay datos para exportar','info');
-            const etiquetas={tro2:'TRO2',docenteNN:'DocenteNN',asignaturasPlanificadas:'ReporteAsignatura',observacionesPlanificacion:'ObservacionesPlanificacion',seguimientoPlanificacion:'SeguimientoPlanificacion',criticas:'Criticas',transversales:'Transversales',softwareSala:'SoftwarePorSala',softwareAsignatura:'SoftwarePorAsignatura',validacionPrevia:'ValidacionPrevia',integridadDatos:'IntegridadDatos',gruposDictacion:'GruposDictacion',subseccionesAsignatura:'SubseccionesAsignatura',horasNegociacion:'HorasNegociacionAsignatura',calidadHorario:'CalidadHorario',incompletas:'Incompletas',cargaDocente:'CargaDocente',cargaDefendible:'CargaDefendibleDocente',excedidos:'Excedidos',comparativaHomologo:'ComparativaHomologo',conflictos:'Conflictos'};
+            const etiquetas={tro2:'SalasSinAsignar',docenteNN:'DocenteNN',asignaturasPlanificadas:'ReporteAsignatura',observacionesPlanificacion:'ObservacionesPlanificacion',seguimientoPlanificacion:'SeguimientoPlanificacion',criticas:'Criticas',transversales:'Transversales',softwareSala:'SoftwarePorSala',softwareAsignatura:'SoftwarePorAsignatura',validacionPrevia:'ValidacionPrevia',integridadDatos:'IntegridadDatos',gruposDictacion:'GruposDictacion',subseccionesAsignatura:'SubseccionesAsignatura',horasNegociacion:'HorasNegociacionAsignatura',calidadHorario:'CalidadHorario',incompletas:'Incompletas',cargaDocente:'CargaDocente',cargaDefendible:'CargaDefendibleDocente',excedidos:'Excedidos',comparativaHomologo:'ComparativaHomologo',conflictos:'Conflictos'};
             const nombre=(etiquetas[tipo]||'Reporte')+'_'+ctx.getTemporadaLabel();
             const data = getData();
             const usarCompatible=data.configuracion.exportacionExcel==='html';

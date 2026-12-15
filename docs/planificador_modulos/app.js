@@ -1016,7 +1016,7 @@ get vincularSeccionAGrupo(){return vincularSeccionAGrupo;},
         data.configuracion.temporadaActualId = id;
         guardarTemporadaPreferida(id);
         if(!data.salas.find(s=>s.id===SALA_VIRTUAL_ID)) data.salas.push({id:SALA_VIRTUAL_ID,nombre:'Sala Virtual',capacidad:9999,tipoSala:'Virtual',esVirtual:true,fija:true});
-        if(!data.salas.find(s=>s.id===SALA_TRO2_ID)) data.salas.push({id:SALA_TRO2_ID,nombre:'TRO2 (Terreno)',capacidad:9999,tipoSala:'Terreno',esVirtual:false,fija:true,ilimitada:true});
+        if(!data.salas.find(s=>s.id===SALA_TRO2_ID)) data.salas.push({id:SALA_TRO2_ID,nombre:'S/A (sin asignar)',capacidad:9999,tipoSala:'Sin asignar',esVirtual:false,fija:true,ilimitada:true});
         asegurarDocenteNN();
         data.sel.area=null; data.sel.carreraId=null; data.sel.nivelId=null; data.sel.seccionId=null; data.sel.asignaturaId=null; data.sel.docenteId=null; data.sel.salaId=null;
         data.modoPlan=false; normalizarDatos();
@@ -1442,7 +1442,8 @@ get vincularSeccionAGrupo(){return vincularSeccionAGrupo;},
             if(c.area&&!data.configuracion.especialidades.some(e=>limpiarTexto(e).toLowerCase()===limpiarTexto(c.area).toLowerCase())) data.configuracion.especialidades.push(c.area);
         });
         data.salas.forEach(s=>{
-            if(!s.tipoSala) s.tipoSala=s.esVirtual?'Virtual':(s.id===SALA_TRO2_ID?'Terreno':'Sala de Clases');
+            if(s.id===SALA_TRO2_ID){ s.nombre='S/A (sin asignar)'; s.tipoSala='Sin asignar'; }
+            else if(!s.tipoSala) s.tipoSala=s.esVirtual?'Virtual':'Sala de Clases';
             if(!Array.isArray(s.alertasImportacion)) s.alertasImportacion=[];
         });
         data.secciones.forEach(s=>{
@@ -2293,7 +2294,7 @@ get vincularSeccionAGrupo(){return vincularSeccionAGrupo;},
         }
         data.gestorSecciones=normalizarGestorSeccionesData(data.gestorSecciones);
         if(!data.salas.find(s=>s.id===SALA_VIRTUAL_ID)) data.salas.push({id:SALA_VIRTUAL_ID,nombre:'Sala Virtual',capacidad:9999,tipoSala:'Virtual',esVirtual:true,fija:true});
-        if(!data.salas.find(s=>s.id===SALA_TRO2_ID)) data.salas.push({id:SALA_TRO2_ID,nombre:'TRO2 (Terreno)',capacidad:9999,tipoSala:'Terreno',esVirtual:false,fija:true,ilimitada:true});
+        if(!data.salas.find(s=>s.id===SALA_TRO2_ID)) data.salas.push({id:SALA_TRO2_ID,nombre:'S/A (sin asignar)',capacidad:9999,tipoSala:'Sin asignar',esVirtual:false,fija:true,ilimitada:true});
         asegurarDocenteNN();
     }
     function resumenImportacion(d){

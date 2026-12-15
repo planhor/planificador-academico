@@ -239,7 +239,7 @@ function calidadItems(calidad){
                 {id:'extremos',titulo:'Bloques extremos',valor:calidad.extremos.length,tono:'info'},
                 {id:'virtuales',titulo:'Virtuales a revisar',valor:calidad.virtuales.length,tono:'warning'},
                 {id:'nn',titulo:'Docente NN',valor:calidad.nn.length,tono:'warning'},
-                {id:'tro2',titulo:'TRO2',valor:calidad.tro2.length,tono:'info'}
+                {id:'tro2',titulo:'S/A',valor:calidad.tro2.length,tono:'info'}
             ];
         }
 
@@ -353,7 +353,7 @@ function calcularScoreGlobalHorario(){
                 {id:'fueraJornada',criterio:'respetoJornada',titulo:'Fuera de jornada',valor:fueraJornada,impacto:fueraJornada*8,peso:pesoSolver('respetoJornada',1.2),detalle:'Bloques fuera de la jornada de la sección'},
                 {id:'excesoDocente',criterio:'excesoDiarioDocente',titulo:'Exceso docente',valor:excesoDiarioDocente,impacto:excesoDiarioDocente*7,peso:pesoSolver('excesoDiarioDocente',1.1),detalle:'Días docentes sobre 13 bloques'},
                 {id:'nn',criterio:'bloquesFaltantes',titulo:'Docente NN',valor:calidad.nn.length,impacto:calidad.nn.length*2.5,peso:pesoSolver('bloquesFaltantes',0.8),detalle:'Bloques sin docente real'},
-                {id:'tro2',criterio:'salasCorrectas',titulo:'TRO2',valor:calidad.tro2.length,impacto:calidad.tro2.length*2,peso:pesoSolver('salasCorrectas',0.7),detalle:'Bloques sin sala definitiva'},
+                {id:'tro2',criterio:'salasCorrectas',titulo:'S/A',valor:calidad.tro2.length,impacto:calidad.tro2.length*2,peso:pesoSolver('salasCorrectas',0.7),detalle:'Bloques sin sala definitiva'},
                 {id:'virtuales',criterio:'virtuales',titulo:'Virtuales a revisar',valor:calidad.virtuales.length,impacto:calidad.virtuales.length*2,peso:pesoSolver('virtuales',0.6),detalle:'Virtuales fuera del patrón preferido'},
                 {id:'herencias',criterio:'transversalesHeredadas',titulo:'Herencias pendientes',valor:herenciasPendientes,impacto:herenciasPendientes*4,peso:pesoSolver('transversalesHeredadas',0.8),detalle:'Relaciones compartidas sin resolver'}
             ];
@@ -596,7 +596,7 @@ function renderDashboard(){
             }
             if(cfg.tro2!==false){
                 const gruposTro2=new Set(p.filter(x=>x.salaId===shared.ctx.SALA_TRO2_ID).map(x=>`${x.asignaturaId}_${x.seccionId}`));
-                if(gruposTro2.size) cards.push({t:'📍 Asignaturas en TRO2',v:gruposTro2.size,c:'var(--warning)',report:'tro2'});
+                if(gruposTro2.size) cards.push({t:'📍 Asignaturas sin sala asignada',v:gruposTro2.size,c:'var(--warning)',report:'tro2'});
             }
             const marcadasRevision=new Set(p.filter(x=>x.revisionMarcada).map(x=>`${x.asignaturaId}_${x.seccionId}_${x.componenteId||''}`));
             const externasGestion=new Set(p.filter(x=>x.estadoGestionExterna==='gestion').map(x=>`${x.asignaturaId}_${x.seccionId}_${x.componenteId||''}`));

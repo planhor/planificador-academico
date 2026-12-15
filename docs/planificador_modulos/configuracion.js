@@ -158,7 +158,7 @@
                                     <li><strong>Laboratorio de Computación:</strong> espacio con computadores.</li>
                                     <li><strong>Laboratorio de Especialidad:</strong> espacio técnico especializado.</li>
                                     <li><strong>Taller de Especialidad:</strong> espacio práctico/taller.</li>
-                                    <li><strong>TRO2:</strong> sala provisional o terreno. Sirve para avanzar, pero debe revisarse antes del cierre.</li>
+                                    <li><strong>S/A (sin asignar):</strong> indica que el bloque aún no tiene una sala definitiva. Sirve para avanzar, pero debe revisarse antes del cierre.</li>
                                 </ul>
                                 <p><strong>Ejemplo:</strong> si el gestor recomienda 315-COMPUTACIÓN, conviene registrar número 315, nombre Computación y tipo Laboratorio de Computación.</p>
                             </section>
@@ -195,7 +195,7 @@
                                     <li><strong>Auto-asignatura:</strong> planifica la asignatura seleccionada.</li>
                                     <li><strong>Auto-sección:</strong> intenta completar una sección.</li>
                                     <li><strong>Auto-general:</strong> trabaja sobre un conjunto mayor, por eso está dentro del modo planificación.</li>
-                                    <li>Revisa siempre pendientes, Docente NN, TRO2 y bloques virtuales.</li>
+                                    <li>Revisa siempre pendientes, Docente NN, S/A y bloques virtuales.</li>
                                 </ul>
                                 <p><strong>Ejemplo:</strong> para secciones vespertinas, el sistema prioriza comenzar desde los bloques de tarde/noche y evitar ventanas innecesarias.</p>
                             </section>
@@ -208,7 +208,7 @@
                                     <li><strong>Matemático (GLPK):</strong> selecciona mediante programación lineal entera la mejor combinación entre movimientos factibles. Se ejecuta localmente en el navegador mediante WebAssembly.</li>
                                     <li><strong>Híbrido:</strong> usa primero la heurística y después GLPK para refinar la propuesta. Si el motor matemático no está disponible, conserva el resultado heurístico.</li>
                                     <li><strong>Restricciones duras:</strong> no deberían romperse: docente ocupado, sala ocupada, jornada, descanso, disponibilidad, sección ocupada.</li>
-                                    <li><strong>Restricciones blandas:</strong> penalizan: ventanas, fragmentación, TRO2, Docente NN, virtuales fuera de preferencia.</li>
+                                    <li><strong>Restricciones blandas:</strong> penalizan: ventanas, fragmentación, S/A, Docente NN, virtuales fuera de preferencia.</li>
                                     <li><strong>Costo total:</strong> costo duro + costo blando. Mientras más bajo, mejor.</li>
                                     <li><strong>Escenarios:</strong> permite comparar balanceado, estudiantes, docentes, conflictos o recursos.</li>
                                     <li><strong>Diagnóstico:</strong> informa motor utilizado, tiempo, puntuación, variables, restricciones y mejoras detectadas.</li>
@@ -220,12 +220,12 @@
                                 <h4>Dashboard, reportes y vista horario</h4>
                                 <p>Estas vistas son para revisar, comunicar y exportar.</p>
                                 <ul>
-                                    <li><strong>Dashboard:</strong> muestra progreso, alertas, Docente NN, TRO2, calidad y secciones incompletas.</li>
+                                    <li><strong>Dashboard:</strong> muestra progreso, alertas, Docente NN, S/A, calidad y secciones incompletas.</li>
                                     <li><strong>Reportes:</strong> permite revisar asignaturas por sección, docente, sala, fusiones y pendientes.</li>
                                     <li><strong>Vista horario:</strong> sirve para exportar horarios visuales en PDF/JPG/Excel.</li>
                                     <li><strong>Ficha docente:</strong> revisa carga y distribución por docente.</li>
                                 </ul>
-                                <p><strong>Ejemplo:</strong> antes de enviar un horario, revisa reportes de Docente NN, TRO2, conflictos y asignaturas incompletas.</p>
+                                <p><strong>Ejemplo:</strong> antes de enviar un horario, revisa reportes de Docente NN, S/A, conflictos y asignaturas incompletas.</p>
                             </section>
 
                             <section id="ayuda-respaldos">
@@ -244,7 +244,7 @@
                                 <h4>Buenas prácticas</h4>
                                 <ul>
                                     <li>Planifica primero lo más restrictivo: vespertinos, laboratorios críticos, docentes con poca disponibilidad y asignaturas fusionadas.</li>
-                                    <li>Usa Docente NN y TRO2 como apoyo temporal, no como cierre final.</li>
+                                    <li>Usa Docente NN y S/A como apoyo temporal, no como cierre final.</li>
                                     <li>Fija con candado los bloques que ya estén negociados o confirmados.</li>
                                     <li>Después de cada carga masiva, revisa Dashboard y Reportes antes de auto-planificar.</li>
                                     <li>Antes de cambios grandes, exporta JSON. Es la forma más completa de respaldo.</li>
@@ -326,7 +326,7 @@
                             <section id="dev-resumen">
                                 <h4>Resumen ejecutivo</h4>
                                 <p><strong>Planificador Académico</strong> es una aplicación especializada para crear, revisar, optimizar y exportar planificación horaria académica. Fue construida como una herramienta real de coordinación, no como una maqueta: incorpora carreras, niveles, jornadas, secciones, asignaturas, docentes, salas, gestor institucional, reportes, respaldo, sincronización y solver de optimización.</p>
-                                <p>El proyecto evoluciona mediante mejoras continuas basadas en necesidades de planificación: fusiones, secciones madre, asignaturas heredadas, Docente NN, TRO2, bloques virtuales, jornada diurna/vespertina, cargas docentes, transversales, electivas y criterios humanos de planificación.</p>
+                                <p>El proyecto evoluciona mediante mejoras continuas basadas en necesidades de planificación: fusiones, secciones madre, asignaturas heredadas, Docente NN, S/A, bloques virtuales, jornada diurna/vespertina, cargas docentes, transversales, electivas y criterios humanos de planificación.</p>
                                 <div class="dev-facts">
                                     <div><strong>Nombre</strong><span>Planificador Académico</span></div>
                                     <div><strong>Equipo responsable</strong><span>${ctx.escapeHTML(AUTOR_PROYECTO)}</span></div>
@@ -837,7 +837,7 @@
                 ayudantias:'Reservar margen para ayudantías',
                 recreo:'Tratar recreo como recomendación',
                 docenteNN:'Penalizar Docente NN',
-                tro2:'Penalizar TRO2/Terreno',
+                tro2:'Penalizar bloques sin sala asignada',
                 transversalesHeredadas:'Cuidar herencias y transversales',
                 continuidadJornada:'Preferir continuidad por jornada',
                 vespertinoBase:'Construir vespertino desde la base',
@@ -870,7 +870,7 @@
                 ayudantias:'Deja margen para planificar ayudantías cuando corresponde.',
                 recreo:'Evita cortes incómodos alrededor de recreo, sin bloquearlos totalmente.',
                 docenteNN:'Penaliza dejar clases con Docente NN cuando existe alternativa.',
-                tro2:'Penaliza dejar salas TRO2/Terreno cuando existe sala definida.',
+                tro2:'Penaliza dejar un bloque sin sala asignada cuando hay una alternativa.',
                 transversalesHeredadas:'Cuida asignaturas heredadas, fusionadas y de coordinación externa.',
                 continuidadJornada:'Favorece continuidad lógica dentro de la jornada.',
                 vespertinoBase:'Prioriza compactar vespertinos desde los bloques base.',
@@ -908,7 +908,7 @@
                 presencialVirtual:'Presencial / virtual',
                 incompletas:'Asignaturas incompletas',
                 docenteNN:'Asignaturas con Docente NN',
-                tro2:'Asignaturas en TRO2',
+                tro2:'Asignaturas sin sala asignada',
                 criticas:'Asignaturas críticas',
                 transversales:'Transversales / externas',
                 criteriosAsignatura:'Resumen por criterios',

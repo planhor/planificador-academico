@@ -172,7 +172,7 @@
                 else if(s.carreraId&&nivel&&s.carreraId===nivel.carreraId) peso+=0.2;
                 if(s.tipo==='docente_corregido'&&s.docenteNuevoId===docId) add(8*peso,'memoria: docente usado en correcciones previas');
                 if(s.tipo==='sala_corregida'&&s.salaNuevaId===salaId) add(7*peso,'memoria: sala usada en correcciones previas');
-                if(s.tipo==='sala_corregida'&&s.desdeTRO2&&salaId===ctx.SALA_TRO2_ID) add(-6*peso,'memoria: evita TRO2 si hay alternativa');
+                if(s.tipo==='sala_corregida'&&s.desdeTRO2&&salaId===ctx.SALA_TRO2_ID) add(-6*peso,'memoria: evita dejar la sala sin asignar si hay alternativa');
                 if(s.tipo==='bloque_auto_movido'&&s.hacia){
                     if(s.hacia.dia===dia&&s.hacia.bloque===bloque) add(8*peso,'memoria: horario corregido previamente');
                     else if(s.hacia.dia===dia&&Math.abs(compararBloque(s.hacia.bloque,bloque))<=1) add(4*peso,'memoria: rango horario cercano a correcciones previas');
@@ -3682,7 +3682,7 @@
             });
             if(sinDocente) items.push({tipo:'warning', texto:`${sinDocente} asignatura(s) sin docente real; se propondrá Docente NN si hay cupo`});
             if(docentesSinDisponibilidad) items.push({tipo:'warning', texto:`${docentesSinDisponibilidad} asignatura(s) con docentes sin disponibilidad marcada`});
-            if(sinSalaPreferida) items.push({tipo:'info', texto:`${sinSalaPreferida} asignatura(s) presenciales sin sala preferida; se usará sala automática/TRO2`});
+            if(sinSalaPreferida) items.push({tipo:'info', texto:`${sinSalaPreferida} asignatura(s) presenciales sin sala preferida; revisa los bloques que queden sin sala asignada`});
             if(pendientes) items.push({tipo:'info', texto:`${pendientes} asignatura(s) con bloques pendientes`});
             return items;
         }
@@ -3796,7 +3796,7 @@
                         {label:'Con ayudantía', value:contar(a=>a.asig.condicion==='requiere-ayudantia'||a.asig.condicion==='alta-reprobacion-ayudantia'), cls:'warning'},
                         {label:'Online TEAMS', value:contar(a=>a.asig.modalidad==='online-teams'), cls:'info'},
                         {label:'Docente NN', value:contar(a=>a.docente.id===ctx.DOCENTE_NN_ID), cls:'warning'},
-                        {label:'TRO2', value:contar(a=>a.salaId===ctx.SALA_TRO2_ID), cls:'warning'}
+                        {label:'S/A', value:contar(a=>a.salaId===ctx.SALA_TRO2_ID), cls:'warning'}
                     ].filter(i=>i.value>0);
                     if(!items.length) return '<span class="auto-plan-empty">Sin alertas académicas especiales en esta propuesta</span>';
                     return items.map(i=>`<span class="auto-plan-summary-chip ${i.cls}">${ctx.escapeHTML(i.label)}: ${i.value}</span>`).join('');
@@ -3804,7 +3804,7 @@
                 const observacionesAccion=(a,motivo)=>{
                     const notas=[];
                     if(a.docente.id===ctx.DOCENTE_NN_ID) notas.push('Pendiente docente real');
-                    if(a.salaId===ctx.SALA_TRO2_ID) notas.push('Sala TRO2');
+                    if(a.salaId===ctx.SALA_TRO2_ID) notas.push('Sala S/A');
                     if(a.asig.area==='transversal'||a.asig.controlHorario==='coordinacion-externa') notas.push('Coordinar con externo');
                     if(a.asig.condicion==='alta-reprobacion'||a.asig.condicion==='alta-reprobacion-ayudantia') notas.push('Cuidar topes');
                     if(a.asig.condicion==='requiere-ayudantia'||a.asig.condicion==='alta-reprobacion-ayudantia') notas.push('Revisar ayudantía');
@@ -4472,7 +4472,7 @@
                             const razones=[...new Set(nuevos.flatMap(p=>p.explicacionAuto?.razones||[]).filter(Boolean))].slice(0,4);
                             const alertas=[];
                             if(a.docente?.id===ctx.DOCENTE_NN_ID) alertas.push({texto:'Docente NN',clase:'warning'});
-                            if(nuevos.some(p=>p.salaId===ctx.SALA_TRO2_ID)) alertas.push({texto:'TRO2',clase:'warning'});
+                            if(nuevos.some(p=>p.salaId===ctx.SALA_TRO2_ID)) alertas.push({texto:'S/A',clase:'warning'});
                             if(a.cant<a.requerido) alertas.push({texto:'Parcial',clase:'warning'});
                             if(a.asig?.area==='transversal'||a.asig?.controlHorario==='coordinacion-externa') alertas.push({texto:'Coordinar',clase:'info'});
                             if(a.ajusteRapido) alertas.push({texto:'Ajuste rápido',clase:'info'});
@@ -4484,7 +4484,7 @@
                                 codigo:a.asig.codigo||'',
                                 asignatura:a.asig.nombre||'',
                                 docente:nombreDocenteSim(a.docente),
-                                sala:!a.esPresencial?'Virtual':sala?.nombre||'Automática/TRO2',
+                                sala:!a.esPresencial?'Virtual':sala?.nombre||'Automática o sin asignar',
                                 tipo:a.esPresencial?'Presencial':'Virtual',
                                 bloques:nuevos.map(etiquetaBloqueSim),
                                 cant:nuevos.length,
@@ -4571,7 +4571,7 @@
                     if(cap.excede) duras.push(crearRestriccionSolver('dura','capacidad_sala','Capacidad de sala',`La asignatura tiene ${cap.alumnos} alumno(s) y la sala permite ${cap.capacidad}.`));
                 }
             }
-            if(plan.salaId===ctx.SALA_TRO2_ID) blandas.push(crearRestriccionSolver('blanda','sala_provisional','Sala TRO2','El bloque queda con sala provisional.',2));
+            if(plan.salaId===ctx.SALA_TRO2_ID) blandas.push(crearRestriccionSolver('blanda','sala_provisional','Sala S/A','El bloque queda con sala provisional.',2));
             if(plan.tipoPresencial===false && !(dia===5 && referenciaBloque(bloque)>=9)) blandas.push(crearRestriccionSolver('blanda','virtual_preferente','Virtual fuera de preferencia','El bloque virtual queda fuera del patrón preferente.',1.5));
             if(plan.tipoPresencial!==false && dia===5) blandas.push(crearRestriccionSolver('blanda','sabado_presencial','Sábado presencial','El bloque presencial usa sábado; debe ser una decisión intencional.',2));
             if(plan.tipoPresencial!==false && sec?.jornada!=='vespertina' && referenciaBloque(bloque)<=2) blandas.push(crearRestriccionSolver('blanda','bloque_temprano','Inicio temprano','El bloque queda en B1-B2.',1.8));
@@ -4975,13 +4975,13 @@
                 {clave:'docentes',label:'ventanas de docentes',valor:score.ventanasDocente*pesoSeguro(pesos.ventanasDocente)},
                 {clave:'estudiantes',label:'días muy cargados',valor:score.diasCargados*pesoSeguro(pesos.diasCargados)},
                 {clave:'recursos',label:'Docente NN',valor:score.nn*pesoSeguro(pesos.nn)},
-                {clave:'recursos',label:'TRO2',valor:score.tro2*pesoSeguro(pesos.tro2)}
+                {clave:'recursos',label:'S/A',valor:score.tro2*pesoSeguro(pesos.tro2)}
             ].sort((a,b)=>b.valor-a.valor);
             return items[0]?.valor>0?items[0]:{clave:'balanceado',label:'sin alertas relevantes',valor:0};
         }
 
         function etiquetaObjetivoOptimizacion(objetivo){
-            const etiquetas={auto:'Automático recomendado',balanceado:'Balanceado',estudiantes:'Estudiantes',docentes:'Docentes',conflictos:'Conflictos',recursos:'Docente NN / TRO2'};
+            const etiquetas={auto:'Automático recomendado',balanceado:'Balanceado',estudiantes:'Estudiantes',docentes:'Docentes',conflictos:'Conflictos',recursos:'Docente NN / S/A'};
             return etiquetas[objetivo]||etiquetas.balanceado;
         }
 
@@ -5032,14 +5032,14 @@
             if(movimiento.intercambio) razones.push('aprovecha mejor dos espacios ya ocupados');
             else if(movimiento.vecindario==='asignatura_completa') razones.push('reubica la asignatura como unidad completa');
             else if(movimiento.vecindario==='cadena_dia') razones.push('mueve una cadena del día sin desordenar su secuencia');
-            else if(movimiento.vecindario==='recurso_critico') razones.push('reubica bloques con Docente NN o TRO2 para facilitar revisión');
+            else if(movimiento.vecindario==='recurso_critico') razones.push('reubica bloques con Docente NN o S/A para facilitar revisión');
             else if(movimiento.compuesto) razones.push('mantiene bloques de la asignatura juntos');
             else razones.push('reubica un bloque con mejor ajuste');
             const enfoque=sim?.objetivoEfectivo;
             if(enfoque==='estudiantes') razones.push('prioriza continuidad del estudiante');
             if(enfoque==='docentes') razones.push('prioriza continuidad docente');
             if(enfoque==='conflictos') razones.push('prioriza eliminar choques');
-            if(enfoque==='recursos') razones.push('prioriza resolver Docente NN o TRO2');
+            if(enfoque==='recursos') razones.push('prioriza resolver Docente NN o S/A');
             const blandas=textoRestriccionesBlandas(movimiento.restriccionesBlandas);
             if(blandas) razones.push(`controla restricciones blandas: ${blandas}`);
             return razones.slice(0,3).join(' · ');
@@ -5057,7 +5057,7 @@
                 {clave:'fueraJornada',label:'Fuera de jornada',tipo:'duro'},
                 {clave:'excesoDiarioDocente',label:'Exceso diario docente',tipo:'docentes'},
                 {clave:'nn',label:'Docente NN',tipo:'recursos'},
-                {clave:'tro2',label:'TRO2',tipo:'recursos'},
+                {clave:'tro2',label:'S/A',tipo:'recursos'},
                 {clave:'virtuales',label:'Virtuales a revisar',tipo:'virtuales'}
             ];
             return pares.map(m=>{
@@ -5453,7 +5453,7 @@
                 {id:'conflictos',titulo:'Factibilidad',detalle:'Primero reduce topes, jornada, disponibilidad y restricciones duras.'},
                 {id:'estudiantes',titulo:'Compactación',detalle:'Luego mejora continuidad de sección y asignaturas.'},
                 {id:'docentes',titulo:'Docentes',detalle:'Después reduce ventanas y sobrecarga docente.'},
-                {id:'recursos',titulo:'Recursos',detalle:'Finalmente revisa Docente NN y TRO2.'}
+                {id:'recursos',titulo:'Recursos',detalle:'Finalmente revisa Docente NN y S/A.'}
             ];
             if(objetivo&&objetivo!=='auto'&&!base.some(e=>e.id===objetivo)){
                 base.push({id:objetivo,titulo:etiquetaObjetivoOptimizacion(objetivo),detalle:'Ajuste final según el enfoque seleccionado.'});
@@ -5670,7 +5670,7 @@
                 {id:'estudiantes',titulo:'Estudiantes',detalle:'Prioriza continuidad y menor fragmentación.'},
                 {id:'docentes',titulo:'Docentes',detalle:'Prioriza menos ventanas docentes.'},
                 {id:'conflictos',titulo:'Conflictos',detalle:'Ataca primero topes y choques.'},
-                {id:'recursos',titulo:'Recursos',detalle:'Prioriza Docente NN y TRO2.'}
+                {id:'recursos',titulo:'Recursos',detalle:'Prioriza Docente NN y S/A.'}
             ];
         }
 
@@ -5737,7 +5737,7 @@
         function ejecutarSolverEnWorker(opciones,objetivos=[]){
             if(typeof Worker==='undefined') return Promise.reject(new Error('solver-worker-no-disponible'));
             cancelarWorkerOptimizacion();
-            const worker=new Worker('planificador_modulos/solver-worker.js?v=orden-visible-2');
+            const worker=new Worker('planificador_modulos/solver-worker.js?v=sala-sin-asignar-1');
             const id=`solver-${Date.now()}-${Math.random().toString(36).slice(2)}`;
             return new Promise((resolve,reject)=>{
                 const limpiar=()=>{
@@ -5955,7 +5955,7 @@
                                 <option value="estudiantes">Estudiantes</option>
                                 <option value="docentes">Docentes</option>
                                 <option value="conflictos">Conflictos</option>
-                                <option value="recursos">Docente NN / TRO2</option>
+                                <option value="recursos">Docente NN / S/A</option>
                             </select>
                         </div>
                         <label><input type="checkbox" id="optIncluirVirtuales" checked> Incluir bloques virtuales</label>
@@ -6136,7 +6136,7 @@
                         agregar('medio','Docente por definir',`${etiquetaSeccion}: ${asigLabel} se proyecta con Docente NN.`,{seccionId,asignaturaId:a.asig?.id||'',tipo:a.esPresencial?'presencial':'virtual',docenteId:a.docente?.id||'',salaId:a.salaId||''});
                     }
                     if(a.salaId===ctx.SALA_TRO2_ID && a.esPresencial){
-                        agregar('medio','Sala provisional',`${etiquetaSeccion}: ${asigLabel} se proyecta con TRO2/Terreno.`,{seccionId,asignaturaId:a.asig?.id||'',tipo:'presencial',docenteId:a.docente?.id||'',salaId:a.salaId||''});
+                        agregar('medio','Sala provisional',`${etiquetaSeccion}: ${asigLabel} se proyecta sin sala asignada.`,{seccionId,asignaturaId:a.asig?.id||'',tipo:'presencial',docenteId:a.docente?.id||'',salaId:a.salaId||''});
                     }
                     if((a.asig?.area==='transversal'||a.asig?.controlHorario==='coordinacion-externa')){
                         agregar('bajo','Requiere coordinación',`${etiquetaSeccion}: ${asigLabel} puede requerir negociación externa.`,{seccionId,asignaturaId:a.asig?.id||'',tipo:a.esPresencial?'presencial':'virtual',docenteId:a.docente?.id||'',salaId:a.salaId||''});
@@ -6153,7 +6153,7 @@
                         agregar('alto','Sin docente asociado',`${etiquetaSeccion}: ${asig.codigo||''} ${asig.nombre||''}`.trim(),{seccionId,asignaturaId:asigId});
                     }
                     if((Number(asig.bloquesPresenciales)||0)>0 && !(asig.salasPreferidas||[]).length){
-                        agregar('bajo','Sin sala sugerida',`${etiquetaSeccion}: ${asig.codigo||''} puede terminar usando TRO2 si no hay sala definida.`,{seccionId,asignaturaId:asigId,tipo:'presencial'});
+                        agregar('bajo','Sin sala sugerida',`${etiquetaSeccion}: ${asig.codigo||''} puede quedar sin sala asignada.`,{seccionId,asignaturaId:asigId,tipo:'presencial'});
                     }
                 });
                 for(let dia=0;dia<ctx.DIAS.length;dia++){
@@ -6171,7 +6171,7 @@
             }else if(resumen.deltaScore>0){
                 recomendaciones.push(`La simulación mejora el score global en ${resumen.deltaScore} punto(s).`);
             }
-            if(!recomendaciones.length) recomendaciones.push('El alcance se ve viable. Revisa igualmente Docente NN, TRO2 y pendientes después de aplicar.');
+            if(!recomendaciones.length) recomendaciones.push('El alcance se ve viable. Revisa igualmente Docente NN, S/A y pendientes después de aplicar.');
             const vistos=new Set();
             const riesgosUnicos=riesgos
                 .filter(r=>{const k=keyRiesgo(r); if(vistos.has(k)) return false; vistos.add(k); return true;})
@@ -6867,7 +6867,7 @@
                     const razones=[...new Set(explicacionesAccion.flatMap(x=>x.explicacion?.razones||[]).filter(Boolean))].slice(0,4);
                     const alertas=[];
                     if(a.docente?.id===ctx.DOCENTE_NN_ID) alertas.push({texto:'Docente NN',clase:'warning'});
-                    if(planesAccion.some(p=>p.salaId===ctx.SALA_TRO2_ID)) alertas.push({texto:'TRO2',clase:'warning'});
+                    if(planesAccion.some(p=>p.salaId===ctx.SALA_TRO2_ID)) alertas.push({texto:'S/A',clase:'warning'});
                     if(asignados<a.requerido) alertas.push({texto:'Parcial',clase:'warning'});
                     if(a.asig?.area==='transversal'||a.asig?.controlHorario==='coordinacion-externa') alertas.push({texto:'Coordinar',clase:'info'});
                     if(a.ajusteRapido) alertas.push({texto:'Ajuste rápido',clase:'info'});
@@ -6879,7 +6879,7 @@
                         codigo:a.asig.codigo||'',
                         asignatura:a.asig.nombre||'',
                         docente:nombreDocenteAplicado(a.docente),
-                        sala:!a.esPresencial?'Virtual':sala?.nombre||'Automática/TRO2',
+                        sala:!a.esPresencial?'Virtual':sala?.nombre||'Automática o sin asignar',
                         tipo:a.esPresencial?'Presencial':'Virtual',
                         bloques:planesAccion.map(etiquetaBloqueAplicado),
                         cant:asignados,
