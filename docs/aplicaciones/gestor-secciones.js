@@ -1355,7 +1355,7 @@ function analizarFilaProyeccionGestor(fila){
             aceptar:'Aceptar Gestor / sin alerta mayor',
             sala:'Revisar sala sugerida',
             subseccion:'Evaluar subsección práctica',
-            seccion:'Evaluar curso paralela',
+            seccion:'Evaluar curso paralelo',
             fusion:'Revisar fusión o alumnos externos'
         }[accion]||'Revisar';
         return {
@@ -1931,7 +1931,7 @@ function mostrarPreviewGestorSecciones(analisis,nombreArchivo){
             ['Cursos nuevos',cuentaNuevos(propuesta.secciones),propuesta.secciones.length],
             ['Asignaturas nuevas',cuentaNuevos(propuesta.asignaturas),propuesta.asignaturas.length],
             ['Relaciones programa/nivel',propuesta.relaciones.length,propuesta.relaciones.length],
-            ['Relaciones sección/asignatura',propuesta.seccionAsignaturas?.length||0,propuesta.seccionAsignaturas?.length||0],
+            ['Relaciones curso/asignatura',propuesta.seccionAsignaturas?.length||0,propuesta.seccionAsignaturas?.length||0],
             ['Grupos de dictación candidatos',propuesta.grupos.length,propuesta.grupos.length]
         ].map(([label,val,total])=>`<div><span>${shared.escapeHTML(label)}</span><strong>${val}${total!==val?`/${total}`:''}</strong></div>`).join('');
         const resumenRevision=[

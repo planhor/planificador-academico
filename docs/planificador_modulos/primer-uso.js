@@ -3,7 +3,7 @@
     const modulos={
         dashboard:['Dashboard','Revisa el avance de la temporada y detecta qué falta por resolver.','Busca cuántos bloques faltan por asignar en Taller A.'],
         gestorSecciones:['Gestor de Cursos','Carga y revisa la estructura académica antes de planificar.','Revisa que la fila de Taller A corresponda al nivel y jornada correctos.'],
-        secciones:['Cursos','Organiza programas, niveles y cursos por jornada.','Crea Nivel 1 y su curso ficticia Taller A.'],
+        secciones:['Cursos','Organiza programas, niveles y cursos por jornada.','Crea Nivel 1 y su curso ficticio Taller A.'],
         asignaturas:['Asignaturas','Define las asignaturas que necesitan bloques.','Agrega Introducción al Diseño y vincúlala al nivel o curso correspondiente.'],
         docentes:['Docentes','Registra docentes y su disponibilidad.','Agrega Docente Demo y revisa si puede trabajar el martes.'],
         fichaDocente:['Ficha Docente','Consulta el horario y la carga de un docente.','Busca Docente Demo y localiza el bloque de Taller A.'],

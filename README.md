@@ -1,6 +1,6 @@
 # Planificador Académico
 
-Aplicación web para planificación horaria académica, gestión de carreras, niveles, secciones, asignaturas, docentes, salas, Gestor Secciones, reportes, vista horario, respaldo, sincronización con Firebase y solver local de optimización.
+Aplicación web para planificación horaria académica, gestión de programas de estudio, niveles, cursos, asignaturas, docentes, salas, Gestor de Cursos, reportes, vista horario, respaldo, sincronización con Firebase y solver local de optimización.
 
 ## Estructura
 

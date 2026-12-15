@@ -811,7 +811,7 @@
             cfg.solverPesos=Object.assign({},solverDefault,cfg.solverPesos||{});
             Object.keys(solverDefault).forEach(k=>cfg.solverPesos[k]=normalizarNivelSolver(cfg.solverPesos[k],solverDefault[k]));
             const solverLabels={
-                topesDuros:'Evitar topes docente/sala/sección',
+                topesDuros:'Evitar topes de docente, sala y curso',
                 bloquesFaltantes:'Completar horas requeridas',
                 disponibilidadDocente:'Respetar disponibilidad docente',
                 topesSala:'Evitar topes de sala',
@@ -861,7 +861,7 @@
                 respetoJornada:'Evita sacar diurno/vespertino de sus bloques naturales.',
                 descansoDocente:'Cuida el descanso mínimo entre jornadas de un docente.',
                 virtuales:'Ubica virtuales sin generar ventanas innecesarias.',
-                virtualesSabado:'Prioriza sábado para virtuales cuando corresponde al nivel/sección.',
+                virtualesSabado:'Prioriza sábado para virtuales cuando corresponde al nivel o curso.',
                 onlineTeams:'Protege reglas propias de asignaturas Online TEAMS.',
                 sabadoPresencial:'Penaliza clases presenciales en sábado salvo autorización.',
                 evitarTemprano:'Reduce uso de B1/B2 cuando no es necesario.',

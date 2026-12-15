@@ -2825,7 +2825,7 @@
             if(data.sel.cargaExterna?.activa){
                 const c=data.sel.cargaExterna;
                 const actuales=data.planificaciones.filter(p=>p.esCargaExterna&&p.asignaturaId===c.id).length;
-                el.innerHTML=`Carga externa: <span style="color:var(--accent);font-weight:700;">${ctx.escapeHTML(c.codigo)} - ${ctx.escapeHTML(c.nombre)}</span> · ${actuales} bloque(s) · No suma al avance de sección/asignatura`;
+                el.innerHTML=`Carga externa: <span style="color:var(--accent);font-weight:700;">${ctx.escapeHTML(c.codigo)} - ${ctx.escapeHTML(c.nombre)}</span> · ${actuales} bloque(s) · No suma al avance del curso o la asignatura`;
                 el.style.display='block';
                 return;
             }
@@ -5737,7 +5737,7 @@
         function ejecutarSolverEnWorker(opciones,objetivos=[]){
             if(typeof Worker==='undefined') return Promise.reject(new Error('solver-worker-no-disponible'));
             cancelarWorkerOptimizacion();
-            const worker=new Worker('planificador_modulos/solver-worker.js?v=programas-1');
+            const worker=new Worker('planificador_modulos/solver-worker.js?v=terminologia-2');
             const id=`solver-${Date.now()}-${Math.random().toString(36).slice(2)}`;
             return new Promise((resolve,reject)=>{
                 const limpiar=()=>{

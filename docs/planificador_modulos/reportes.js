@@ -363,7 +363,7 @@ get tonoSeveridad(){return tonoSeveridad;},
                     return;
                 }
                 if(!asignaturaAplicaSeccion(data,asig.id,sec.id)){
-                    add('critico','Planificación fuera de modelo',elemento,'La asignatura tiene bloques en este curso, pero no aplica dentro del modelo sección/asignatura.',{seccionId:sec.id,asignaturaId:asig.id,accionTipo:'seccion',accionId:sec.id});
+                    add('critico','Planificación fuera de modelo',elemento,'La asignatura tiene bloques en este curso, pero no aplica dentro del modelo de curso y asignatura.',{seccionId:sec.id,asignaturaId:asig.id,accionTipo:'seccion',accionId:sec.id});
                 }
                 if(!doc) add('critico','Planificación fuera de modelo',elemento,'El bloque usa un docente que ya no existe.',{seccionId:sec.id,asignaturaId:asig.id,accionTipo:'seccion',accionId:sec.id});
                 if(plan.salaId!==ctx.SALA_VIRTUAL_ID && plan.salaId!==ctx.SALA_TRO2_ID && !sala) add('critico','Planificación fuera de modelo',elemento,'El bloque usa una sala que ya no existe.',{seccionId:sec.id,asignaturaId:asig.id,accionTipo:'seccion',accionId:sec.id});

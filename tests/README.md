@@ -14,7 +14,7 @@ Cobertura actual:
 
 - Infraestructura y contratos públicos de módulos.
 - Reglas académicas de selección manual, virtual/presencial, herencias, disponibilidad, límites diarios, fusiones y electivas vinculadas.
-- Restricciones de simultaneidad por sección, docente y sala; máximo semestral, descanso, Docente NN y confirmación por capacidad.
+- Restricciones de simultaneidad por curso, docente y sala; máximo por temporada, descanso, Docente NN y confirmación por capacidad.
 - Gestor con filas informativas, planes completos y relaciones externas por ID.
 - Integridad, fragmentación, combinación de tres vías y protección regresiva de Firebase.
 - Pruebas de humo de pestañas, IDs, orden de módulos, controles visuales y exportaciones Excel.
@@ -24,7 +24,7 @@ Las exportaciones JPG/PDF y la navegación autenticada requieren validación vis
 
 ## Escenario Masivo
 
-La Fase 3.1 incluye un escenario sintético de 500 secciones, 300 asignaturas y 12.000 bloques. Para medirlo sin convertir tiempos variables en fallos estrictos:
+La Fase 3.1 incluye un escenario sintético de 500 cursos, 300 asignaturas y 12.000 bloques. Para medirlo sin convertir tiempos variables en fallos estrictos:
 
 ```bash
 node tests/benchmarks/escenario-masivo.js

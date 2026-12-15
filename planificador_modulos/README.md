@@ -9,7 +9,7 @@ Esta carpeta contiene los módulos de `index.html` para que la app sea más fác
 - `vista-horario.js`: busqueda, filtros, grilla y exportacion de la vista horario.
 - `reportes.js`: reportes, dashboard e indicadores de conflictos.
 - `ficha-docente.js`: selector, render y exportacion de ficha docente.
-- `entidades.js`: gestion modular de entidades base: carreras, niveles, secciones, asignaturas, docentes y salas.
+- `entidades.js`: gestion modular de entidades base: programas de estudio, niveles, cursos, asignaturas, docentes y salas.
 - `planificacion.js`: selectores, progreso, grilla principal, disponibilidad, acciones sobre bloques y autoasignación.
 - `configuracion.js`: ajustes generales, selector de temporada y gestion de temporadas.
 - `app.js`: logica principal del planificador.
