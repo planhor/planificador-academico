@@ -321,7 +321,7 @@
                                     <div><strong>Nombre</strong><span>Planificador Académico</span></div>
                                     <div><strong>Equipo responsable</strong><span>${ctx.escapeHTML(AUTOR_PROYECTO)}</span></div>
                                     <div><strong>Sitio web</strong><span><a href="${ctx.escapeAttr(SITIO_PROYECTO)}" target="_blank" rel="noopener noreferrer">${ctx.escapeHTML(SITIO_PROYECTO)}</a></span></div>
-                                    <div><strong>Iteraciones</strong><span>Más de 200 ajustes y decisiones acumuladas</span></div>
+
                                     <div><strong>Estado</strong><span>Aplicación web modular con sincronización y optimización heurística, matemática e híbrida</span></div>
                                 </div>
                             </section>
