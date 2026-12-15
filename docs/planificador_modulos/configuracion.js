@@ -93,6 +93,14 @@
                             <section id="ayuda-configuracion">
                                 <h4>Configuración</h4>
                                 <p>Aquí defines reglas globales que afectan el comportamiento de la app.</p>
+                                <h5>Crear especialidades</h5>
+                                <p>Revisa las especialidades antes de registrar carreras y docentes. Para agregarlas manualmente:</p>
+                                <ol>
+                                    <li>Abre <strong>Configuración</strong> y busca la sección <strong>Especialidades</strong>.</li>
+                                    <li>Revisa los nombres existentes. Pulsa <strong>+ Agregar especialidad</strong>, escribe el nombre y elige <strong>Agregar a la lista</strong>. Si ya existe, Planhor te avisa. Repite el proceso para las demás.</li>
+                                    <li>Pulsa <strong>Guardar cambios</strong> en Configuración para aplicar la lista. Después puedes seleccionar una especialidad al registrar carreras o docentes.</li>
+                                </ol>
+                                <p>En una carrera, <strong>Área</strong> y <strong>Especialidad</strong> son campos distintos: el área agrupa carreras en Secciones y Planificación; la especialidad se elige por separado. Una nueva área escrita al guardar una carrera puede incorporarse a la lista; algunas áreas también pueden agregarse desde el Gestor. Revisa la lista antes de añadirlas manualmente.</p>
                                 <ul>
                                     <li><strong>Bloques diarios máximos:</strong> carga total máxima diaria del docente. Incluye bloques presenciales y virtuales.</li>
                                     <li><strong>Horas de descanso:</strong> mínimo entre el último bloque de un día y el primero del siguiente para un docente.</li>
@@ -299,7 +307,7 @@
                         <nav class="help-nav">
                             <a href="#dev-resumen">Resumen ejecutivo</a>
                             <a href="#dev-origen">Origen del proyecto</a>
-                            <a href="#dev-iteraciones">Iteraciones</a>
+
                             <a href="#dev-diseno">Diseño de producto</a>
                             <a href="#dev-arquitectura">Arquitectura</a>
                             <a href="#dev-datos">Modelo de datos</a>
@@ -333,20 +341,6 @@
                                 <p><strong>Qué se debió mejorar desde la base inicial:</strong> modularización del código, separación de responsabilidades, compatibilidad con Excel, control de errores, modelos de jornada y sección, integración con Firebase, reportes profesionales, dashboard interactivo, manejo de Gestor Secciones, relaciones heredadas/fusionadas y un solver explicable.</p>
                             </section>
 
-                            <section id="dev-iteraciones">
-                                <h4>Cómo se construyó mediante iteraciones</h4>
-                                <p>El desarrollo avanzó mediante un proceso de corrección guiada. La coordinación académica probaba la app en escenarios reales, detectaba una incoherencia y la convertía en una regla funcional. Cada ciclo permitió transformar conocimiento tácito de planificación en comportamiento del sistema.</p>
-                                <ul>
-                                    <li>Se detectaron problemas de exportación y se robustecieron Excel, PDF y JPG.</li>
-                                    <li>Se corrigieron fallas de visualización al asignar/eliminar bloques.</li>
-                                    <li>Se incorporaron reportes agrupados para evitar listas desordenadas bloque a bloque.</li>
-                                    <li>Se agregó manejo de Docente NN y TRO2 como estados provisorios, no como cierre final.</li>
-                                    <li>Se maduró la lógica de secciones fusionadas, heredadas y secciones madre.</li>
-                                    <li>Se incorporaron importadores/exportadores de docentes, salas, asignaturas y secciones.</li>
-                                    <li>Se rediseñó el solver desde heurística simple hacia motores heurístico, matemático GLPK e híbrido, con costos, etapas y escenarios.</li>
-                                </ul>
-                                <p>El resultado no fue una construcción lineal: fue una refinación progresiva donde cada error observado se transformó en una regla, alerta, interfaz o mejora de datos.</p>
-                            </section>
 
                             <section id="dev-diseno">
                                 <h4>Diseño de producto</h4>
@@ -475,6 +469,72 @@
                 cont.querySelectorAll('.help-nav a').forEach(x=>x.classList.remove('active'));
                 a.classList.add('active');
             }));
+        }
+
+        const claveEspecialidad=nombre=>String(nombre).trim().replace(/\s+/g,' ').normalize('NFD').replace(/\p{Diacritic}/gu,'').toLocaleLowerCase('es');
+        function editorEspecialidadesHTML(){return `
+            <div id="cfgEspecialidades" class="chip-list"></div>
+            <button class="btn btn-sm" id="cfgAgregarEspecialidad" type="button" aria-expanded="false" aria-controls="cfgEditorEspecialidad">+ Agregar especialidad</button>
+            <div id="cfgEditorEspecialidad" hidden>
+                <label class="form-label" for="cfgNombreEspecialidad">Nombre de la especialidad</label>
+                <input class="form-input" id="cfgNombreEspecialidad" placeholder="Ej. Electricidad">
+                <button class="btn btn-sm btn-primary" id="cfgConfirmarEspecialidad" type="button">Agregar a la lista</button>
+                <button class="btn btn-sm" id="cfgCancelarEspecialidad" type="button">Cancelar agregado</button>
+                <p id="cfgAvisoEspecialidad" role="status"></p>
+            </div>`;}
+        function montarEditorEspecialidades(raiz,lista,alCambiar){
+            const cont=raiz.querySelector('#cfgEspecialidades'), agregar=raiz.querySelector('#cfgAgregarEspecialidad');
+            const editor=raiz.querySelector('#cfgEditorEspecialidad'), nombre=raiz.querySelector('#cfgNombreEspecialidad'), aviso=raiz.querySelector('#cfgAvisoEspecialidad');
+            function pintar(){
+                cont.innerHTML=lista.map((e,i)=>`<span class="item-chip">${ctx.escapeHTML(e)} <button type="button" class="btn btn-xs btn-eliminar-esp" data-idx="${i}" aria-label="Quitar ${ctx.escapeAttr(e)}">×</button></span>`).join('')||'<p>No hay especialidades registradas.</p>';
+                cont.querySelectorAll('.btn-eliminar-esp').forEach(btn=>btn.onclick=()=>{lista.splice(Number(btn.dataset.idx),1);pintar();agregar.focus();alCambiar?.();});
+            }
+            function abrir(abierto){
+                editor.hidden=!abierto;agregar.setAttribute('aria-expanded',String(abierto));
+                nombre.value='';aviso.textContent='';(abierto?nombre:agregar).focus();
+            }
+            function agregarNombre(){
+                const valor=nombre.value.trim().replace(/\s+/g,' ');
+                if(!valor){aviso.textContent='Escribe un nombre.';nombre.focus();return;}
+                if(lista.some(e=>claveEspecialidad(e)===claveEspecialidad(valor))){aviso.textContent='Ese nombre ya está en la lista.';nombre.focus();return;}
+                lista.push(valor);pintar();abrir(false);alCambiar?.();
+            }
+            agregar.onclick=()=>abrir(editor.hidden);
+            raiz.querySelector('#cfgCancelarEspecialidad').onclick=()=>abrir(false);
+            raiz.querySelector('#cfgConfirmarEspecialidad').onclick=agregarNombre;
+            nombre.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();agregarNombre();}});
+            pintar();
+            return { confirmarEntradaTerminada(){
+                if(editor.hidden||!nombre.value.trim())return true;
+                aviso.textContent='Agrega este nombre a la lista o cancela el agregado antes de guardar.';nombre.focus();return false;
+            }};
+        }
+        function abrirEspecialidadesGuiadas(){
+            const data=getData(), anteriores=Array.isArray(data.configuracion?.especialidades)?[...data.configuracion.especialidades]:[];
+            const lista=anteriores.slice();
+            const cont=document.getElementById('modalContainer');
+            cont.innerHTML=`<div class="modal-overlay" id="modalOverlay"><div class="modal especialidades-guiadas" role="dialog" aria-labelledby="especialidadesGuiadasTitulo">
+                <h3 id="especialidadesGuiadasTitulo">Especialidades</h3>
+                <p>Revisa la lista que se utiliza al registrar carreras y docentes.</p>
+                ${editorEspecialidadesHTML()}
+                <p id="cfgEstadoEspecialidades" role="status"></p>
+                <div class="modal-actions"><button class="btn" id="btnCancelarConfig" type="button">Cancelar</button><button class="btn btn-primary" id="btnGuardarConfig" type="button">Guardar cambios</button></div>
+            </div></div>`;
+            const modal=cont.querySelector('#modalOverlay');
+            const aviso=modal.querySelector('#cfgEstadoEspecialidades');
+            const editor=montarEditorEspecialidades(modal,lista,()=>ctx.alAgregarEspecialidadDesdeGuia?.());
+            modal.querySelector('#btnCancelarConfig').onclick=ctx.cerrarModal;
+            modal.querySelector('#btnGuardarConfig').onclick=()=>{
+                if(!editor.confirmarEntradaTerminada())return;
+                if(data!==getData()||JSON.stringify(data.configuracion?.especialidades||[])!==JSON.stringify(anteriores)){
+                    aviso.textContent='La lista cambió mientras editabas. Reabre Especialidades antes de guardar.';return;
+                }
+                const especialidadesEditadas=JSON.stringify(lista)!==JSON.stringify(anteriores);
+                if(especialidadesEditadas)data.configuracion={...data.configuracion,especialidades:lista.slice()};
+                const guardado=ctx.guardar();
+                if(!ctx.alGuardarDesdeGuia?.('ajustes',guardado,{especialidadesEditadas}))ctx.cerrarModal();
+                ctx.refrescarTodo?.();
+            };
         }
 
         function abrirConfiguracion(){
@@ -902,6 +962,7 @@
                         <p>Abre guías completas de uso y documentación del proceso de creación de la app.</p>
                     </div>
                     <div class="config-help-actions">
+                        <button class="btn btn-sm" id="btnIrEspecialidades" type="button">Especialidades</button>
                         <button class="btn btn-primary btn-sm" id="btnAbrirAyudaApp" type="button">Ayuda</button>
                         <button class="btn btn-sm" id="btnAbrirDesarrolloApp" type="button">Desarrollo</button>
                     </div>
@@ -1056,8 +1117,7 @@
                 </div>
                 <div class="config-section">
                     <h4>Especialidades</h4>
-                    <div id="cfgEspecialidades" class="chip-list"></div>
-                    <button class="btn btn-xs" id="cfgAgregarEspecialidad">+ Agregar especialidad</button>
+                    ${editorEspecialidadesHTML()}
                 </div>
                 <div class="config-section">
                     <h4>Dashboard</h4>
@@ -1188,20 +1248,11 @@
                 abrirConfiguracion();
                 ctx.toast('Configuración restaurada en borrador. Presiona Guardar cambios para aplicar.','info');
             });
-            function renderCfgEspecialidades(){
-                const cont=document.getElementById('cfgEspecialidades'); if(!cont) return;
-                cont.innerHTML=(cfg.especialidades||[]).map((e,i)=>`<span class="item-chip">${ctx.escapeHTML(e)} <button class="btn btn-xs btn-eliminar-esp" data-idx="${i}" title="Eliminar especialidad">x</button></span>`).join('');
-                cont.querySelectorAll('.btn-eliminar-esp').forEach(btn=>btn.addEventListener('click',function(){
-                    const idx=parseInt(this.dataset.idx);
-                    cfg.especialidades.splice(idx,1);
-                    renderCfgEspecialidades();
-                }));
-            }
-            renderCfgEspecialidades();
-            document.getElementById('cfgAgregarEspecialidad').addEventListener('click',()=>{
-                const nombre=prompt('Nombre de la nueva especialidad:');
-                if(nombre&&nombre.trim()){ cfg.especialidades.push(nombre.trim()); renderCfgEspecialidades(); }
-            });
+            const editorEspecialidades=montarEditorEspecialidades(document.getElementById('modalOverlay'),cfg.especialidades);
+            document.getElementById('btnIrEspecialidades').onclick=()=>{
+                const boton=document.getElementById('cfgAgregarEspecialidad');
+                boton.closest('.config-section').scrollIntoView({block:'start'});boton.focus({preventScroll:true});
+            };
             document.querySelectorAll('.btn-limpiar-memoria-asig').forEach(btn=>btn.addEventListener('click',()=>{
                 const asigId=btn.dataset.asignatura;
                 if(!confirm('¿Limpiar la memoria de esta asignatura?')) return;
@@ -1215,6 +1266,7 @@
                 if(lista) lista.innerHTML='<p class="memory-empty">La memoria quedará vacía cuando guardes los cambios.</p>';
             });
             document.getElementById('btnGuardarConfig').addEventListener('click',async()=>{
+                if(!editorEspecialidades.confirmarEntradaTerminada())return;
                 if(cambiosExternos()) return avisarCambiosExternos();
                 const configAnterior=JSON.parse(JSON.stringify(data.configuracion||{}));
                 cfg.bloquesDiariosMax=parseInt(document.getElementById('cfgBloquesDiarios').value)||13;
@@ -1277,7 +1329,8 @@
                 ctx.aplicarFuente();
                 ctx.aplicarPaleta();
                 const guardado=ctx.guardar();
-                const guardadoGuiado=ctx.alGuardarDesdeGuia?.('ajustes',guardado);
+                const especialidadesEditadas=JSON.stringify(cfg.especialidades)!==JSON.stringify(configAnterior.especialidades||[]);
+                const guardadoGuiado=ctx.alGuardarDesdeGuia?.('ajustes',guardado,{especialidadesEditadas});
                 if(!guardadoGuiado) ctx.cerrarModal();
                 ctx.refrescarTodo?.();
                 ctx.renderDashboard();
@@ -1417,7 +1470,7 @@
             if(btn) btn.onclick=abrirGestionTemporadas;
         }
 
-        return { abrirConfiguracion, abrirAyudaApp, abrirGestionTemporadas, actualizarSelectorTemporada, actualizarIndicadorPaleta, init };
+        return { abrirConfiguracion, abrirEspecialidadesGuiadas, abrirAyudaApp, abrirGestionTemporadas, actualizarSelectorTemporada, actualizarIndicadorPaleta, init };
     }
 
     window.PlanificadorConfiguracion = { create: createConfiguracion };

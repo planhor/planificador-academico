@@ -930,6 +930,7 @@ get vincularSeccionAGrupo(){return vincularSeccionAGrupo;},
     const Configuracion = window.PlanificadorConfiguracion.create({
         abrirCentroAyuda,
         alGuardarDesdeGuia,
+        alAgregarEspecialidadDesdeGuia:()=>guiaInicial?.especialidadEnBorrador(),
         getData: () => data,
         TEMPORADAS,
         FUENTES_APP,
@@ -959,30 +960,38 @@ get vincularSeccionAGrupo(){return vincularSeccionAGrupo;},
     const guiaInicial=window.PlanhorPrimerUso?.crear({
         identidad:()=>window._fb?.auth?.currentUser?.uid||'',
         realizado:accion=>{
+            if(accion==='temporadas'&&data.temporadas.some(t=>t.id===data.sel.temporadaId))return 'La temporada activa está disponible. Revisa sus datos antes de continuar.';
             if(accion==='secciones'&&data.niveles.length&&data.secciones.length)return 'Ya tienes un nivel y una sección.';
             if(accion==='asignaturas'&&data.asignaturas.length)return 'Ya tienes una asignatura.';
             if(accion==='docentes'&&data.docentes.some(d=>d.id!==DOCENTE_NN_ID))return 'Ya tienes un docente.';
             if(accion==='salas'&&data.salas.some(s=>s.id!==SALA_VIRTUAL_ID&&s.id!==SALA_TRO2_ID))return 'Ya tienes una sala.';
             if(accion==='planificacion'&&data.planificaciones.length)return 'Ya tienes un bloque en la planificación.';
-            if(accion==='vistaHorarios'&&data.planificaciones.length&&document.querySelector('#panelVistaHorarios.active'))return 'Vista Horarios abierta. Confirma si ya revisaste tu clase.';
+            if(accion==='vistaHorarios'&&document.querySelector('#panelVistaHorarios.active #vistaGrid [data-plan-asignatura]:not([data-plan-asignatura=""])'))return 'El horario muestra al menos un bloque. Termina el recorrido cuando hayas comprobado tu clase.';
             return '';
         },
         ir:accion=>{
             if(accion==='temporadas'){ Configuracion.abrirGestionTemporadas(); document.querySelector('#tempNombre_0')?.focus(); return; }
-            if(accion==='ajustes'){ abrirConfiguracion(); document.querySelector('#cfgBloquesDiarios')?.focus(); return; }
+            if(accion==='ajustes'){ Configuracion.abrirEspecialidadesGuiadas(); return; }
             if(Object.hasOwn(PANEL_POR_TAB,accion)&&activarTab(accion)) document.querySelector(`.tab-btn[data-tab="${accion}"]`)?.focus();
-        }
+        },
+        hayEspecialidades:()=>data.configuracion?.especialidades?.some(e=>String(e).trim()),
+        objetivo:(accion,guardar)=>{
+            const objetivos={temporadas:'#tempNombre_0',ajustes:guardar?'#btnGuardarConfig':'#cfgAgregarEspecialidad',secciones:!data.carreras.length?'#btnNuevaCarrera':!data.niveles.length?'.btn-nuevo-nivel':!data.secciones.length?'.btn-nueva-seccion':'#btnNuevaCarrera',asignaturas:'#btnNuevaAsignatura',docentes:'#btnNuevoDocente',salas:'#btnNuevaSala',planificacion:'#planArea',vistaHorarios:'#vistaBusqueda'};
+            const el=document.querySelector(objetivos[accion]);
+            return el?.getClientRects().length&&!el.closest('.closing')?el:null;
+        },
+        cerrarDestino:accion=>{if(['ajustes','temporadas'].includes(accion)&&document.querySelector('#modalOverlay'))cerrarModal();},
+        fin:()=>toast('Recorrido finalizado. Puedes retomar los pasos pendientes desde Ayuda.','info')
     });
+    new MutationObserver(()=>guiaInicial?.alCambiarModal()).observe(document.getElementById('modalContainer'),{childList:true});
     function abrirCentroAyuda(modo='indice',retornoGuardado=false){
         const tab=document.querySelector('.tab-btn.active')?.dataset.tab||'dashboard';
         Configuracion.abrirAyudaApp({modo,tab,guia:guiaInicial,retornoGuardado});
         return true;
     }
-    function alGuardarDesdeGuia(accion,guardado){
-        if(!guiaInicial?.seguirGuardado(accion,guardado))return false;
-        document.querySelector('#modalContainer > #modalOverlay')?.remove();
-        abrirCentroAyuda('paso',true);
-        return true;
+    function alGuardarDesdeGuia(accion,guardado,detalle){
+        if(guiaInicial?.guardadoEnPantalla(accion,guardado,detalle)){cerrarModal();return true;}
+        return false;
     }
     const actualizarSelectorTemporada = Configuracion.actualizarSelectorTemporada;
     const actualizarIndicadorPaleta = Configuracion.actualizarIndicadorPaleta;

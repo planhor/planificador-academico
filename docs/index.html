@@ -15,7 +15,7 @@ try {
     <link rel="apple-touch-icon" sizes="180x180" href="planificador_modulos/icono-planhor-180.png?v=5">
     <link rel="manifest" href="planificador_modulos/site.webmanifest?v=2">
     <meta name="theme-color" content="#245f67">
-<link rel="stylesheet" href="planificador_modulos/estilos.css?v=desarrollo-cierre-1">
+<link rel="stylesheet" href="planificador_modulos/estilos.css?v=recorrido-barra-4">
 <link rel="stylesheet" href="navegacion/estilos.css?v=20261102-consolidacion44">
 <link rel="stylesheet" href="navegacion/sistema-visual.css?v=grillas-unificadas-3">
 <link rel="stylesheet" href="aplicaciones/distribucion-espacios-ui.css?v=20261117-compatibilidad">
@@ -31,6 +31,7 @@ try {
 
 <a class="navigation-skip" href="#contenidoPrincipal">Saltar al contenido</a>
 <div id="appRoot" data-arranque="pendiente" style="display:none;">
+<div id="cabeceraConGuia">
 <header class="app-header" data-superficie-inicial inert>
     <div class="header-brand-status">
         <div class="app-logo" aria-label="Planificador Académico">
@@ -61,6 +62,8 @@ try {
         </details>
     </div>
 </header>
+<div id="guiaBarra" hidden></div>
+</div>
 <aside class="application-sidebar" aria-label="Aplicaciones de Planhor" data-superficie-inicial inert><div class="application-sidebar-heading"><span>APLICACIONES</span><button type="button" id="btnPlegarNavegacion" aria-expanded="false" aria-controls="navegacionAplicaciones" aria-label="Expandir menú">»</button></div>
 <section class="application-season" aria-label="Temporada de trabajo">
     <div class="application-season-content">
@@ -625,9 +628,9 @@ onAuthStateChanged(auth, async (user) => {
 <script src="planificador_modulos/ficha-docente.js?v=ficha-coincidencias-pdf-1"></script>
 <script src="planificador_modulos/entidades.js?v=temporadas-id-3"></script>
 <script src="planificador_modulos/planificacion.js?v=ficha-nn-origen-3"></script>
-<script src="planificador_modulos/primer-uso.js?v=guia-3"></script>
-<script src="planificador_modulos/configuracion.js?v=desarrollo-cierre-1"></script>
-<script src="planificador_modulos/app.js?v=recuperacion-acceso-1"></script>
+<script src="planificador_modulos/primer-uso.js?v=recorrido-barra-4"></script>
+<script src="planificador_modulos/configuracion.js?v=recorrido-barra-4"></script>
+<script src="planificador_modulos/app.js?v=recorrido-barra-4"></script>
 <script src="navegacion/menu.js?v=arranque-1"></script>
 <script src="navegacion/cuenta.js?v=arranque-1"></script>
 <script src="navegacion/iconos.js?v=20261105-paginador-compacto"></script>

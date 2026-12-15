@@ -16,7 +16,7 @@
     };
     const pasos=[
         ['Temporada','Revisa la temporada inicial. Puedes ajustar su nombre, año o fechas desde el editor existente.','temporadas','temporada'],
-        ['Configuración','Revisa la jornada, grilla semanal actual, límites, presentación y motor. Los ajustes editables siguen en Configuración.','ajustes','ajustes'],
+        ['Especialidades','Revisa la lista antes de registrar carreras y docentes. Agrega las que falten o confirma que la lista actual te sirve.','ajustes','ajustes'],
         ['Niveles y secciones',modulos.secciones[1],'secciones','secciones'],
         ['Asignaturas',modulos.asignaturas[1],'asignaturas','asignaturas'],
         ['Docentes',modulos.docentes[1],'docentes','docentes'],
@@ -27,7 +27,21 @@
     const ejemplo={temporada:'Primer semestre',ajustes:'Horario semanal base',dashboard:'Taller A · Pendiente de revisar',gestorSecciones:'Nivel 1 → Taller A',secciones:'Diseño · Nivel 1 · Taller A',asignaturas:'Introducción al Diseño',docentes:'Docente Demo · Martes disponible',fichaDocente:'Docente Demo · Taller A',salas:'Sala 101 · Capacidad 30',planificacion:'Taller A · Martes, 09:40',organizarSalas:'Alternativa · Sala 102',vistaHorarios:'Taller A · Martes, 09:40',reportes:'Sala 101 · Revisar posible tope',historial:'Acción · Bloque asignado'};
     function crear(opciones){
         const {identidad, ir, realizado}=opciones;
-        const clave=()=>{const id=identidad();return id?'planhor.primerUso.v1:'+encodeURIComponent(id):null;};
+        const barra=document.getElementById('guiaBarra');
+        const grupo=barra?.parentElement;
+        const app=barra?.closest('#appRoot');
+        const cabecera=grupo?.querySelector('.app-header');
+        function medirBarra(){
+            if(!app||!cabecera)return;
+            const tope=parseFloat(getComputedStyle(grupo).top)||0;
+            app.style.setProperty('--guia-tope',`${tope+cabecera.offsetHeight}px`);
+            app.style.setProperty('--guia-alto',`${barra.offsetHeight}px`);
+        }
+        if(barra&&cabecera&&typeof ResizeObserver!=='undefined'){
+            const observador=new ResizeObserver(medirBarra);observador.observe(barra);observador.observe(cabecera);
+            window.addEventListener('resize',medirBarra);
+        }
+        const clave=()=>{const id=identidad();return id?'planhor.primerUso.v2:'+encodeURIComponent(id):null;};
         const local=new Map();
         function leer(){const k=clave(), respaldo=local.get(k)||{paso:0,visto:false,marcas:{}};try{return estado(k?JSON.parse(localStorage.getItem(k)):null)??respaldo;}catch{return respaldo;}}
         function estado(x){
@@ -36,22 +50,113 @@
             return {paso:x.paso,visto:x.visto===true,marcas};
         }
         function guardar(paso,marcas=leer().marcas){const k=clave(), actual={paso,visto:true,marcas};local.set(k,actual);try{if(k)localStorage.setItem(k,JSON.stringify(actual));}catch{   }}
-        let destinoGuia=null, seguimiento=null;
-        function seguirGuardado(accion,guardado){
-            const s=leer();
-            if(!destinoGuia||destinoGuia.clave!==clave()||destinoGuia.paso!==s.paso||pasos[s.paso]?.[2]!==accion)return null;
-            const registro=seguimiento={...destinoGuia,estado:'pendiente'};
-            destinoGuia=null;
-            const terminar=ok=>{
-                registro.estado=ok===true?'confirmado':'sin-confirmar';
-                const actual=leer();
-                if(ok===true&&seguimiento===registro&&registro.clave===clave()&&actual.paso===registro.paso)
-                    guardar(actual.paso,{...actual.marcas,[actual.paso]:'guardado'});
-            };
-            registro.fin=Promise.resolve(guardado).then(terminar,()=>terminar(false));
-            return registro;
+        let enPantalla=null, nota=null, ancla=null;
+        const instrucciones={
+            temporadas:'Revisa el nombre, año y fechas del periodo. Si cambias algo, guarda antes de continuar.',
+            ajustes:'Agrega las especialidades que falten o confirma que la lista está lista.',
+            secciones:'Crea o revisa una carrera, luego su nivel y una sección. Si ya los importaste, comprueba que estén en esta temporada.',
+            asignaturas:'Crea o importa una asignatura y vincúlala al nivel o a la sección que vas a planificar.',
+            docentes:'Registra o revisa el docente, su especialidad, disponibilidad y las asignaturas que puede dictar.',
+            salas:'Registra o revisa la sala física, su capacidad y tipo.',
+            planificacion:'Elige una sección, abre Modo Planificación y asigna una clase a un bloque libre.',
+            vistaHorarios:'Busca la sección y comprueba en la grilla el día, la hora, el docente y la sala del bloque.'
+        };
+        function quitarNota(){
+            nota?.remove();nota=null;ancla?.classList.remove('guia-objetivo');ancla=null;
+            if(barra)barra.hidden=true;
+            document.querySelector('#modalOverlay.guia-modal-activo')?.classList.remove('guia-modal-activo');
+            medirBarra();
         }
-        const acciones=['Configurar temporada','Revisar y guardar ajustes','Abrir Secciones','Abrir Asignaturas','Abrir Docentes','Abrir Salas','Abrir Planificación','Ver el horario'];
+        function pausar(){enPantalla=null;quitarNota();}
+        function firmaFormulario(modal){
+            return JSON.stringify([
+                Array.from(modal.querySelectorAll('input,select,textarea'),el=>[el.id,el.value,el.checked]),
+                modal.querySelector('#cfgEspecialidades')?.textContent||''
+            ]);
+        }
+        function cambiosSinGuardar(g){
+            return !!(g?.modal?.isConnected&&!g.modal.classList.contains('closing')&&firmaFormulario(g.modal)!==g.firmaInicial);
+        }
+        function avisarBorrador(){
+            if(nota?.isConnected)nota.querySelector('[role="status"]').textContent='Hay cambios sin guardar. Usa Guardar en esta ventana o cancela los cambios explícitamente antes de avanzar.';
+        }
+        function pintarEnPantalla({enfocar=false,desplazar=false}={}){
+            const g=enPantalla;
+            if(!g||g.clave!==clave()){pausar();return;}
+            if(g.pausado)return;
+            const [titulo,,accion]=pasos[g.paso];
+            const pendiente=g.estado==='pendiente', fallido=g.estado==='sin-confirmar';
+            const destino=opciones.objetivo?.(accion,g.borrador||fallido);
+            const modal=destino?.closest('#modalOverlay');
+            if(modal&&g.modal!==modal){g.modal=modal;g.firmaInicial=firmaFormulario(modal);}
+            if(!barra)return;
+            let listo=accion==='ajustes'?g.estado==='confirmado':!!realizado?.(accion);
+            if(pendiente||fallido)listo=false;
+            const mensaje=pendiente?'Guardando…':fallido?'No se confirmó el guardado. Revisa la sincronización y vuelve a intentar.':g.borrador&&!listo?'Borrador listo. Pulsa Guardar cambios para aplicar la lista.':listo?(accion==='ajustes'?'Puedes agregar o quitar especialidades desde el menú de Configuración.':realizado?.(accion)):instrucciones[accion];
+            if(!nota||!nota.isConnected){
+                quitarNota();nota=document.createElement('aside');nota.className='guia-en-pantalla';nota.setAttribute('aria-label','Recorrido de primer uso');nota.tabIndex=-1;
+                barra.append(nota);
+            }
+            barra.hidden=false;
+            document.querySelector('#modalOverlay.guia-modal-activo')?.classList.toggle('guia-modal-activo',!!modal);
+            modal?.classList.add('guia-modal-activo');
+            if(ancla!==destino){ancla?.classList.remove('guia-objetivo');ancla=destino;ancla?.classList.add('guia-objetivo');}
+            nota.innerHTML=`<strong>Paso ${g.paso+1} de ${pasos.length} · ${titulo}</strong><p role="status"></p><div class="primer-uso-acciones">${listo?`<button type="button" class="btn btn-primary" data-directo="siguiente">${g.paso===pasos.length-1?'Terminar recorrido':g.paso===1?'Ir a Secciones':'Continuar'}</button>`:!pendiente&&accion==='ajustes'&&!g.borrador&&!fallido&&destino&&opciones.hayEspecialidades?.()?'<button type="button" class="btn" data-directo="revisada">La lista ya está lista</button>':!pendiente&&!destino&&['temporadas','ajustes'].includes(accion)?'<button type="button" class="btn" data-directo="abrir">Volver a abrir</button>':!pendiente&&accion!=='ajustes'?'<button type="button" class="btn" data-directo="comprobar">Comprobar este paso</button>':''}${pendiente?'':'<button type="button" class="btn" data-directo="saltar">Saltar por ahora</button>'}<button type="button" class="btn" data-directo="pausar">Pausar guía</button></div>`;
+            nota.querySelector('[role="status"]').textContent=mensaje;
+
+            nota.querySelectorAll('.btn').forEach(btn=>btn.classList.add('btn-sm'));
+            if(accion==='ajustes'&&g.borrador&&destino){
+                const otra=document.createElement('button');otra.type='button';otra.className='btn btn-sm';otra.dataset.directo='otra';otra.textContent='Agregar otra';nota.querySelector('.primer-uso-acciones').prepend(otra);
+            }
+            nota.onclick=e=>{
+                const a=e.target.closest('[data-directo]')?.dataset.directo;
+                if(a==='otra'){const agregar=document.getElementById('cfgAgregarEspecialidad');agregar?.scrollIntoView({block:'nearest'});agregar?.click();return;}
+                if(a==='pausar'){g.pausado=true;quitarNota();destino?.focus({preventScroll:true});return;}
+                if(a==='comprobar')return pintarEnPantalla({enfocar:true});
+                if(['siguiente','saltar','revisada','abrir'].includes(a)&&cambiosSinGuardar(g))return avisarBorrador();
+                if(a==='abrir'){ir(accion);return pintarEnPantalla({enfocar:true,desplazar:true});}
+                if(a==='revisada'&&opciones.hayEspecialidades?.()&&!g.borrador&&!g.estado){g.estado='confirmado';return pintarEnPantalla({enfocar:true});}
+                if(a!=='siguiente'&&a!=='saltar')return;
+                if(a==='siguiente'&&!listo)return;
+                const siguiente=g.paso+1;
+                guardar(siguiente,{...leer().marcas,[g.paso]:a==='saltar'?'omitido':'hecho'});
+                if(siguiente===pasos.length){pausar();opciones.fin?.();return;}
+                opciones.cerrarDestino?.(accion);iniciarEnPantalla(siguiente);
+            };
+            medirBarra();
+            if(enfocar)(desplazar&&destino?destino:nota).focus({preventScroll:true});
+        }
+        function iniciarEnPantalla(p,reanudar=false){
+            if(!pasos[p])return;
+            if(reanudar&&enPantalla?.paso===p&&enPantalla.clave===clave()){
+                enPantalla.pausado=false;
+                if(!opciones.objetivo?.(pasos[p][2],enPantalla.borrador)&&!enPantalla.estado)ir(pasos[p][2]);
+            }else{
+                pausar();guardar(p);enPantalla={clave:clave(),paso:p};ir(pasos[p][2]);
+            }
+            pintarEnPantalla({enfocar:true,desplazar:true});
+        }
+        function especialidadEnBorrador(){
+            if(enPantalla?.paso!==1||enPantalla.clave!==clave())return;
+            enPantalla.borrador=true;enPantalla.estado=null;pintarEnPantalla({enfocar:true,desplazar:true});
+        }
+        function alCambiarModal(){
+            if(!enPantalla)return;
+            if(!document.querySelector('#modalOverlay'))enPantalla.borrador=false;
+            pintarEnPantalla();
+        }
+        function guardadoEnPantalla(accion,guardado,detalle){
+            const g=enPantalla;
+            if(!g||g.clave!==clave()||pasos[g.paso][2]!==accion)return false;
+            if(accion==='ajustes'&&!detalle?.especialidadesEditadas&&g.estado!=='sin-confirmar')return false;
+            g.estado='pendiente';g.borrador=false;
+            Promise.resolve(guardado).then(ok=>ok===true,()=>false).then(ok=>{
+                if(enPantalla!==g||g.clave!==clave())return;
+                g.estado=ok?'confirmado':'sin-confirmar';pintarEnPantalla();
+            });
+            return true;
+        }
+
         function imagen(tipo,etiqueta){
             return `<figure class="primer-uso-ejemplo" aria-label="Ejemplo ficticio">
                 <figcaption>Ejemplo ficticio · no se guarda en tu planificación</figcaption>
@@ -71,36 +176,30 @@
                 if(m==='modulo') detalle=`<h4>${info[0]}</h4><p>${info[1]}</p>${imagen(t,info[2])}`;
                 else if(m==='practica'){
                     detalle=`<h4>Práctica: tu primer horario</h4><p>Trabaja con Taller A en este ejemplo. Tus datos no cambian.</p><div class="primer-uso-acciones"><button class="btn btn-primary" data-guia="demo-seccion">1. Crear sección de ejemplo</button><button class="btn" data-guia="demo-bloque" disabled>2. Asignar el bloque</button><button class="btn" data-guia="demo-ver" disabled>3. Ver horario</button></div><div data-practica role="status">Empieza por crear Taller A.</div>`;
-                }else if(m==='paso'&&p<pasos.length){
-                    const [titulo,descripcion,accion,tipo]=pasos[p];
-                    const registro=seguimiento?.clave===clave()&&seguimiento?.paso===p?seguimiento:null;
-                    const pendiente=registro?.estado==='pendiente';
-                    const sinConfirmar=registro?.estado==='sin-confirmar';
-                    const estadoPaso=p<2?(!pendiente&&!sinConfirmar&&(s.marcas[p]==='guardado'||s.marcas[p]==='hecho')?(p===0?'Temporada guardada.':'Ajustes guardados.'):''):realizado?.(accion)||'';
-                    detalle=`<p class="primer-uso-progreso">Paso ${p+1} de ${pasos.length}</p><h4>${titulo}</h4><p>${descripcion}</p>${imagen(tipo,p===1?'Revisa también Temas y Motor.':'Busca este resultado antes de seguir.')}
-                    <p role="status" ${pendiente?'data-guia-espera':''}>${pendiente?'Guardando…':sinConfirmar?'No se pudo confirmar el guardado. Revisa el estado de sincronización o vuelve a intentarlo.':estadoPaso?'✓ '+estadoPaso:''}</p>
-                    <div class="primer-uso-acciones">${pendiente?'':estadoPaso?`<button data-guia="avanzar" class="btn btn-primary">${p===pasos.length-1?'Terminar recorrido':'Continuar'}</button>`:`<button data-guia="ir" class="btn btn-primary">${acciones[p]}</button><button data-guia="saltar" class="btn">Saltar por ahora</button>`}${p&&!pendiente?'<button data-guia="atras" class="btn">Atrás</button>':''}</div>`;
                 }else{
                     const pendientes=pasos.map((_,i)=>i).filter(i=>s.marcas[i]!=='hecho');
                     detalle=`<h4>Configura Planhor y crea tu primer horario</h4><p>Empieza con el horario semanal base. Configura la temporada, revisa tus ajustes y aprende a llevar una clase desde Secciones hasta Vista Horarios.</p><div class="primer-uso-acciones">${p<pasos.length?`<button class="btn btn-primary" data-guia="continuar">${p?'Continuar guía':'Comenzar guía'}</button>`:pendientes.length?`<button class="btn btn-primary" data-guia="pendientes">Revisar pendientes (${pendientes.length})</button>`:'<span>Guía completada.</span>'}<button class="btn" data-guia="repetir">Repetir recorrido</button><button class="btn" data-guia="practicar">Practicar con un ejemplo</button></div>${imagen('planificacion','Prueba sin tocar tus datos.')}`;
                 }
                 cuerpo.innerHTML=barra+detalle;
                 const titulo=cuerpo.querySelector('h4');titulo.tabIndex=-1;if(foco)titulo.focus({preventScroll:true});
-                const espera=cuerpo.querySelector('[data-guia-espera]');
-                if(espera)seguimiento.fin.then(()=>{if(espera.isConnected&&!cuerpo.hidden&&!root.classList.contains('closing'))pintar('paso',t,{foco:cuerpo.contains(document.activeElement)});});
+
                 cuerpo.onclick=async e=>{
                     const a=e.target.closest('[data-guia]')?.dataset.guia;
                     if(a==='manual') return cambiarManual();
                     if(a==='indice'||a==='modulo') return pintar(a,t);
-                    if(a==='continuar'){guardar(leer().paso);return pintar('paso',t);}
-                    if(a==='repetir'){destinoGuia=null;seguimiento=null;guardar(0,{});return pintar('paso',t);}
-                    if(a==='pendientes'){const i=pasos.findIndex((_,i)=>s.marcas[i]!=='hecho');if(i>=0){guardar(i);return pintar('paso',t);}}
-                    if(a==='practicar') return pintar('practica',t);
-                    if(a==='atras'||a==='avanzar'||a==='saltar'){
-                        destinoGuia=null;
-                        guardar(p+(a==='atras'?-1:1),a==='atras'?s.marcas:{...s.marcas,[p]:a==='saltar'?'omitido':'hecho'});return pintar('paso',t);
+                    if(a==='continuar'||a==='repetir'||a==='pendientes'){
+                        if(cambiosSinGuardar(enPantalla)){
+                            await cerrar({devolverFoco:false});
+                            if(enPantalla){enPantalla.pausado=false;pintarEnPantalla({enfocar:true,desplazar:true});avisarBorrador();}
+                            return;
+                        }
+                        let i=leer().paso;
+                        if(a==='repetir'){guardar(0,{});i=0;}
+                        if(a==='pendientes')i=pasos.findIndex((_,j)=>s.marcas[j]!=='hecho');
+                        if(i>=0&&pasos[i]){const cuenta=clave();await cerrar({devolverFoco:false});if(cuenta===clave())iniciarEnPantalla(i,a==='continuar');}return;
                     }
-                    if(a==='ir'&&pasos[p]){guardar(p);destinoGuia={clave:clave(),paso:p};await cerrar({devolverFoco:false});ir(pasos[p][2]);return;}
+                    if(a==='practicar') return pintar('practica',t);
+
                     const salida=cuerpo.querySelector('[data-practica]');
                     if(!salida)return;
                     if(a==='demo-seccion'){salida.innerHTML=imagen('secciones','Sección ficticia lista. Ahora asigna el bloque.');cuerpo.querySelector('[data-guia="demo-bloque"]').disabled=false;}
@@ -112,7 +211,7 @@
             root.querySelectorAll('.help-nav a:not([data-abrir-primer-uso])').forEach(a=>a.addEventListener('click',e=>{e.preventDefault();cambiarManual();const destino=root.querySelector(a.getAttribute('href'));if(destino)manual.scrollTop+=destino.getBoundingClientRect().top-manual.getBoundingClientRect().top;}));
             if(modo!=='manual') pintar(modo); else cambiarManual();
         }
-        return { montar, leer, guardar, seguirGuardado, etiqueta:tab=>(modulos[tab]||modulos.dashboard)[0] };
+        return { montar, leer, guardar, alCambiarModal, guardadoEnPantalla, especialidadEnBorrador, pausar, etiqueta:tab=>(modulos[tab]||modulos.dashboard)[0] };
     }
     window.PlanhorPrimerUso={crear};
 })();
