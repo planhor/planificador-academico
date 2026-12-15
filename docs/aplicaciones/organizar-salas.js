@@ -90,7 +90,7 @@
             grid.classList.toggle('is-empty',!shown.length);
             root.querySelector('.schedule-body').classList.toggle('no-rooms',!shown.length);
             $('times').style.setProperty('--os-rows',ctx.BLOQUES.length);
-            $('times').innerHTML=shown.length?'<div class="grid-heading">'+h(ctx.DIAS[state.day])+'</div>'+ctx.BLOQUES.map(b=>`<div class="time"><strong>B${b.n}</strong><small>${h(b.inicio)}–${h(b.fin)}</small></div>`).join(''):'';
+            $('times').innerHTML=shown.length?'<div class="grid-heading">'+h(ctx.DIAS[state.day])+'</div>'+ctx.BLOQUES.map(b=>`<div class="time"><strong class="jornada-etiqueta">${h(b.etiqueta||b.nombre||`B${b.n}`)}</strong><small>${h(b.inicio)}–${h(b.fin)}</small></div>`).join(''):'';
             grid.style.setProperty('--room-count',shown.length||1);grid.style.setProperty('--os-rows',ctx.BLOQUES.length);
             let html='';
             if(!shown.length)html='<div class="empty"><strong>Elige las salas que quieres comparar</strong><span>Marca sus casillas en el listado de la izquierda.</span></div>';

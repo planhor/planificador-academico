@@ -105,17 +105,13 @@ get vincularSeccionAGrupo(){return vincularSeccionAGrupo;},
 
     const { genId, escapeHTML, escapeAttr, optionHTML, limpiarTexto, colorSeguro, limpiarImportado, preferenciasCalendario } = window.PlanificadorUtils || {};
     const DIAS = ['Lunes','Martes','Miércoles','Jueves','Viernes','Sábado'];
-    const BLOQUES = [
-        {n:1,inicio:'08:00',fin:'08:45',hIni:480,hFin:525},{n:2,inicio:'08:45',fin:'09:30',hIni:525,hFin:570},
-        {n:3,inicio:'09:40',fin:'10:25',hIni:580,hFin:625},{n:4,inicio:'10:25',fin:'11:10',hIni:625,hFin:670},
-        {n:5,inicio:'11:20',fin:'12:05',hIni:680,hFin:725},{n:6,inicio:'12:05',fin:'12:50',hIni:725,hFin:770},
-        {n:7,inicio:'13:15',fin:'14:00',hIni:795,hFin:840},{n:8,inicio:'14:00',fin:'14:45',hIni:840,hFin:885},
-        {n:9,inicio:'14:55',fin:'15:40',hIni:895,hFin:940},{n:10,inicio:'15:40',fin:'16:25',hIni:940,hFin:985},
-        {n:11,inicio:'16:35',fin:'17:20',hIni:995,hFin:1040},{n:12,inicio:'17:20',fin:'18:05',hIni:1040,hFin:1085},
-        {n:13,inicio:'18:30',fin:'19:10',hIni:1110,hFin:1150},{n:14,inicio:'19:10',fin:'19:50',hIni:1150,hFin:1190},
-        {n:15,inicio:'19:50',fin:'20:30',hIni:1190,hFin:1230},{n:16,inicio:'20:30',fin:'21:10',hIni:1230,hFin:1270},
-        {n:17,inicio:'21:10',fin:'21:50',hIni:1270,hFin:1310},{n:18,inicio:'21:50',fin:'22:30',hIni:1310,hFin:1350}
-    ];
+    const Jornada = window.PlanificadorJornada;
+    const BLOQUES = Jornada.paraTemporada();
+    function actualizarJornadaActiva(){
+        const ordenAnterior=BLOQUES.map(b=>b.n).join(',');
+        BLOQUES.splice(0,BLOQUES.length,...Jornada.paraTemporada(data,data.sel?.temporadaId));
+        if(ordenAnterior!==BLOQUES.map(b=>b.n).join(',')) limpiarHistorialCambios();
+    }
     const SALA_VIRTUAL_ID = '__virtual__';
     const SALA_TRO2_ID = '__tro2__';
     const DOCENTE_NN_ID = '__docente_nn__';
@@ -709,6 +705,7 @@ get vincularSeccionAGrupo(){return vincularSeccionAGrupo;},
     const Reportes = window.PlanificadorReportes.create({
         getData: () => data,
         DIAS,
+        BLOQUES,
         SALA_VIRTUAL_ID,
         SALA_TRO2_ID,
         DOCENTE_NN_ID,
@@ -951,6 +948,9 @@ get vincularSeccionAGrupo(){return vincularSeccionAGrupo;},
         refrescarTodo,
         cerrarModal,
         cerrarFlotante,
+        comprobarProteccionJornada:Sync.comprobarProteccionJornada,
+        actualizarJornadaActiva,
+        crearPuntoRecuperacion,
         renderDashboard:()=>{ if(tabActivaEs('dashboard')) renderDashboard(); },
         detectarConflictos:()=>{ if(tabActivaEs('dashboard')) detectarConflictos(); },
         escapeAttr,
@@ -972,15 +972,16 @@ get vincularSeccionAGrupo(){return vincularSeccionAGrupo;},
         ir:accion=>{
             if(accion==='temporadas'){ Configuracion.abrirGestionTemporadas(); document.querySelector('#tempNombre_0')?.focus(); return; }
             if(accion==='ajustes'){ Configuracion.abrirEspecialidadesGuiadas(); return; }
+            if(['perfil','limites','auto','motor'].includes(accion)){ abrirConfiguracion(accion); return; }
             if(Object.hasOwn(PANEL_POR_TAB,accion)&&activarTab(accion)) document.querySelector(`.tab-btn[data-tab="${accion}"]`)?.focus();
         },
         hayEspecialidades:()=>data.configuracion?.especialidades?.some(e=>String(e).trim()),
         objetivo:(accion,guardar)=>{
-            const objetivos={temporadas:'#tempNombre_0',ajustes:guardar?'#btnGuardarConfig':'#cfgAgregarEspecialidad',secciones:!data.carreras.length?'#btnNuevaCarrera':!data.niveles.length?'.btn-nuevo-nivel':!data.secciones.length?'.btn-nueva-seccion':'#btnNuevaCarrera',asignaturas:'#btnNuevaAsignatura',docentes:'#btnNuevoDocente',salas:'#btnNuevaSala',planificacion:'#planArea',vistaHorarios:'#vistaBusqueda'};
+            const objetivos={temporadas:'#tempNombre_0',perfil:'#cfgPerfilNombre',limites:'#cfgBloquesDiarios',auto:'#cfgAutoEstrategia',motor:'#btnAbrirMotorPlanificacion',ajustes:guardar?'#btnGuardarConfig':'#cfgAgregarEspecialidad',secciones:!data.carreras.length?'#btnNuevaCarrera':!data.niveles.length?'.btn-nuevo-nivel':!data.secciones.length?'.btn-nueva-seccion':'#btnNuevaCarrera',asignaturas:'#btnNuevaAsignatura',docentes:'#btnNuevoDocente',salas:'#btnNuevaSala',planificacion:'#planArea',vistaHorarios:'#vistaBusqueda'};
             const el=document.querySelector(objetivos[accion]);
             return el?.getClientRects().length&&!el.closest('.closing')?el:null;
         },
-        cerrarDestino:accion=>{if(['ajustes','temporadas'].includes(accion)&&document.querySelector('#modalOverlay'))cerrarModal();},
+        cerrarDestino:accion=>{if(['ajustes','temporadas','perfil','limites','auto','motor'].includes(accion)&&document.querySelector('#modalOverlay'))cerrarModal();},
         fin:()=>toast('Recorrido finalizado. Puedes retomar los pasos pendientes desde Ayuda.','info')
     });
     new MutationObserver(()=>guiaInicial?.alCambiarModal()).observe(document.getElementById('modalContainer'),{childList:true});
@@ -1049,9 +1050,13 @@ get vincularSeccionAGrupo(){return vincularSeccionAGrupo;},
                         </select>
                     </div>
                     <div class="modal-actions">
-                        <button class="btn btn-primary" id="btnConfirmarTemporadaInicial">Usar esta temporada</button>
+                        <button class="btn" id="btnCancelarTemporadaInicial" data-window-dismiss type="button">Ahora no</button>
+                        <button class="btn btn-primary" id="btnConfirmarTemporadaInicial" type="button">Usar esta temporada</button>
                     </div>
                 </div></div>`;
+            const cancelar=()=>{modal.innerHTML='';resolve(false);};
+            document.getElementById('btnCancelarTemporadaInicial').onclick=cancelar;
+            document.getElementById('inicioTemporadaSelect').focus();
             document.getElementById('btnConfirmarTemporadaInicial').onclick=()=>{
                 const id=document.getElementById('inicioTemporadaSelect')?.value||actual;
                 if(id&&id!==data.sel.temporadaId) switchTemporada(id);
@@ -1381,6 +1386,8 @@ get vincularSeccionAGrupo(){return vincularSeccionAGrupo;},
     function normalizarDatos() {
         data.configuracion = Object.assign(JSON.parse(JSON.stringify(CONFIG_DEFAULT)), data.configuracion || {});
         data.preferenciasCalendario=preferenciasCalendario(data);
+        if(data.jornadasPorTemporada) data.jornadasPorTemporada=Jornada.normalizarMapa(data);
+        actualizarJornadaActiva();
         ordenarTemporadas();
         data.configuracion.dashboard = Object.assign({}, CONFIG_DEFAULT.dashboard, data.configuracion.dashboard || {});
         if(!data.configuracion.perfilesUsuarios || typeof data.configuracion.perfilesUsuarios!=='object' || Array.isArray(data.configuracion.perfilesUsuarios)) data.configuracion.perfilesUsuarios={};
@@ -1741,7 +1748,7 @@ get vincularSeccionAGrupo(){return vincularSeccionAGrupo;},
                     <div class="modal-actions split-actions">
                         <div></div>
                         <div class="action-right">
-                            <button class="btn" id="criticalCancel" type="button">${escapeHTML(cfg.cancelarTexto)}</button>
+                            <button class="btn" id="criticalCancel" data-window-dismiss type="button">${escapeHTML(cfg.cancelarTexto)}</button>
                             <button class="btn ${cfg.peligro?'btn-danger':'btn-primary'}" id="criticalConfirm" type="button">${escapeHTML(cfg.confirmarTexto)}</button>
                         </div>
                     </div>
@@ -1878,7 +1885,9 @@ get vincularSeccionAGrupo(){return vincularSeccionAGrupo;},
         return frag;
     }
     function createTimeCell(b){
-        const t=document.createElement('div'); t.className='grid-time'; t.innerHTML=`B${b.n}<br>${b.inicio}-${b.fin}`; return t;
+        const t=document.createElement('div'); t.className='grid-time';
+        t.innerHTML=`<span class="jornada-etiqueta" title="${escapeAttr(b.etiqueta||b.nombre||`B${b.n}`)}">${escapeHTML(b.etiqueta||b.nombre||`B${b.n}`)}<br>${b.inicio}-${b.fin}</span>`;
+        return t;
     }
 
     function actualizarModoPlanificacionUI(){
@@ -2023,6 +2032,10 @@ get vincularSeccionAGrupo(){return vincularSeccionAGrupo;},
         return elemento._planhorClosing;
     }
 
+    document.addEventListener('planhor:cerrar-ventana',e=>{
+        if(e.detail instanceof HTMLElement&&e.detail.matches('.modal-overlay')) cerrarFlotante(e.detail);
+    });
+
     function cerrarModal(){
         const contenedor=document.getElementById('modalContainer');
         const overlay=contenedor?.querySelector('.modal-overlay');
@@ -2092,6 +2105,12 @@ get vincularSeccionAGrupo(){return vincularSeccionAGrupo;},
         if (!validarDatosImportados(limpio)) return null;
         limpio.configuracion = Object.assign({}, JSON.parse(JSON.stringify(CONFIG_DEFAULT)), limpio.configuracion);
         limpio.preferenciasCalendario=preferenciasCalendario(limpio);
+        if(limpio.jornadasPorTemporada){
+            const mapa=Jornada.normalizarMapa(limpio);
+            if(Object.keys(mapa).length!==Object.keys(limpio.jornadasPorTemporada).length||Jornada.inconsistencias({...limpio,jornadasPorTemporada:mapa}).length) return null;
+            limpio.jornadasPorTemporada=mapa;
+        }
+        if(limpio.sel?.temporadaId&&limpio.jornadasPorTemporada?.[limpio.sel.temporadaId]&&Jornada.fueraDeJornada(limpio,Jornada.paraTemporada(limpio,limpio.sel.temporadaId)).length) return null;
         limpio.modoPlan=false;
         limpio.temporadas = Array.isArray(limpio.temporadas) ? limpio.temporadas.map(t=>({
             id:limpiarTexto(t.id)||genId(),
@@ -2159,7 +2178,7 @@ get vincularSeccionAGrupo(){return vincularSeccionAGrupo;},
                 bloque:Number(b.bloque),
                 tipoPresencial:b.tipoPresencial!==false,
                 salaId:b.tipoPresencial===false?SALA_VIRTUAL_ID:(limpiarTexto(b.salaId)||SALA_TRO2_ID)
-            })).filter(b=>Number.isInteger(b.dia)&&b.dia>=0&&b.dia<DIAS.length&&Number.isInteger(b.bloque)&&b.bloque>=1&&b.bloque<=BLOQUES.length):[],
+            })).filter(b=>Number.isInteger(b.dia)&&b.dia>=0&&b.dia<DIAS.length&&Number.isInteger(b.bloque)&&b.bloque>=1&&b.bloque<=Jornada.MAX_ID):[],
             creadoEn:limpiarTexto(c.creadoEn,80),
             actualizadoEn:limpiarTexto(c.actualizadoEn,80)
         })).filter(c=>c.docenteId&&c.codigo&&c.nombre):[];
@@ -2237,7 +2256,7 @@ get vincularSeccionAGrupo(){return vincularSeccionAGrupo;},
                 razones:Array.isArray(p.explicacionAuto.razones)?p.explicacionAuto.razones.map(r=>limpiarTexto(r,160)).filter(Boolean).slice(0,5):[],
                 generadoEn:limpiarTexto(p.explicacionAuto.generadoEn,80)
             }:null
-        })).filter(p=>p.seccionId&&p.asignaturaId&&p.docenteId&&p.salaId&&Number.isInteger(p.dia)&&p.dia>=0&&p.dia<DIAS.length&&Number.isInteger(p.bloque)&&p.bloque>=1&&p.bloque<=BLOQUES.length);
+        })).filter(p=>p.seccionId&&p.asignaturaId&&p.docenteId&&p.salaId&&Number.isInteger(p.dia)&&p.dia>=0&&p.dia<DIAS.length&&Number.isInteger(p.bloque)&&p.bloque>=1&&p.bloque<=Jornada.MAX_ID);
         limpio.gruposDictacion = Array.isArray(limpio.gruposDictacion) ? limpio.gruposDictacion.map(normalizarGrupoDictacion) : [];
         limpio.gestorSecciones = normalizarGestorSeccionesData(limpio.gestorSecciones);
         return limpio;
@@ -3284,6 +3303,8 @@ get vincularSeccionAGrupo(){return vincularSeccionAGrupo;},
         const keyLower = String(e.key||'').toLowerCase();
         const searchPair = getActiveSearchPair();
 
+        if(document.querySelector('#jornadaDialog[open]')) return;
+        if(e.key==='Escape'&&document.getElementById('inicioTemporadaSelect')){ e.preventDefault(); document.getElementById('btnCancelarTemporadaInicial')?.click(); return; }
         const ayuda=document.getElementById('helpOverlay');
         if(ayuda){
             if(e.key==='Escape'){e.preventDefault(); ayuda.querySelector('#btnCerrarAyuda')?.click();}
@@ -3413,7 +3434,7 @@ get vincularSeccionAGrupo(){return vincularSeccionAGrupo;},
     }
 
     window._planhorStartupSync?.set('Preparando datos de la app...');
-    cargar().then(()=>pedirTemporadaInicialSiHaceFalta()).then(()=>{
+    cargar().then(async()=>{
         window._planhorStartupSync?.set('Cargando módulos...');
         inicializarModuloSeguro('Reportes',()=>Reportes.init());
         inicializarModuloSeguro('Ficha Docente',()=>FichaDocente.init());
@@ -3425,16 +3446,26 @@ get vincularSeccionAGrupo(){return vincularSeccionAGrupo;},
         inicializarAnimacionesResultados();
         refrescarInicial();
         document.getElementById('btnAyudaContextual')?.addEventListener('click',()=>abrirCentroAyuda('modulo'));
+        await window._planhorStartupSync?.completar();
+        if(await pedirTemporadaInicialSiHaceFalta()) refrescarInicial();
         const areas=['carreras','niveles','secciones','asignaturas','planificaciones','cargasExternasDocente'];
         const hayTrabajo=[data,...Object.values(data.temporadaData||{})].some(t=>areas.some(k=>t?.[k]?.length)||t?.docentes?.some(d=>d.id!==DOCENTE_NN_ID)||t?.salas?.some(s=>s.id!==SALA_VIRTUAL_ID&&s.id!==SALA_TRO2_ID));
         if(guiaInicial&&!guiaInicial.leer().visto&&!data._revisionId&&!data._version&&!hayTrabajo){
             guiaInicial.guardar(0);
             abrirCentroAyuda();
         }
-        window._planhorStartupSync?.completar();
     }).catch(error=>{
         console.error('No se pudo iniciar Planhor:', error);
         window._planhorStartupSync?.hide();
+        if(error?.message==='inicio-sincronizacion-cancelado'){
+            const aviso=document.getElementById('startupError');
+            if(aviso){
+                aviso.querySelector('[role="alert"]').textContent='Se canceló la conexión. No se cargaron datos locales ni se modificaron datos en la nube.';
+                aviso.style.display='flex';
+                document.getElementById('btnReintentarArranque')?.focus();
+                return;
+            }
+        }
         mostrarErrorTecnico?.({
             titulo:'No se pudo iniciar Planhor',
             mensaje:'La app no terminó el arranque seguro. Recarga la página antes de editar datos.',

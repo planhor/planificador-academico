@@ -52,7 +52,7 @@
                             <h3 id="planhorAyudaTitulo">Ayuda de Planificador Académico</h3>
                             <p>Guía práctica para cargar datos, planificar, optimizar, revisar y respaldar tu trabajo.</p>
                         </div>
-                        <button class="btn btn-sm" id="btnCerrarAyuda" type="button">Cerrar</button>
+                        <button class="floating-close" id="btnCerrarAyuda" data-window-close type="button" aria-label="Cerrar ventana" title="Cerrar ventana"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
                     </div>
                     <div class="help-layout">
                         <nav class="help-nav">
@@ -103,6 +103,7 @@
                                 <p>En una carrera, <strong>Área</strong> y <strong>Especialidad</strong> son campos distintos: el área agrupa carreras en Secciones y Planificación; la especialidad se elige por separado. Una nueva área escrita al guardar una carrera puede incorporarse a la lista; algunas áreas también pueden agregarse desde el Gestor. Revisa la lista antes de añadirlas manualmente.</p>
                                 <ul>
                                     <li><strong>Bloques diarios máximos:</strong> carga total máxima diaria del docente. Incluye bloques presenciales y virtuales.</li>
+                                    <li><strong>Bloques máximos por temporada:</strong> tope de carga docente para el periodo de trabajo.</li>
                                     <li><strong>Horas de descanso:</strong> mínimo entre el último bloque de un día y el primero del siguiente para un docente.</li>
                                     <li><strong>Sábado hasta bloque:</strong> límite general para planificación de sábado, salvo reglas específicas ya modeladas.</li>
                                     <li><strong>Criterios del solver:</strong> permite decidir qué pesa más al optimizar: topes, compactación, ventanas, recursos, virtuales, etc.</li>
@@ -177,6 +178,7 @@
                             <section id="ayuda-planificador">
                                 <h4>Planificador</h4>
                                 <p>Es la vista principal para asignar bloques manualmente y revisar la grilla por carrera, nivel, jornada y sección.</p>
+                                <p>En Ajustes de la app → Semana ideal → Jornada y bloques puedes agregar, quitar o editar bloques de la temporada activa sin mover las clases. Para quitar un bloque ocupado, reasigna primero sus clases o cargas externas.</p>
                                 <ul>
                                     <li>Activa modo planificación antes de crear o eliminar bloques.</li>
                                     <li>Selecciona asignatura, docente, sala y tipo antes de asignar.</li>
@@ -301,7 +303,7 @@
                             <h3>Desarrollo de Planificador Académico</h3>
                             <p>Información técnica y funcional del proyecto Planhor.</p>
                         </div>
-                        <button class="btn btn-sm" id="btnCerrarDesarrollo" type="button">Cerrar</button>
+                        <button class="floating-close" id="btnCerrarDesarrollo" data-window-close type="button" aria-label="Cerrar ventana" title="Cerrar ventana"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
                     </div>
                     <div class="help-layout">
                         <nav class="help-nav">
@@ -486,6 +488,7 @@
             const cont=raiz.querySelector('#cfgEspecialidades'), agregar=raiz.querySelector('#cfgAgregarEspecialidad');
             const editor=raiz.querySelector('#cfgEditorEspecialidad'), nombre=raiz.querySelector('#cfgNombreEspecialidad'), aviso=raiz.querySelector('#cfgAvisoEspecialidad');
             function pintar(){
+                cont.dataset.listaEspecialidades=JSON.stringify(lista);
                 cont.innerHTML=lista.map((e,i)=>`<span class="item-chip">${ctx.escapeHTML(e)} <button type="button" class="btn btn-xs btn-eliminar-esp" data-idx="${i}" aria-label="Quitar ${ctx.escapeAttr(e)}">×</button></span>`).join('')||'<p>No hay especialidades registradas.</p>';
                 cont.querySelectorAll('.btn-eliminar-esp').forEach(btn=>btn.onclick=()=>{lista.splice(Number(btn.dataset.idx),1);pintar();agregar.focus();alCambiar?.();});
             }
@@ -537,7 +540,218 @@
             };
         }
 
-        function abrirConfiguracion(){
+        function abrirJornada(){
+            const data=getData();
+            const id=data.sel?.temporadaId;
+            const temporada=data.temporadas?.find(t=>t.id===id);
+            if(!temporada) return ctx.toast('Selecciona o crea una temporada antes de editar la jornada.','info');
+            const jornada=window.PlanificadorJornada;
+            const etiqueta=t=>`${window.PlanificadorUtils.etiquetaTemporada(t,data)} ${t.anio}`;
+            const originales=jornada.paraTemporada(data,id);
+            const registroVigente=()=>jornada.registro(jornada.paraTemporada(data,id),data.jornadasPorTemporada?.[id]?.siguienteId);
+            const original=registroVigente(), base=JSON.stringify(original);
+            let siguiente=original.siguienteId;
+            const cuenta=window._fb?.auth?.currentUser?.uid;
+            const sigueVigente=()=>getData()===data&&data.sel?.temporadaId===id&&cuenta===window._fb?.auth?.currentUser?.uid&&JSON.stringify(registroVigente())===base;
+            const dialog=document.createElement('dialog');
+            dialog.className='jornada-dialog';
+            dialog.id='jornadaDialog';
+            dialog.setAttribute('aria-labelledby','jornadaTitulo');
+            dialog.innerHTML=`<form class="jornada-panel">
+                <header class="modal-header modal-header-close"><button class="floating-close" data-window-close type="button" aria-label="Cerrar jornada" title="Cerrar jornada"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button><h3 id="jornadaTitulo">Jornada y bloques</h3>
+                    <p>Semana ideal · ${ctx.escapeHTML(etiqueta(temporada))}</p>
+                    <p>Agrega, quita o edita bloques sin renumerar los demás. Los bloques nuevos heredan la franja del bloque anterior y empiezan sin disponibilidad docente. Deja el nombre vacío para que se numere según su posición. Para crear una pausa, deja tiempo libre entre dos bloques.</p>
+                </header>
+                <div class="jornada-opciones">
+                    <label>Insertar después de<select class="form-select" data-jornada-posicion></select></label>
+                    <button class="btn btn-primary btn-sm" type="button" data-jornada-agregar>+ Agregar bloque</button>
+                    <details><summary>Copiar o restaurar horario</summary><div class="jornada-opciones">
+                        <label>Copiar desde otra temporada<select class="form-select" data-jornada-origen>
+                            <option value="">Seleccionar temporada</option>${data.temporadas.filter(t=>t.id!==id).map(t=>ctx.optionHTML(t.id,etiqueta(t))).join('')}
+                        </select></label>
+                        <button class="btn btn-sm" type="button" data-jornada-copiar disabled>Cargar al borrador</button>
+                        <button class="btn btn-sm" type="button" data-jornada-base>Restaurar horario inicial</button>
+                    </div></details>
+                </div>
+                <div class="jornada-tabla"><table><thead><tr><th scope="col">Orden</th><th scope="col">Nombre</th><th scope="col">Inicio</th><th scope="col">Término</th><th scope="col">Minutos</th><th scope="col">Acción</th></tr></thead><tbody></tbody></table></div>
+                <footer class="jornada-pie">
+                    <p data-jornada-estado role="status"></p>
+                    <label data-jornada-aviso hidden><input type="checkbox" data-jornada-confirmar> Entiendo que cambiará la hora de asignaciones existentes.</label>
+                    <div class="config-help-actions"><button class="btn" type="button" data-jornada-cancelar>Cancelar</button><button class="btn btn-primary" type="submit">Guardar jornada</button></div>
+                </footer></form>`;
+            document.body.append(dialog);
+            const form=dialog.querySelector('form');
+            const buscar=nombre=>form.querySelector(`[data-jornada-${nombre}]`);
+            const estado=buscar('estado'), aviso=buscar('aviso'), confirmar=buscar('confirmar'), posicion=buscar('posicion');
+            const origen=buscar('origen'), copiar=buscar('copiar'), agregar=buscar('agregar');
+            const tabla=form.querySelector('tbody'), guardar=form.querySelector('[type="submit"]');
+            let filas=[], guardando=false, proteccion=null;
+            const ordenDe=(bloques,n)=>bloques.findIndex(b=>b.n===Number(n));
+            const tituloBloque=(b,i)=>`Bloque ${i+1}${jornada.esNombreAutomatico(b)?'':` · ${b.nombre}`}`;
+            const referenciaVisible=n=>{
+                const i=ordenDe(originales,n);
+                return i<0?'Bloque fuera de la jornada':tituloBloque(originales[i],i);
+            };
+            const leer=()=>filas.map(({n,referencia,campos})=>({n,referencia,nombre:campos.nombre.value.trim()||`B${n}`,inicio:campos.inicio.value,fin:campos.fin.value}));
+            function describirOcupacion(planes){
+                const dias=['lunes','martes','miércoles','jueves','viernes','sábado'];
+                return planes.slice(0,3).map(p=>`${dias[p.dia]||'Día sin identificar'} · ${referenciaVisible(p.bloque)} · ${p.externa?(p.nombre||'Carga externa'):(data.asignaturas?.find(a=>a.id===p.asignaturaId)?.nombre||'Clase asignada')}`).join('; ')+(planes.length>3?'…':'');
+            }
+            function avisoOcupado(planes){
+                return `No se puede quitar: hay ${planes.length} asignación(es). Reasigna primero: ${describirOcupacion(planes)}.`;
+            }
+            function revisar(){
+                const resultado=jornada.validar(leer());
+                const vigente=sigueVigente();
+                const impacto=resultado.bloques&&vigente?jornada.impacto(data,originales,resultado.bloques):{afectados:0,descansos:0};
+                const ocupadas=resultado.bloques?jornada.fueraDeJornada(data,resultado.bloques):[];
+                const cambio=resultado.bloques&&JSON.stringify(jornada.serializar(resultado.bloques))!==JSON.stringify(original.bloques);
+                aviso.hidden=!impacto.afectados||!!impacto.descansos||!!ocupadas.length;
+                const error=resultado.mensaje?.replace(/\bB([0-9]+)\b/g,(texto,n)=>{
+                    const orden=ordenDe(filas,n);
+                    return orden<0?texto:`Bloque ${orden+1}`;
+                });
+                estado.textContent=proteccion===null?'Comprobando la compatibilidad de escritura…':!proteccion?'Solo lectura: el servidor todavía no confirma el bloqueo de versiones anteriores.':!vigente?'La jornada o la temporada cambió. Cierra y vuelve a abrir el editor.':error||(ocupadas.length?avisoOcupado(ocupadas):impacto.descansos?`No se puede guardar: el cambio reduce el descanso por debajo del mínimo configurado en ${impacto.descansos} caso(s).`:impacto.afectados?`Cambiará el horario de ${impacto.afectados} asignación(es), sin moverlas de bloque.`:cambio?'Cambios sin guardar.':'Sin cambios.');
+                guardar.disabled=guardando||!proteccion||!vigente||!cambio||!!ocupadas.length||!!impacto.descansos||(!aviso.hidden&&!confirmar.checked);
+                return resultado.bloques;
+            }
+            function cargar(bloques,seleccion){
+                tabla.innerHTML=bloques.map((b,i)=>`<tr data-jornada-fila="${b.n}"><th scope="row" title="Identificador interno: B${b.n}">${i+1}</th>
+                    <td><input class="form-input" aria-label="Nombre del bloque ${i+1}" placeholder="Bloque ${i+1}" data-campo="nombre" maxlength="32"></td>
+                    <td><input class="form-input" aria-label="Inicio del bloque ${i+1}" data-campo="inicio" type="time" required></td>
+                    <td><input class="form-input" aria-label="Término del bloque ${i+1}" data-campo="fin" type="time" required></td>
+                    <td><input class="form-input" aria-label="Duración del bloque ${i+1} en minutos" data-campo="duracion" type="number" min="1" max="1439" required></td>
+                    <td><button class="btn btn-sm" type="button" data-jornada-quitar="${b.n}" aria-label="Quitar bloque ${i+1}">Quitar</button></td>
+                </tr>`).join('');
+                filas=[...tabla.rows].map((tr,i)=>{
+                    const b=bloques[i];
+                    const campos=Object.fromEntries([...tr.querySelectorAll('[data-campo]')].map(input=>[input.dataset.campo,input]));
+                    for(const clave of ['inicio','fin']) campos[clave].value=b[clave];
+                    campos.nombre.value=jornada.esNombreAutomatico(b)?'':b.nombre;
+                    const minutos=jornada.aMinutos(b.fin)-jornada.aMinutos(b.inicio);
+                    campos.duracion.value=minutos>0?minutos:'';
+                    return {n:b.n,referencia:b.referencia,campos};
+                });
+                posicion.innerHTML=ctx.optionHTML('inicio','Al inicio')+bloques.map((b,i)=>ctx.optionHTML(b.n,tituloBloque(b,i))).join('');
+                posicion.value=String(seleccion??bloques.at(-1)?.n??'inicio');
+                agregar.disabled=!proteccion||bloques.length>=jornada.MAX_BLOQUES||siguiente>jornada.MAX_ID;
+                posicion.disabled=!proteccion;
+                origen.disabled=!proteccion;
+                copiar.disabled=!proteccion||!origen.value;
+                buscar('base').disabled=!proteccion;
+                tabla.querySelectorAll('input,button').forEach(el=>{el.disabled=!proteccion;});
+                confirmar.checked=false;
+                revisar();
+            }
+            tabla.addEventListener('input',e=>{
+                const clave=e.target.dataset.campo;
+                const campos=filas.find(f=>f.n===Number(e.target.closest('tr')?.dataset.jornadaFila))?.campos;
+                if(!clave||!campos) return;
+                const inicio=jornada.aMinutos(campos.inicio.value);
+                if(clave==='duracion') campos.fin.value=campos.duracion.valueAsNumber>0?jornada.aHora(inicio+campos.duracion.valueAsNumber):'';
+                if(clave==='inicio'||clave==='fin'){
+                    const minutos=jornada.aMinutos(campos.fin.value)-inicio;
+                    campos.duracion.value=minutos>0?minutos:'';
+                }
+                if(clave==='nombre'){
+                    const actuales=leer();
+                    const i=ordenDe(actuales,Number(e.target.closest('tr').dataset.jornadaFila));
+                    const opcion=[...posicion.options].find(o=>o.value===String(actuales[i]?.n));
+                    if(opcion) opcion.textContent=tituloBloque(actuales[i],i);
+                }
+                confirmar.checked=false;
+                revisar();
+            });
+            tabla.addEventListener('click',e=>{
+                const boton=e.target.closest('[data-jornada-quitar]');
+                if(!boton) return;
+                const n=Number(boton.dataset.jornadaQuitar), bloques=leer();
+                if(bloques.length===1){estado.textContent='Conserva al menos un bloque en la jornada.'; return;}
+                const ocupadas=jornada.planesConBloque(data).filter(p=>Number(p.bloque)===n);
+                if(ocupadas.length){estado.textContent=avisoOcupado(ocupadas); return;}
+                const restantes=bloques.filter(b=>b.n!==n);
+                cargar(restantes,Number(posicion.value)===n?undefined:posicion.value);
+                agregar.focus();
+            });
+            agregar.onclick=()=>{
+                const bloques=leer(), despues=bloques.findIndex(b=>String(b.n)===posicion.value);
+                if(siguiente>jornada.MAX_ID||bloques.length>=jornada.MAX_BLOQUES) return;
+                const nuevo=jornada.sugerir(bloques,despues,siguiente++);
+                bloques.splice(despues+1,0,nuevo);
+                cargar(bloques,nuevo.n);
+                filas.find(f=>f.n===nuevo.n)?.campos.nombre.focus();
+                if(!nuevo.fin) estado.textContent='No hay espacio libre en esa posición. Ajusta las horas de los bloques vecinos antes de guardar.';
+            };
+            function reemplazarBorrador(fuente){
+                const legados=new Set(leer().filter(b=>b.n<=18).map(b=>b.n));
+                const faltantes=fuente.filter(b=>b.n>18||(!legados.has(b.n)&&!originales.some(x=>x.n===b.n))).length;
+                if(faltantes&&siguiente+faltantes-1>jornada.MAX_ID){estado.textContent='No hay suficientes identificadores nuevos en esta temporada.';return;}
+                const copia=fuente.map(b=>b.n<=18&&(legados.has(b.n)||originales.some(x=>x.n===b.n))?b:{...b,n:siguiente++,referencia:b.referencia??b.n});
+                const ocupadas=jornada.fueraDeJornada(data,copia);
+                if(ocupadas.length){estado.textContent=avisoOcupado(ocupadas);return;}
+                cargar(copia);
+            }
+            origen.onchange=()=>{copiar.disabled=!proteccion||!origen.value;};
+            copiar.onclick=()=>{if(origen.value) reemplazarBorrador(jornada.paraTemporada(data,origen.value));};
+            buscar('base').onclick=()=>reemplazarBorrador(jornada.paraTemporada());
+            confirmar.onchange=revisar;
+            dialog.addEventListener('cancel',e=>{if(guardando)e.preventDefault();});
+            const cerrar=()=>{dialog.close(); dialog.remove();};
+            dialog.addEventListener('close',()=>dialog.remove(),{once:true});
+            const cancelar=()=>{if(!guardando)cerrar();};
+            buscar('cancelar').onclick=cancelar;
+            form.querySelector('[data-window-close]').onclick=cancelar;
+            form.onsubmit=async e=>{
+                e.preventDefault();
+                const bloques=revisar();
+                if(guardar.disabled||!bloques) return;
+                const estructura=JSON.stringify(bloques.map(b=>b.n))!==JSON.stringify(originales.map(b=>b.n));
+                const impactoInicial=jornada.impacto(data,originales,bloques);
+                guardando=true;
+                guardar.disabled=true;
+                form.inert=true;
+                estado.textContent='Verificando compatibilidad antes de guardar…';
+                proteccion=await ctx.comprobarProteccionJornada();
+                if(!proteccion||!sigueVigente()||jornada.fueraDeJornada(data,bloques).length){
+                    guardando=false;
+                    form.inert=false;
+                    cargar(bloques,posicion.value);
+                    return;
+                }
+                estado.textContent='Guardando jornada…';
+                if(estructura||impactoInicial.afectados){
+                    let respaldo=false;
+                    try{respaldo=await ctx.crearPuntoRecuperacion('antes_de_editar_jornada');}catch(_){respaldo=false;}
+                    const impactoActual=jornada.impacto(data,originales,bloques);
+                    if(!respaldo||!sigueVigente()||jornada.fueraDeJornada(data,bloques).length||impactoActual.descansos||impactoActual.afectados!==impactoInicial.afectados){
+                        guardando=false;
+                        form.inert=false;
+                        confirmar.checked=false;
+                        revisar();
+                        if(!respaldo) estado.textContent='No se pudo crear un punto de recuperación. No se aplicaron los cambios.';
+                        return;
+                    }
+                }
+                data.jornadasPorTemporada={...(data.jornadasPorTemporada||{}),[id]:jornada.registro(bloques,siguiente)};
+                ctx.actualizarJornadaActiva();
+                ctx.refrescarTodo();
+                let ok=false;
+                try{ok=await ctx.guardar({motivo:'editar_jornada'});}catch(_){ok=false;}
+                cerrar();
+                ctx.toast(ok?'Jornada guardada.':'Jornada aplicada en esta sesión; no se confirmó la sincronización. Revisa el estado de guardado.',ok?'success':'error');
+            };
+            cargar(originales);
+            dialog.showModal();
+            ctx.comprobarProteccionJornada().then(ok=>{
+                if(!dialog.isConnected) return;
+                proteccion=ok;
+                cargar(originales);
+            });
+        }
+
+        function abrirConfiguracion(pasoGuiado){
+            const titulosGuiados={perfil:'Perfil y país',limites:'Límites de planificación',auto:'Auto-planificación',motor:'Motor de planificación'};
+            const paso=Object.hasOwn(titulosGuiados,pasoGuiado)?pasoGuiado:null;
             const data = getData();
             const {preferenciasCalendario}=window.PlanificadorUtils;
             const cfgInicial=JSON.stringify(data.configuracion||{});
@@ -716,7 +930,7 @@
             const cambiosCriticosConfiguracion=(prev,next)=>{
                 const cambios=[];
                 if(Number(prev.bloquesDiariosMax)!==Number(next.bloquesDiariosMax)) cambios.push(`Bloques diarios máximos: ${prev.bloquesDiariosMax} → ${next.bloquesDiariosMax}`);
-                if(Number(prev.bloquesSemestralesMax)!==Number(next.bloquesSemestralesMax)) cambios.push(`Bloques semestrales máximos: ${prev.bloquesSemestralesMax} → ${next.bloquesSemestralesMax}`);
+                if(Number(prev.bloquesSemestralesMax)!==Number(next.bloquesSemestralesMax)) cambios.push(`Bloques máximos por temporada: ${prev.bloquesSemestralesMax} → ${next.bloquesSemestralesMax}`);
                 if(Number(prev.horasDescanso)!==Number(next.horasDescanso)) cambios.push(`Horas mínimas de descanso: ${prev.horasDescanso} → ${next.horasDescanso}`);
                 if(Number(prev.sabadoHastaBloque)!==Number(next.sabadoHastaBloque)) cambios.push(`Sábado hasta bloque: B${prev.sabadoHastaBloque} → B${next.sabadoHastaBloque}`);
                 const clavesDuras=['topesDuros','bloquesFaltantes','disponibilidadDocente','topesSala','topesSeccion','respetoJornada','descansoDocente','onlineTeams'];
@@ -953,8 +1167,8 @@
             document.getElementById('modalContainer').innerHTML=`
             <div class="modal-overlay" id="modalOverlay"><div class="modal">
                 <div class="modal-header">
-                    <h3>Configuración</h3>
-                    <p>Ajustes generales del planificador.</p>
+                    <h3>${paso?titulosGuiados[paso]:'Configuración'}</h3>
+                    ${paso?'':'<p>Ajustes generales del planificador.</p>'}
                 </div>
                 <div class="config-section config-help-entry">
                     <div>
@@ -962,7 +1176,7 @@
                         <p>Abre guías completas de uso y documentación del proceso de creación de la app.</p>
                     </div>
                     <div class="config-help-actions">
-                        <button class="btn btn-sm" id="btnIrEspecialidades" type="button">Especialidades</button>
+
                         <button class="btn btn-primary btn-sm" id="btnAbrirAyudaApp" type="button">Ayuda</button>
                         <button class="btn btn-sm" id="btnAbrirDesarrolloApp" type="button">Desarrollo</button>
                     </div>
@@ -970,12 +1184,12 @@
                 <div class="config-section">
                     <h4>Planificación</h4>
                     <div class="form-row">
-                        <div class="form-group"><label class="form-label">Bloques diarios máximos</label><input class="form-input" type="number" id="cfgBloquesDiarios" value="${cfg.bloquesDiariosMax}" min="1"></div>
-                        <div class="form-group"><label class="form-label">Bloques semestrales máximos</label><input class="form-input" type="number" id="cfgBloquesSemestral" value="${cfg.bloquesSemestralesMax}" min="1"></div>
+                        <div class="form-group"><label class="form-label" for="cfgBloquesDiarios">Bloques diarios máximos</label><input class="form-input" type="number" id="cfgBloquesDiarios" value="${cfg.bloquesDiariosMax}" min="1"><small>Tope diario por docente.</small></div>
+                        <div class="form-group"><label class="form-label" for="cfgBloquesSemestral">Bloques máximos por temporada</label><input class="form-input" type="number" id="cfgBloquesSemestral" value="${cfg.bloquesSemestralesMax}" min="1"><small>Tope de carga docente para la temporada.</small></div>
                     </div>
                     <div class="form-row">
-                        <div class="form-group"><label class="form-label">Horas mínimas de descanso (0 desactiva)</label><input class="form-input" type="number" id="cfgHorasDescanso" value="${cfg.horasDescanso}" min="0"></div>
-                        <div class="form-group"><label class="form-label">Sábado hasta bloque</label><input class="form-input" type="number" id="cfgSabadoBloque" value="${cfg.sabadoHastaBloque}" max="18" min="1"></div>
+                        <div class="form-group"><label class="form-label" for="cfgHorasDescanso">Horas mínimas de descanso (0 desactiva)</label><input class="form-input" type="number" id="cfgHorasDescanso" value="${cfg.horasDescanso}" min="0"><small>Entre el último bloque de un día y el primero del siguiente.</small></div>
+                        <div class="form-group"><label class="form-label" for="cfgSabadoBloque">Sábado hasta bloque</label><input class="form-input" type="number" id="cfgSabadoBloque" value="${cfg.sabadoHastaBloque}" max="18" min="1"><small>Límite según la franja del horario base. Los bloques nuevos siguen la franja anterior. El uso presencial en auto-planificación se activa por separado.</small></div>
                     </div>
                     <label class="check-line"><input type="checkbox" id="cfgConfirmarElim" ${cfg.confirmarEliminacion?'checked':''}> Confirmar antes de eliminar datos</label>
                 </div>
@@ -988,6 +1202,7 @@
                             <option value="compacta" ${(cfg.autoPlanificacion||{}).estrategiaPredeterminada==='compacta'?'selected':''}>Compacta</option>
                             <option value="docente" ${(cfg.autoPlanificacion||{}).estrategiaPredeterminada==='docente'?'selected':''}>Docente preferente</option>
                         </select>
+                        ${paso==='auto'?'<small>Empieza con Balanceada si no tienes una prioridad definida. Usa Compacta para agrupar bloques o Docente preferente para priorizar esa asignación.</small>':''}
                     </div>
                     <div class="checkbox-grid">
                         <label><input type="checkbox" id="cfgAutoPrioridad" ${(cfg.autoPlanificacion||{}).usarPrioridadDocente!==false?'checked':''}> Usar prioridad docente</label>
@@ -1059,6 +1274,13 @@
                     </div>
                 </div>
                 <div class="config-section">
+                    <h4>Semana ideal</h4>
+                    <div class="config-help-entry">
+                        <p>Personaliza los nombres, horarios y duración de los bloques de la temporada activa.</p>
+                        <div class="config-help-actions"><button class="btn btn-primary btn-sm" id="btnAbrirJornada" type="button">Jornada y bloques</button></div>
+                    </div>
+                </div>
+                <div class="config-section">
                     <h4>Temas</h4>
                     <div class="config-help-entry">
                         <div>
@@ -1074,7 +1296,7 @@
                     <h4>Perfil de usuario</h4>
                     <div class="form-row">
                         <div class="form-group"><label class="form-label">Correo</label><input class="form-input" id="cfgPerfilEmail" value="${ctx.escapeAttr(emailActual)}" disabled></div>
-                        <div class="form-group"><label class="form-label">Nombre visible</label><input class="form-input" id="cfgPerfilNombre" value="${ctx.escapeAttr(perfilActual.nombre||'')}" placeholder="Ej. Coordinador Académico"></div>
+                        <div class="form-group"><label class="form-label" for="cfgPerfilNombre">Nombre visible</label><input class="form-input" id="cfgPerfilNombre" value="${ctx.escapeAttr(perfilActual.nombre||'')}" placeholder="Ej. Coordinador Académico"></div>
                     </div>
                     <p style="font-size:0.78rem;color:var(--text-secondary);margin:0;">Este nombre aparecerá en el historial de acciones junto al correo.</p>
                 </div>
@@ -1133,10 +1355,25 @@
             </div></div>`;
             document.getElementById('modalOverlay').addEventListener('click',(e)=>{if(e.target===e.currentTarget)ctx.cerrarModal();});
             document.getElementById('btnCancelarConfig').addEventListener('click',ctx.cerrarModal);
+            if(paso){
+                const modal=document.querySelector('#modalOverlay > .modal');
+                const obtener=id=>modal.querySelector('#'+id);
+                const seccion=id=>obtener(id).closest('.config-section');
+                const visible={perfil:seccion('cfgPerfilNombre'),limites:seccion('cfgBloquesDiarios'),auto:seccion('cfgAutoEstrategia'),motor:seccion('btnAbrirMotorPlanificacion')}[paso];
+                if(paso==='perfil')visible.append(obtener('cfgPaisCalendario').closest('.form-group'));
+                if(paso==='limites')obtener('cfgConfirmarElim').closest('label').hidden=true;
+                modal.querySelectorAll(':scope > .config-section').forEach(s=>s.hidden=s!==visible);
+                obtener('btnRestaurarConfig').hidden=true;
+                obtener('btnGuardarConfig').hidden=paso==='motor';
+                modal.classList.add('configuracion-guiada');
+            }
             document.getElementById('btnAbrirAyudaApp')?.addEventListener('click',()=>ctx.abrirCentroAyuda?.('manual')||abrirAyudaApp());
             document.getElementById('btnAbrirDesarrolloApp')?.addEventListener('click',abrirDesarrolloApp);
             document.getElementById('btnAbrirEditorTemas')?.addEventListener('click',abrirEditorTemas);
+            document.getElementById('btnAbrirJornada')?.addEventListener('click',abrirJornada);
             function abrirMotorPlanificacion(){
+                const firmaMotor=()=>JSON.stringify([data.configuracion?.motorSolver,data.configuracion?.solverPesos]);
+                const motorInicial=firmaMotor();
                 let draft=Object.assign({},solverDefault,cfg.solverPesos||{});
                 let motorDraft=['heuristico','matematico','hibrido'].includes(cfg.motorSolver)?cfg.motorSolver:'heuristico';
                 Object.keys(solverDefault).forEach(k=>draft[k]=normalizarNivelSolver(draft[k],solverDefault[k]));
@@ -1158,12 +1395,12 @@
                             <div class="modal motor-modal">
                                 <div class="modal-header">
                                     <h3>Motor de planificación</h3>
-                                    <p>Estos criterios guían la auto-planificación y el solver. Puedes ajustar el borrador y guardar solo si estás conforme.</p>
+                                    <p>Elige el motor predeterminado para optimizar y revisa las prioridades. Cambiarlo no modifica horarios ya planificados.</p>
                                 </div>
                                 <div class="motor-engine-selector">
                                     <div>
                                         <label class="form-label" for="cfgMotorSolver">Motor predeterminado</label>
-                                        <small>El heurístico permanece como opción segura durante la validación de GLPK.</small>
+                                        <small>Si estás empezando, conserva Heurístico y revisa la propuesta antes de aplicar.</small>
                                     </div>
                                     <select class="form-select" id="cfgMotorSolver">
                                         ${ctx.optionHTML('heuristico','Heurístico',motorDraft==='heuristico')}
@@ -1171,6 +1408,11 @@
                                         ${ctx.optionHTML('hibrido','Híbrido',motorDraft==='hibrido')}
                                     </select>
                                 </div>
+                                <ul class="motor-guia-eleccion">
+                                    <li><strong>Heurístico:</strong> genera una propuesta con reglas y prioridades. Empieza aquí si quieres iterar rápido.</li>
+                                    <li><strong>Matemático (GLPK):</strong> busca una solución con un modelo de restricciones y objetivos. Pruébalo para comparar alternativas si puedes esperar más.</li>
+                                    <li><strong>Híbrido:</strong> combina la propuesta heurística y la búsqueda matemática. Pruébalo si quieres aprovechar ambos enfoques.</li>
+                                </ul>
                                 <div class="motor-scale">
                                     <span><b>Obligatorio</b> criterio estructural</span>
                                     <span><b>Alta</b> prioridad fuerte</span>
@@ -1215,6 +1457,7 @@
                         renderMotor();
                     });
                     document.getElementById('btnGuardarMotor')?.addEventListener('click',()=>{
+                        if(data!==getData()||firmaMotor()!==motorInicial){ctx.toast('El motor cambió mientras editabas. Vuelve a abrirlo antes de guardar.','error');return;}
                         const limpio={};
                         Object.keys(solverDefault).forEach(k=>limpio[k]=normalizarNivelSolver(draft[k],solverDefault[k]));
                         cfg.solverPesos=limpio;
@@ -1222,11 +1465,11 @@
                         data.configuracion=data.configuracion||{};
                         data.configuracion.solverPesos=Object.assign({},limpio);
                         data.configuracion.motorSolver=motorDraft;
-                        ctx.guardar();
+                        const guardado=ctx.guardar();
                         ctx.renderDashboard();
                         ctx.detectarConflictos();
                         cerrar();
-                        ctx.toast('Motor de planificación actualizado','success');
+                        if(paso!=='motor'||!ctx.alGuardarDesdeGuia?.('motor',guardado))ctx.toast('Motor de planificación actualizado','success');
                     });
                 };
                 renderMotor();
@@ -1249,10 +1492,7 @@
                 ctx.toast('Configuración restaurada en borrador. Presiona Guardar cambios para aplicar.','info');
             });
             const editorEspecialidades=montarEditorEspecialidades(document.getElementById('modalOverlay'),cfg.especialidades);
-            document.getElementById('btnIrEspecialidades').onclick=()=>{
-                const boton=document.getElementById('cfgAgregarEspecialidad');
-                boton.closest('.config-section').scrollIntoView({block:'start'});boton.focus({preventScroll:true});
-            };
+
             document.querySelectorAll('.btn-limpiar-memoria-asig').forEach(btn=>btn.addEventListener('click',()=>{
                 const asigId=btn.dataset.asignatura;
                 if(!confirm('¿Limpiar la memoria de esta asignatura?')) return;
@@ -1267,6 +1507,10 @@
             });
             document.getElementById('btnGuardarConfig').addEventListener('click',async()=>{
                 if(!editorEspecialidades.confirmarEntradaTerminada())return;
+                if(paso==='limites')for(const id of ['cfgBloquesDiarios','cfgBloquesSemestral','cfgHorasDescanso','cfgSabadoBloque']){
+                    const campo=document.getElementById(id);campo.required=true;
+                    if(!campo.reportValidity())return;
+                }
                 if(cambiosExternos()) return avisarCambiosExternos();
                 const configAnterior=JSON.parse(JSON.stringify(data.configuracion||{}));
                 cfg.bloquesDiariosMax=parseInt(document.getElementById('cfgBloquesDiarios').value)||13;
@@ -1292,6 +1536,7 @@
                 cfg.memoriaPlanificacion.senales=(cfg.memoriaPlanificacion.senales||[]).slice(-cfg.memoriaPlanificacion.maxSenales);
                 cfg.confirmarEliminacion=document.getElementById('cfgConfirmarElim').checked;
                 cfg.autoPlanificacion={
+                    ...(paso==='auto'?cfg.autoPlanificacion:{}),
                     usarPrioridadDocente:document.getElementById('cfgAutoPrioridad').checked,
                     balancearDias:document.getElementById('cfgAutoBalance').checked,
                     permitirSabadoPresencial:document.getElementById('cfgAutoSabado').checked,
@@ -1310,7 +1555,9 @@
                 if(cfg.temaVisualActivo==='usuario') cfg.temaUsuario=temaUsuarioSeguro(cfg.temaUsuario?.basadoEn||'planhor');
                 const dash=cfg.dashboard=cfg.dashboard||{};
                 ['totalBloques','totalAsignaturas','totalDocentes','presencialVirtual','incompletas','docenteNN','tro2','criticas','transversales','criteriosAsignatura','docentesEsp','conflictos','seccionesATiempo','calidadHorario'].forEach(k=>dash[k]=document.getElementById('cfgDash_'+k).checked);
-                const criticos=cambiosCriticosConfiguracion(configAnterior,cfg);
+                const clavesPorPaso={perfil:['perfilesUsuarios'],limites:['bloquesDiariosMax','bloquesSemestralesMax','horasDescanso','sabadoHastaBloque'],auto:['autoPlanificacion']};
+                const configNueva=paso?{...configAnterior,...Object.fromEntries((clavesPorPaso[paso]||[]).map(k=>[k,cfg[k]]))}:cfg;
+                const criticos=cambiosCriticosConfiguracion(configAnterior,configNueva);
                 if(criticos.length){
                     const ok=ctx.confirmarAccionCritica
                         ? await ctx.confirmarAccionCritica({
@@ -1324,13 +1571,13 @@
                     if(!ok) return;
                 }
                 if(cambiosExternos()) return avisarCambiosExternos();
-                data.configuracion=cfg;
-                data.preferenciasCalendario=preferencias;
+                data.configuracion=configNueva;
+                if(!paso||paso==='perfil')data.preferenciasCalendario=preferencias;
                 ctx.aplicarFuente();
                 ctx.aplicarPaleta();
                 const guardado=ctx.guardar();
                 const especialidadesEditadas=JSON.stringify(cfg.especialidades)!==JSON.stringify(configAnterior.especialidades||[]);
-                const guardadoGuiado=ctx.alGuardarDesdeGuia?.('ajustes',guardado,{especialidadesEditadas});
+                const guardadoGuiado=ctx.alGuardarDesdeGuia?.(paso||'ajustes',guardado,{especialidadesEditadas});
                 if(!guardadoGuiado) ctx.cerrarModal();
                 ctx.refrescarTodo?.();
                 ctx.renderDashboard();

@@ -31,19 +31,29 @@
  };
  new MutationObserver(normalizeFloatingActions).observe(document.getElementById('modalContainer'),{childList:true,subtree:true});normalizeFloatingActions();
  const addFloatingClose=()=>{
-  for(const modal of document.querySelectorAll('.modal-overlay .modal')){
-   if(modal.querySelector(':scope>.floating-close'))continue;
+  for(const modal of document.querySelectorAll('.modal-overlay .modal, dialog')){
+   if(modal.querySelector('[data-window-close]'))continue;
    const close=document.createElement('button');close.type='button';close.className='floating-close';
+   close.setAttribute('data-window-close','');
    close.setAttribute('aria-label','Cerrar ventana');close.title='Cerrar ventana';
    close.innerHTML='<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>';
    close.addEventListener('click',()=>{
-    const cancel=[...modal.querySelectorAll('button')].find(button=>button!==close&&/^(cancelar|cerrar|volver)$/i.test(button.textContent.trim())&&!button.disabled);
-    if(cancel){cancel.click();return;}
+    const cancel=modal.querySelector('[data-window-dismiss]')||[...modal.querySelectorAll('button')].find(button=>button!==close&&/^(cancelar|cerrar(?: sin modificar)?|volver)$/i.test(button.textContent.trim())&&button.getClientRects().length);
+    if(cancel){if(!cancel.disabled&&!cancel.closest('[inert]')) cancel.click();return;}
+    if(modal.matches('dialog')){
+     if(modal.open&&modal.dispatchEvent(new Event('cancel',{cancelable:true})))modal.close();
+     return;
+    }
     const overlay=modal.closest('.modal-overlay');
-    overlay?.click();
-    if(overlay?.isConnected)overlay.remove();
+    if(!overlay||overlay.inert)return;
+    overlay.dispatchEvent(new MouseEvent('click'));
+    if(overlay.isConnected&&!overlay.classList.contains('closing')){
+     document.dispatchEvent(new CustomEvent('planhor:cerrar-ventana',{detail:overlay}));
+    }
    });
-   modal.prepend(close);
+   const header=modal.querySelector(':scope > .modal-header');
+   if(header){header.classList.add('modal-header-close');header.prepend(close);}
+   else modal.prepend(close);
   }
  };
  new MutationObserver(addFloatingClose).observe(document.body,{childList:true,subtree:true});addFloatingClose();

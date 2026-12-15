@@ -16,6 +16,10 @@
     };
     const pasos=[
         ['Temporada','Revisa la temporada inicial. Puedes ajustar su nombre, año o fechas desde el editor existente.','temporadas','temporada'],
+        ['Perfil y país','Configura tu nombre visible y el país de referencia.','perfil','ajustes'],
+        ['Límites de planificación','Define topes docentes, descanso y sábado.','limites','ajustes'],
+        ['Auto-planificación','Revisa la estrategia y las condiciones que usará la app.','auto','ajustes'],
+        ['Motor de planificación','Compara los motores y elige cuál usar por defecto.','motor','ajustes'],
         ['Especialidades','Revisa la lista antes de registrar carreras y docentes. Agrega las que falten o confirma que la lista actual te sirve.','ajustes','ajustes'],
         ['Niveles y secciones',modulos.secciones[1],'secciones','secciones'],
         ['Asignaturas',modulos.asignaturas[1],'asignaturas','asignaturas'],
@@ -41,9 +45,20 @@
             const observador=new ResizeObserver(medirBarra);observador.observe(barra);observador.observe(cabecera);
             window.addEventListener('resize',medirBarra);
         }
-        const clave=()=>{const id=identidad();return id?'planhor.primerUso.v2:'+encodeURIComponent(id):null;};
+        const pasosConfiguracion=['perfil','limites','auto','motor'];
+        const pasosConVentana=['temporadas','ajustes',...pasosConfiguracion];
+        const clave=(version='v3')=>{const id=identidad();return id?`planhor.primerUso.${version}:`+encodeURIComponent(id):null;};
         const local=new Map();
-        function leer(){const k=clave(), respaldo=local.get(k)||{paso:0,visto:false,marcas:{}};try{return estado(k?JSON.parse(localStorage.getItem(k)):null)??respaldo;}catch{return respaldo;}}
+        function leer(){
+            const k=clave(), respaldo=local.get(k)||{paso:0,visto:false,marcas:{}};
+            try{
+                const nuevo=estado(k?JSON.parse(localStorage.getItem(k)):null);
+                if(nuevo||local.has(k)||!k)return nuevo??respaldo;
+                const anterior=estado(JSON.parse(localStorage.getItem(clave('v2'))));
+                if(!anterior)return respaldo;
+                return {paso:anterior.paso?1:0,visto:anterior.visto,marcas:Object.fromEntries(Object.entries(anterior.marcas).filter(([i])=>Number(i)<8).map(([i,m])=>[Number(i)?Number(i)+pasosConfiguracion.length:0,m]))};
+            }catch{return respaldo;}
+        }
         function estado(x){
             if(!x||!Number.isInteger(x.paso)||x.paso<0||x.paso>pasos.length)return null;
             const marcas={}; for(const [i,m] of Object.entries(x.marcas||{}))if(pasos[i]&&['hecho','omitido','guardado'].includes(m))marcas[i]=m;
@@ -53,6 +68,10 @@
         let enPantalla=null, nota=null, ancla=null;
         const instrucciones={
             temporadas:'Revisa el nombre, año y fechas del periodo. Si cambias algo, guarda antes de continuar.',
+            perfil:'Elige el nombre que verá tu equipo y el país de referencia del calendario.',
+            limites:'Revisa el máximo diario y por temporada, el descanso mínimo y el último bloque del sábado.',
+            auto:'Elige una estrategia y revisa qué recursos y tipos de bloques puede incluir la auto-planificación.',
+            motor:'Abre Configurar motor para comparar las opciones y guardar la que prefieras.',
             ajustes:'Agrega las especialidades que falten o confirma que la lista está lista.',
             secciones:'Crea o revisa una carrera, luego su nivel y una sección. Si ya los importaste, comprueba que estén en esta temporada.',
             asignaturas:'Crea o importa una asignatura y vincúlala al nivel o a la sección que vas a planificar.',
@@ -71,7 +90,7 @@
         function firmaFormulario(modal){
             return JSON.stringify([
                 Array.from(modal.querySelectorAll('input,select,textarea'),el=>[el.id,el.value,el.checked]),
-                modal.querySelector('#cfgEspecialidades')?.textContent||''
+                modal.querySelector('#cfgEspecialidades')?.dataset.listaEspecialidades||''
             ]);
         }
         function cambiosSinGuardar(g){
@@ -90,9 +109,9 @@
             const modal=destino?.closest('#modalOverlay');
             if(modal&&g.modal!==modal){g.modal=modal;g.firmaInicial=firmaFormulario(modal);}
             if(!barra)return;
-            let listo=accion==='ajustes'?g.estado==='confirmado':!!realizado?.(accion);
+            let listo=accion==='ajustes'||pasosConfiguracion.includes(accion)?g.estado==='confirmado':!!realizado?.(accion);
             if(pendiente||fallido)listo=false;
-            const mensaje=pendiente?'Guardando…':fallido?'No se confirmó el guardado. Revisa la sincronización y vuelve a intentar.':g.borrador&&!listo?'Borrador listo. Pulsa Guardar cambios para aplicar la lista.':listo?(accion==='ajustes'?'Puedes agregar o quitar especialidades desde el menú de Configuración.':realizado?.(accion)):instrucciones[accion];
+            const mensaje=pendiente?'Guardando…':fallido?'No se confirmó el guardado. Revisa la sincronización y vuelve a intentar.':g.borrador&&!listo?'Borrador listo. Pulsa Guardar cambios para aplicar la lista.':listo?(accion==='ajustes'?'Puedes agregar o quitar especialidades desde el menú de Configuración.':pasosConfiguracion.includes(accion)?'Ajuste guardado. Puedes cambiarlo más adelante en Configuración.':realizado?.(accion)):instrucciones[accion];
             if(!nota||!nota.isConnected){
                 quitarNota();nota=document.createElement('aside');nota.className='guia-en-pantalla';nota.setAttribute('aria-label','Recorrido de primer uso');nota.tabIndex=-1;
                 barra.append(nota);
@@ -101,7 +120,7 @@
             document.querySelector('#modalOverlay.guia-modal-activo')?.classList.toggle('guia-modal-activo',!!modal);
             modal?.classList.add('guia-modal-activo');
             if(ancla!==destino){ancla?.classList.remove('guia-objetivo');ancla=destino;ancla?.classList.add('guia-objetivo');}
-            nota.innerHTML=`<strong>Paso ${g.paso+1} de ${pasos.length} · ${titulo}</strong><p role="status"></p><div class="primer-uso-acciones">${listo?`<button type="button" class="btn btn-primary" data-directo="siguiente">${g.paso===pasos.length-1?'Terminar recorrido':g.paso===1?'Ir a Secciones':'Continuar'}</button>`:!pendiente&&accion==='ajustes'&&!g.borrador&&!fallido&&destino&&opciones.hayEspecialidades?.()?'<button type="button" class="btn" data-directo="revisada">La lista ya está lista</button>':!pendiente&&!destino&&['temporadas','ajustes'].includes(accion)?'<button type="button" class="btn" data-directo="abrir">Volver a abrir</button>':!pendiente&&accion!=='ajustes'?'<button type="button" class="btn" data-directo="comprobar">Comprobar este paso</button>':''}${pendiente?'':'<button type="button" class="btn" data-directo="saltar">Saltar por ahora</button>'}<button type="button" class="btn" data-directo="pausar">Pausar guía</button></div>`;
+            nota.innerHTML=`<strong>Paso ${g.paso+1} de ${pasos.length} · ${titulo}</strong><p role="status"></p><div class="primer-uso-acciones">${listo?`<button type="button" class="btn btn-primary" data-directo="siguiente">${g.paso===pasos.length-1?'Terminar recorrido':accion==='ajustes'?'Ir a Secciones':'Continuar'}</button>`:!pendiente&&accion==='ajustes'&&!g.borrador&&!fallido&&destino&&opciones.hayEspecialidades?.()?'<button type="button" class="btn" data-directo="revisada">La lista ya está lista</button>':!pendiente&&!destino&&pasosConVentana.includes(accion)?'<button type="button" class="btn" data-directo="abrir">Volver a abrir</button>':!pendiente&&!pasosConVentana.includes(accion)?'<button type="button" class="btn" data-directo="comprobar">Comprobar este paso</button>':''}${pendiente?'':'<button type="button" class="btn" data-directo="saltar">Saltar por ahora</button>'}<button type="button" class="btn" data-directo="pausar">Pausar guía</button></div>`;
             nota.querySelector('[role="status"]').textContent=mensaje;
 
             nota.querySelectorAll('.btn').forEach(btn=>btn.classList.add('btn-sm'));
@@ -137,7 +156,7 @@
             pintarEnPantalla({enfocar:true,desplazar:true});
         }
         function especialidadEnBorrador(){
-            if(enPantalla?.paso!==1||enPantalla.clave!==clave())return;
+            if(!enPantalla||pasos[enPantalla.paso]?.[2]!=='ajustes'||enPantalla.clave!==clave())return;
             enPantalla.borrador=true;enPantalla.estado=null;pintarEnPantalla({enfocar:true,desplazar:true});
         }
         function alCambiarModal(){

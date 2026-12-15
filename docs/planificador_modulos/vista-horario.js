@@ -5,6 +5,7 @@
         let vistaGeneralPagina = 1;
         const VISTA_GENERAL_PAGE_SIZE = 20;
         const getData = ctx.getData;
+        const nombreBloque=n=>ctx.BLOQUES?.find(b=>b.n===Number(n))?.etiqueta||`B${n}`;
         const EXPORT_WIDTH = 1510;
         const mismoId=(a,b)=>String(a??'')===String(b??'');
         function reportarErrorExportacion(error, accion){
@@ -234,11 +235,11 @@
         }
         function matrizNN(planes,data,indice){
             indice=indice||indiceVinculosNN(data);
-            return [['Horario',...ctx.DIAS],...ctx.BLOQUES.map(b=>[`B${b.n} ${b.inicio}-${b.fin}`,...ctx.DIAS.map((_,d)=>planes.filter(p=>Number(p.dia)===d&&Number(p.bloque)===b.n).map(p=>textoNN(p,data,indice)).join('\n'))])];
+            return [['Horario',...ctx.DIAS],...ctx.BLOQUES.map(b=>[`${b.etiqueta||b.nombre||`B${b.n}`} ${b.inicio}-${b.fin}`,...ctx.DIAS.map((_,d)=>planes.filter(p=>Number(p.dia)===d&&Number(p.bloque)===b.n).map(p=>textoNN(p,data,indice)).join('\n'))])];
         }
         function detalleNN(planes,data,indice){
             indice=indice||indiceVinculosNN(data);
-            return [['Día','Bloque','Asignatura / secciones / sala'],...planes.map(p=>[ctx.DIAS[p.dia]||'',`B${p.bloque}`,textoNN(p,data,indice)])];
+            return [['Día','Bloque','Asignatura / secciones / sala'],...planes.map(p=>[ctx.DIAS[p.dia]||'',ctx.BLOQUES?.find(b=>b.n===Number(p.bloque))?.etiqueta||`B${p.bloque}`,textoNN(p,data,indice)])];
         }
         function hojaHorarioVista(planes,tipo,id,data){
             const esNN=esVistaNN(id);
@@ -436,7 +437,7 @@
                     `Sección: ${sec?.nombre||'Sin sección'}`,
                     `Docente: ${doc?(doc.id===ctx.DOCENTE_NN_ID?'Docente NN':`${doc.nombre||''} ${doc.apellido||''}`.trim()):'Sin docente'}`,
                     `Sala: ${sala?.nombre||'Sin sala'}`,
-                    `Bloque: ${(ctx.DIAS||[])[plan.dia]||'?'} B${plan.bloque}`
+                    `Bloque: ${(ctx.DIAS||[])[plan.dia]||'?'} ${nombreBloque(plan.bloque)}`
                 ].join('\n'));
                 cerrarMenuVista();
             };
@@ -464,7 +465,7 @@
             ctx.BLOQUES.forEach(b=>{
                 const time=document.createElement('div');
                 time.className='grid-time';
-                time.innerHTML=`B${b.n}<br>${b.inicio}-${b.fin}`;
+                time.innerHTML=`<span class="jornada-etiqueta">${ctx.escapeHTML(b.etiqueta||b.nombre||`B${b.n}`)}<br>${b.inicio}-${b.fin}</span>`;
                 grid.appendChild(time);
                 ctx.DIAS.forEach((d,di)=>{
                     const cell=document.createElement('div');
@@ -612,7 +613,7 @@
                         campos.seccion && seccionPlan ? (seccionPlan.nombre||'') : ''
                     ].filter(Boolean);
                     const title=[
-                        `${d} B${b.n}`,
+                        `${d} ${nombreBloque(b.n)}`,
                         [asig?.codigo,asig?.nombre].filter(Boolean).join(' - '),
                         doc ? `Docente: ${doc.id===ctx.DOCENTE_NN_ID?'Docente NN':`${doc.nombre||''} ${doc.apellido||''}`.trim()}` : '',
                         sala ? `Sala: ${sala.nombre||''}` : '',
@@ -620,7 +621,7 @@
                     ].filter(Boolean).join(' · ');
                     return `<div class="vista-general-cell filled fields-${Math.max(1,Math.min(4,partes.length))} ${plan.vinculado?'linked':''}" style="background:${ctx.escapeAttr(color)}" title="${ctx.escapeAttr(title)}">${partes.length?partes.map(p=>`<span>${ctx.escapeHTML(p)}</span>`).join(''):'<span>&nbsp;</span>'}</div>`;
                 }).join('');
-                return `<div class="vista-general-time">${campos.hora?`B${b.n}<small>${ctx.escapeHTML(b.inicio)}-${ctx.escapeHTML(b.fin)}</small>`:`B${b.n}`}</div>${celdas}`;
+                return `<div class="vista-general-time">${ctx.escapeHTML(b.etiqueta||b.nombre||`B${b.n}`)}${campos.hora?`<small>${ctx.escapeHTML(b.inicio)}-${ctx.escapeHTML(b.fin)}</small>`:''}</div>${celdas}`;
             }).join('');
             return {
                 html:`<div class="vista-general-mini">

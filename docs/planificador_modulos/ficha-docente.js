@@ -1,6 +1,7 @@
 (function(){
     function createFichaDocente(ctx){
         const getData = ctx.getData;
+        const nombreBloque=n=>ctx.BLOQUES?.find(b=>b.n===Number(n))?.etiqueta||`B${n}`;
         const BLOQUE_HORAS_SEMESTRALES = 18;
         const MARGEN_OPERATIVO_DOCENTE = 0.15;
         const MAX_DIARIO_DOCENTE_DEFENDIBLE = 13;
@@ -58,17 +59,18 @@
 
         function contarDisponibilidadDocente(doc){
             const disp=Array.isArray(doc?.disponibilidad)?doc.disponibilidad:[];
-            const porDia=ctx.DIAS.map((_,dia)=>(Array.isArray(disp[dia])?disp[dia]:[]).filter(Boolean).length);
+            const bloques=ctx.BLOQUES||Array.from({length:18},(_,i)=>({n:i+1}));
+            const porDia=ctx.DIAS.map((_,dia)=>bloques.filter(b=>disp[dia]?.[b.n-1]).length);
             const total=porDia.reduce((a,b)=>a+b,0);
             const sabado=porDia[5]||0;
             const sinSabado=total-sabado;
             const diurno=porDia.reduce((acc,_,dia)=>{
                 const fila=Array.isArray(disp[dia])?disp[dia]:[];
-                return acc+fila.slice(0,12).filter(Boolean).length;
+                return acc+bloques.filter(b=>(b.referencia??b.n)<=12&&fila[b.n-1]).length;
             },0);
             const vespertino=porDia.reduce((acc,_,dia)=>{
                 const fila=Array.isArray(disp[dia])?disp[dia]:[];
-                return acc+fila.slice(12).filter(Boolean).length;
+                return acc+bloques.filter(b=>(b.referencia??b.n)>12&&fila[b.n-1]).length;
             },0);
             const utilizablePorDia=porDia.map(cant=>Math.min(Number(cant)||0,MAX_DIARIO_DOCENTE_DEFENDIBLE));
             const utilizableTotal=utilizablePorDia.reduce((a,b)=>a+b,0);
@@ -184,7 +186,7 @@
             const maxDiario=Number(data.configuracion?.bloquesDiariosMax)||13;
             const maxSemestral=Number(data.configuracion?.bloquesSemestralesMax)||Infinity;
             const descansoHoras=Number(data.configuracion?.horasDescanso)||0;
-            if(dia===5 && bloque>maxSabado) return {ok:false,msg:`Sábado permitido solo hasta B${maxSabado}`};
+            if(dia===5 && (ctx.getBloque?.(bloque)?.referencia??bloque)>maxSabado) return {ok:false,msg:`Sábado permitido solo hasta B${maxSabado}`};
             if(doc.id!==ctx.DOCENTE_NN_ID){
                 if(!doc.disponibilidad?.[dia]?.[bloque-1]) return {ok:false,msg:'El docente no está disponible en ese bloque'};
                 if(planesOcupados.some(p=>Number(p.dia)===dia&&Number(p.bloque)===bloque)) return {ok:false,msg:'El docente ya tiene clase en ese bloque'};
@@ -237,7 +239,7 @@
             const docenteNN=doc.id===ctx.DOCENTE_NN_ID;
             const filas=(ctx.BLOQUES||[]).map(b=>`
                 <tr>
-                    <th class="external-load-time-col">B${b.n}</th>
+                    <th class="external-load-time-col">${ctx.escapeHTML(b.etiqueta||b.nombre||`B${b.n}`)}</th>
                     ${(ctx.DIAS||[]).map((dia,di)=>{
                         const ocupado=planesOcupados.find(p=>Number(p.dia)===di&&Number(p.bloque)===b.n);
                         const seleccionado=seleccionInicial.get(keyBloque(di,b.n));
@@ -246,7 +248,7 @@
                         const info=ocupado?resumenPlanOcupado(ocupado,data):null;
                         const tipoSel=seleccionado?(seleccionado.tipoPresencial===false?'virtual':'presencial'):'';
                         const clases=['external-load-slot',ocupado?'occupied':'',!ocupado&&!disp?'unavailable':'',seleccionado?'selected external-load-external':'',tipoSel==='virtual'?'selected-virtual':'',tipoSel==='presencial'?'selected-presencial':''].filter(Boolean).join(' ');
-                        const titulo=ocupado?`${dia} B${b.n} · Ocupado: ${info.titulo}`:`${dia} B${b.n}${disp?' · Disponible':` · ${validacion.msg||'No disponible'}`}${tipoSel?` · ${tipoSel==='virtual'?'Virtual':'Presencial'}`:''}`;
+                        const titulo=ocupado?`${dia} ${nombreBloque(b.n)} · Ocupado: ${info.titulo}`:`${dia} ${nombreBloque(b.n)}${disp?' · Disponible':` · ${validacion.msg||'No disponible'}`}${tipoSel?` · ${tipoSel==='virtual'?'Virtual':'Presencial'}`:''}`;
                         return `<td><button type="button" class="${clases}" data-dia="${di}" data-bloque="${b.n}" data-disponible="${disp?'1':'0'}" title="${ctx.escapeAttr(titulo)}" ${ocupado?'disabled':''}>${ocupado?`<span>${ctx.escapeHTML(info.codigo)}</span><small>${ctx.escapeHTML(info.detalle)}</small>`:''}</button></td>`;
                     }).join('')}
                 </tr>
@@ -323,7 +325,7 @@
                     btn.classList.toggle('external-load-external',btn.classList.contains('selected'));
                     if(btn.classList.contains('selected')){
                         const dia=(ctx.DIAS||[])[Number(btn.dataset.dia)]||'';
-                        btn.title=`${dia} B${btn.dataset.bloque} · ${tipoCelda==='virtual'?'Virtual':'Presencial'}`;
+                        btn.title=`${dia} ${nombreBloque(btn.dataset.bloque)} · ${tipoCelda==='virtual'?'Virtual':'Presencial'}`;
                     }
                 });
                 if(resumen) resumen.textContent=`Presencial: ${conteo.presencial}/${req.presencial} · Virtual: ${conteo.virtual}/${req.virtual} · Total: ${conteo.seleccion.length}/${req.presencial+req.virtual}`;
@@ -366,7 +368,7 @@
                 };
                 popup.querySelector('#cargaExtCtxDetalle').onclick=()=>{
                     const dia=(ctx.DIAS||[])[Number(btn.dataset.dia)]||'?';
-                    alert([`Carga externa docente`,`${dia} B${btn.dataset.bloque}`,`Tipo: ${tipoActual}`].join('\n'));
+                    alert([`Carga externa docente`,`${dia} ${nombreBloque(btn.dataset.bloque)}`,`Tipo: ${tipoActual}`].join('\n'));
                     cerrarMenuFicha();
                 };
             };
@@ -506,7 +508,7 @@
             if(!doc) return;
             const cargasExternas=esNN?[]:cargasExternasDocente(data,docId);
             const p=esNN?ctx.nnVista.planes(data,docId,indiceNN):[...ctx.getPlanificaciones().filter(pl=>pl.docenteId===docId),...planesFichaCargasExternas(cargasExternas)];
-            const diasDisponibles=doc.disponibilidad||ctx.DIAS.map(()=>Array(18).fill(false));
+            const diasDisponibles=doc.disponibilidad||[];
             const cargaDefendible=esNN?null:calcularResumenDefendible(doc,data);
             let html='<div class="teacher-sheet-layout">';
             html+='<div class="teacher-sheet-main"><div style="font-size:1.1rem;font-weight:600;margin-bottom:8px;">'+ctx.escapeHTML(doc.nombre)+' '+ctx.escapeHTML(doc.apellido)+(doc.especialidad?' <small style="font-size:0.8rem;color:var(--text-secondary)">['+ctx.escapeHTML(doc.especialidad)+']</small>':'')+'</div>';
@@ -536,7 +538,7 @@
             ctx.DIAS.forEach(d=>html+='<th style="padding:4px 2px;border:1px solid var(--border);text-align:center;font-size:0.6rem;height:22px;">'+ctx.escapeHTML(d.substring(0,3))+'</th>');
             html+='</tr>';
             ctx.BLOQUES.forEach(b=>{
-                html+='<tr><td style="padding:2px;border:1px solid var(--border);text-align:center;font-weight:600;font-size:0.6rem;background:var(--surface-alt);height:48px;">B'+b.n+'</td><td style="padding:2px;border:1px solid var(--border);text-align:center;font-size:0.55rem;background:var(--surface-alt);">'+b.inicio+'-'+b.fin+'</td>';
+                html+='<tr><td style="padding:2px;border:1px solid var(--border);text-align:center;font-weight:600;font-size:0.6rem;background:var(--surface-alt);height:48px;">'+ctx.escapeHTML(b.etiqueta||b.nombre||`B${b.n}`)+'</td><td style="padding:2px;border:1px solid var(--border);text-align:center;font-size:0.55rem;background:var(--surface-alt);">'+b.inicio+'-'+b.fin+'</td>';
                 ctx.DIAS.forEach((d,di)=>{
                     const coincidencias=p.filter(pl=>esNN?Number(pl.dia)===di&&Number(pl.bloque)===b.n:pl.dia===di&&pl.bloque===b.n);
                     const multiples=coincidencias.length>1;
@@ -975,7 +977,7 @@
                         `${cargaDocente?.codigo||'EXT'} ${cargaDocente?.nombre||'Carga externa'}`.trim(),
                         `Origen: ${cargaDocente?.origen||'Sin origen'}`,
                         `Estado: ${cargaDocente?.estado||'gestion'}`,
-                        `Bloque: ${(ctx.DIAS||[])[plan.dia]||'?'} B${plan.bloque}`,
+                        `Bloque: ${(ctx.DIAS||[])[plan.dia]||'?'} ${nombreBloque(plan.bloque)}`,
                         cargaDocente?.observacion?`Observación: ${cargaDocente.observacion}`:''
                     ].filter(Boolean).join('\n'));
                     cerrarMenuFicha();
@@ -988,7 +990,7 @@
                     `${asig?.codigo||''} ${asig?.nombre||''}`.trim(),
                     `Sección: ${sec?.nombre||'Sin sección'}`,
                     `Sala: ${sala?.nombre||'Sin sala'}`,
-                    `Bloque: ${(ctx.DIAS||[])[plan.dia]||'?'} B${plan.bloque}`
+                    `Bloque: ${(ctx.DIAS||[])[plan.dia]||'?'} ${nombreBloque(plan.bloque)}`
                 ].join('\n'));
                 cerrarMenuFicha();
             };

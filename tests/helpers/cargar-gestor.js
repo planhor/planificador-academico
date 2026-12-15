@@ -26,7 +26,8 @@ function cargarGestorPrueba() {
     const window = {
         __modoPruebaGestor: true,
         _appDebeIniciar: false,
-        PlanificadorUtils: cargarModulo('utils.js', 'PlanificadorUtils')
+        PlanificadorUtils: cargarModulo('utils.js', 'PlanificadorUtils'),
+        PlanificadorJornada: cargarModulo('jornada.js', 'PlanificadorJornada')
     };
     const contexto = vm.createContext({
         window,

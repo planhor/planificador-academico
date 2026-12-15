@@ -118,17 +118,18 @@ get tonoSeveridad(){return tonoSeveridad;},
         };
         const contarDisponibilidadDocente=(doc)=>{
             const disp=Array.isArray(doc?.disponibilidad)?doc.disponibilidad:[];
-            const porDia=ctx.DIAS.map((_,dia)=>(Array.isArray(disp[dia])?disp[dia]:[]).filter(Boolean).length);
+            const bloques=ctx.BLOQUES||Array.from({length:18},(_,i)=>({n:i+1}));
+            const porDia=ctx.DIAS.map((_,dia)=>bloques.filter(b=>disp[dia]?.[b.n-1]).length);
             const total=porDia.reduce((a,b)=>a+b,0);
             const sabado=porDia[5]||0;
             const sinSabado=total-sabado;
             const diurno=porDia.reduce((acc,cant,dia)=>{
                 const fila=Array.isArray(disp[dia])?disp[dia]:[];
-                return acc+fila.slice(0,12).filter(Boolean).length;
+                return acc+bloques.filter(b=>(b.referencia??b.n)<=12&&fila[b.n-1]).length;
             },0);
             const vespertino=porDia.reduce((acc,cant,dia)=>{
                 const fila=Array.isArray(disp[dia])?disp[dia]:[];
-                return acc+fila.slice(12).filter(Boolean).length;
+                return acc+bloques.filter(b=>(b.referencia??b.n)>12&&fila[b.n-1]).length;
             },0);
             const utilizablePorDia=porDia.map(cant=>Math.min(Number(cant)||0,MAX_DIARIO_DOCENTE_DEFENDIBLE));
             const utilizableTotal=utilizablePorDia.reduce((a,b)=>a+b,0);
@@ -337,7 +338,7 @@ get tonoSeveridad(){return tonoSeveridad;},
                 },opciones));
             };
             const docentesReales=data.docentes.filter(d=>d.id!==ctx.DOCENTE_NN_ID);
-            const disponibilidadDocente=(d)=>Array.isArray(d.disponibilidad)&&d.disponibilidad.some(f=>Array.isArray(f)&&f.some(Boolean));
+            const disponibilidadDocente=(d)=>contarDisponibilidadDocente(d).total>0;
             data.secciones.forEach(sec=>{
                 const nivel=data.niveles.find(n=>n.id===sec.nivelId);
                 if(!nivel){
@@ -604,7 +605,7 @@ get tonoSeveridad(){return tonoSeveridad;},
         function calcularPreparacionSecciones(){
             const data=getData();
             const docentesReales=data.docentes.filter(d=>d.id!==ctx.DOCENTE_NN_ID);
-            const disponibilidadDocente=(d)=>Array.isArray(d.disponibilidad)&&d.disponibilidad.some(f=>Array.isArray(f)&&f.some(Boolean));
+            const disponibilidadDocente=(d)=>contarDisponibilidadDocente(d).total>0;
             const issuesBase=calcularValidacionPrevia();
             const directosPorSeccion=issuesBase.reduce((acc,x)=>{
                 if(!x.seccionId) return acc;

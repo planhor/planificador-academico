@@ -122,7 +122,7 @@
    $('#om-selection').textContent=source?`${asignatura(source)?.codigo||'Actividad'} · ${seccion(source)?.nombre||'Sin sección'} · ${docName(docente(source))}. Verde: destino permitido; rojo: no permitido. Esc cancela.`:'Selecciona un bloque para consultar sus destinos.';
    let html='<div class="om-heading">Horario</div>'+ctx.DIAS.map(d=>`<div class="om-heading">${h(d)}</div>`).join('');
    for(const b of ctx.BLOQUES){
-    html+=`<div class="om-time"><strong>B${b.n}</strong><small>${h(b.inicio)}–${h(b.fin)}</small></div>`;
+    html+=`<div class="om-time"><strong class="jornada-etiqueta">${h(b.etiqueta||b.nombre||`B${b.n}`)}</strong><small>${h(b.inicio)}–${h(b.fin)}</small></div>`;
     ctx.DIAS.forEach((d,day)=>{
      const result=source?ctx.validarMovimiento(source.id,day,b.n,expected):null;
      const sectionBusy=source&&data().planificaciones.some(p=>!eq(p.id,source.id)&&eq(p.seccionId,source.seccionId)&&Number(p.dia)===day&&Number(p.bloque)===b.n);

@@ -512,6 +512,10 @@
             if(valorIgual(local,remoto)) return clonarValor(local);
             if(valorIgual(local,base)) return clonarValor(remoto);
             if(valorIgual(remoto,base)) return clonarValor(local);
+            if(ruta.length===2&&ruta[0]==='jornadasPorTemporada'){
+                agregarConflicto(conflictos,{tipo:'valor',ruta:[...ruta],etiqueta:'Jornada y bloques de una temporada',local,remoto});
+                return clonarValor(remoto);
+            }
             if(Array.isArray(local)||Array.isArray(remoto)||Array.isArray(base)){
                 if(esListaEntidades(ruta,base,local,remoto)) return fusionarListaEntidades(base,local,remoto,ruta,conflictos);
                 if(String(ruta[ruta.length-1])==='auditoria'){
@@ -688,6 +692,24 @@
         function refChunk(doc, db, indice) {
             return doc(db, 'planificador', 'datos', 'payloadChunks', String(indice).padStart(4,'0'));
         }
+        function refProteccionJornada(doc,db){
+            return doc(db,'planhorCompat','jornada');
+        }
+        async function comprobarProteccionJornada(){
+            const {db,doc,getDocFromServer,runTransaction}=window._fb||{};
+            if(!db||!doc||typeof getDocFromServer!=='function'||typeof runTransaction!=='function') return false;
+            try{
+                const control=await getDocFromServer(refProteccionJornada(doc,db));
+                return control.exists()&&control.data()?.escrituraMinima===1;
+            }catch(_){return false;}
+        }
+        function cambioMapaJornada(local,remoto){
+            const normalizar=estado=>window.PlanificadorJornada?.normalizarMapa(estado||{})||estado?.jornadasPorTemporada||{};
+            return !valorIgual(normalizar(local),normalizar(remoto));
+        }
+        function protegerPayloadJornada(payload){
+            return {...payload,_jornadaWriterEpoch:1,_jornadaProtegida:1};
+        }
         async function crearPayloadFirestore(json, data) {
             const texto = String(json || '');
             const integridad = {
@@ -722,7 +744,8 @@
                         _version:payload._version,
                         _revisionId:payload._revisionId,
                         _payloadChecksum:payload._payloadChecksum,
-                        _payloadPart:parte
+                        _payloadPart:parte,
+                        ...(payload._jornadaWriterEpoch===1?{_jornadaWriterEpoch:1}:{})
                     });
                 });
                 return;
@@ -742,7 +765,7 @@
         }
         function limpiarMetadatosTransporte(dataRemota){
             if(!dataRemota||typeof dataRemota!=='object') return dataRemota;
-            ['_schema','_payloadJson','_payloadLength','_payloadChecksum','_chunkCount','_chunkSize','_contentSummary'].forEach(k=>delete dataRemota[k]);
+            ['_schema','_payloadJson','_payloadLength','_payloadChecksum','_chunkCount','_chunkSize','_contentSummary','_jornadaWriterEpoch','_jornadaProtegida'].forEach(k=>delete dataRemota[k]);
             return dataRemota;
         }
         async function leerPayloadFirestore(remoto, helpers={}) {
@@ -894,7 +917,22 @@
             console.error('Actualización remota rechazada:', e);
             if(tipoError==='integridad'||tipoError==='transitorio') programarReintento({verificarRemoto:true});
         }
+        function asignacionesFueraDeJornada(estado){
+            return window.PlanificadorJornada?.inconsistencias(estado)||[];
+        }
+        function bloquearEstadoJornada(inconsistencias,motivo='Hay asignaciones en bloques que ya no están en la jornada'){
+            conflictoRemoto=true;
+            establecerEstadoSync('conflicto');
+            ctx.setSaveStatus?.('error','Revisar jornada',false);
+            ctx.toast(`${motivo} (${[...new Set(inconsistencias.map(p=>`B${p.bloque}`))].join(', ')}). No se aplicó ni se publicó la combinación.`, 'error');
+            return false;
+        }
         async function aplicarRemoto(remoto, jsonRemoto) {
+            const inconsistencias=asignacionesFueraDeJornada(remoto);
+            if(inconsistencias.length){
+                bloquearEstadoJornada(inconsistencias);
+                throw new Error('jornada-remota-incompatible');
+            }
             if(restauracionBloqueada()){ indicarRestauracionRetenida(); return false; }
             const data = getData();
             const localAntes = JSON.stringify(crearSnapshotCompartido(data));
@@ -902,6 +940,7 @@
             if (localAntes !== remotoTexto) {
                 guardarSnapshotRecuperacion('antes_de_aplicar_firebase', localAntes, data, {forzar:true});
             }
+            if(!Object.hasOwn(remoto,'jornadasPorTemporada')) delete data.jornadasPorTemporada;
             Object.assign(data, remoto);
             data.configuracion = Object.assign({}, JSON.parse(JSON.stringify(ctx.CONFIG_DEFAULT)), data.configuracion);
             data.auditoria = data.auditoria || [];
@@ -948,6 +987,7 @@
                     </p>
                     <div class="alert-info" style="margin-bottom:12px;">${descripcion}</div>
                     <div style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;">
+                        <button class="btn btn-sm" id="syncCancelStartup" type="button" data-window-dismiss>Cancelar</button>
                         <button class="btn btn-sm" id="syncRetryFirebase">Reintentar</button>
                         <button class="btn btn-primary btn-sm" id="syncUseLocal">${hayLocal ? 'Usar modo local' : 'Iniciar vacío local'}</button>
                     </div>
@@ -956,6 +996,7 @@
                     container.innerHTML = '';
                     resolve(valor);
                 };
+                document.getElementById('syncCancelStartup').onclick = () => cerrar('cancel');
                 document.getElementById('syncRetryFirebase').onclick = () => cerrar('retry');
                 document.getElementById('syncUseLocal').onclick = () => cerrar('local');
             });
@@ -985,7 +1026,7 @@
                     <div class="alert-info" style="margin-bottom:12px;">Esta sesión aún no posee una versión sincronizada que permita comparar cambios locales y remotos de forma segura.</div>
                     <div class="modal-actions" style="justify-content:space-between;gap:8px;flex-wrap:wrap;">
                         <button class="btn" id="syncExportPending">Exportar respaldo local</button>
-                        <button class="btn btn-primary" id="syncCancelPending">Cerrar sin modificar</button>
+                        <button class="btn btn-primary" id="syncCancelPending" data-window-dismiss>Cerrar sin modificar</button>
                     </div>
                 </div></div>`;
                 document.getElementById('syncExportPending').onclick = () => {
@@ -1024,7 +1065,7 @@
                         <div style="display:grid;gap:8px;max-height:min(58vh,560px);overflow:auto;padding-right:4px;">${filas}</div>
                         <div class="modal-actions" style="justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:14px;">
                             <button class="btn" id="syncExportPending">Exportar respaldo local</button>
-                            <div style="display:flex;gap:8px;"><button class="btn" id="syncCancelPending">Cancelar</button><button class="btn btn-primary" id="syncApplyMerge" disabled>Combinar y guardar</button></div>
+                            <div style="display:flex;gap:8px;"><button class="btn" id="syncCancelPending" data-window-dismiss>Cancelar</button><button class="btn btn-primary" id="syncApplyMerge" disabled>Combinar y guardar</button></div>
                         </div>
                     </div></div>`;
                 const selects=[...container.querySelectorAll('.sync-conflict-choice')];
@@ -1051,6 +1092,8 @@
                 await avisarBaseComunAusente(pendiente);
                 return false;
             }
+            const colisiones=window.PlanificadorJornada?.colisionesNuevosBloques(base,local,remoto)||[];
+            if(colisiones.length) return bloquearEstadoJornada(colisiones,'Dos ediciones crearon bloques distintos con el mismo ID y ya hay asignaciones');
             const resultado=fusionarTresVias(base,local,remoto);
             let fusion=resultado.fusion;
             if(resultado.conflictos.length){
@@ -1065,9 +1108,12 @@
                 if(!decisiones){ establecerEstadoSync('conflicto'); return false; }
                 fusion=aplicarDecisionesFusion(resultado,decisiones);
             }
+            const inconsistencias=asignacionesFueraDeJornada(fusion);
+            if(inconsistencias.length) return bloquearEstadoJornada(inconsistencias);
             if(generacion!==generacionRestauracion || restauracionBloqueada(opciones)){ indicarRestauracionRetenida(); return false; }
             const data=getData();
             guardarSnapshotRecuperacion('antes_fusion_tres_vias',JSON.stringify(crearSnapshotCompartido(data)),data,{forzar:true});
+            if(!Object.hasOwn(fusion,'jornadasPorTemporada')) delete data.jornadasPorTemporada;
             Object.assign(data,fusion);
             data.configuracion=Object.assign({},JSON.parse(JSON.stringify(ctx.CONFIG_DEFAULT)),data.configuracion);
             data.auditoria=data.auditoria||[];
@@ -1241,6 +1287,8 @@
             if(generacion!==generacionRestauracion) return false;
             const versionBase = versionRemotaConocida || Number(data._version) || 0;
             let snapshot = crearSnapshotCompartido(data);
+            const inconsistencias=asignacionesFueraDeJornada(snapshot);
+            if(inconsistencias.length) return bloquearEstadoJornada(inconsistencias);
             if(!opciones.forzar&&lastSave&&contenidoComparable(snapshot)===contenidoComparable(lastSave)) return true;
             data._versionBase = versionBase;
             data._version = Date.now();
@@ -1287,11 +1335,19 @@
                 const { db, doc, setDoc, getDoc, runTransaction } = window._fb;
                 const ref = doc(db, 'planificador', 'datos');
                 const payload = await crearPayloadFirestore(json, data);
+                const proteccionDisponible=await comprobarProteccionJornada();
                 if (runTransaction) {
                     await runTransaction(db, async (transaction) => {
                         const snap = await transaction.get(ref);
-                        if (snap.exists()) {
-                            const remoto = await leerPayloadFirestore(snap.data(), {db, doc, getDoc:(chunkRef)=>transaction.get(chunkRef)});
+                        const cabecera=snap.exists()?snap.data():null;
+                        let proteccionConfirmada=false;
+                        if(proteccionDisponible){
+                            const control=await transaction.get(refProteccionJornada(doc,db));
+                            proteccionConfirmada=control.exists()&&control.data()?.escrituraMinima===1;
+                        }
+                        let remoto=null;
+                        if (cabecera) {
+                            remoto = await leerPayloadFirestore(cabecera, {db, doc, getDoc:(chunkRef)=>transaction.get(chunkRef)});
                             const versionRemota = Number(remoto._version) || 0;
                             if(opciones.revisionRemotaEsperada&&String(remoto._revisionId||'')!==String(opciones.revisionRemotaEsperada)){
                                 const err=new Error('conflicto-remoto'); err.remoto=remoto; throw err;
@@ -1307,13 +1363,17 @@
                                 throw err;
                             }
                         }
+                        if(cambioMapaJornada(snapshot,remoto)&&!proteccionConfirmada) throw new Error('jornada-sin-proteccion');
                         if(restauracionBloqueada(opciones)) throw new Error('restauracion-retenida');
-                        await escribirPayloadFirestore({db, doc, transaction, ref, payload, json});
+                        const paquete=proteccionConfirmada||cabecera?._jornadaProtegida===1?protegerPayloadJornada(payload):payload;
+                        await escribirPayloadFirestore({db, doc, transaction, ref, payload:paquete, json});
                     });
                 } else {
                     const snap = await getDoc(ref);
-                    if (snap.exists()) {
-                        const remoto = await leerPayloadFirestore(snap.data(), {db, doc, getDoc});
+                    const cabecera=snap.exists()?snap.data():null;
+                    let remoto=null;
+                    if (cabecera) {
+                        remoto = await leerPayloadFirestore(cabecera, {db, doc, getDoc});
                         const versionRemota = Number(remoto._version) || 0;
                         if(opciones.revisionRemotaEsperada&&String(remoto._revisionId||'')!==String(opciones.revisionRemotaEsperada)){
                             const err=new Error('conflicto-remoto'); err.remoto=remoto; throw err;
@@ -1329,6 +1389,7 @@
                             throw err;
                         }
                     }
+                    if(cabecera?._jornadaProtegida===1||cambioMapaJornada(snapshot,remoto)) throw new Error('jornada-sin-proteccion');
                     if(restauracionBloqueada(opciones)) throw new Error('restauracion-retenida');
                     await escribirPayloadFirestore({db, doc, setDoc, ref, payload, json});
                 }
@@ -1349,6 +1410,13 @@
                 return true;
             } catch(e) {
                 if(e?.message==='restauracion-retenida'){ indicarRestauracionRetenida(); return false; }
+                if(e?.message==='jornada-sin-proteccion'){
+                    conflictoRemoto=true;
+                    establecerEstadoSync('conflicto');
+                    ctx.setSaveStatus?.('error','Jornada pendiente',false);
+                    ctx.toast('No se sincronizó el cambio de jornada: la nube no confirmó el bloqueo de clientes anteriores. La copia local está protegida.','error');
+                    return false;
+                }
                 if (e?.message === 'sobrescritura-regresiva') {
                     conflictoRemoto = true;
                     establecerEstadoSync('conflicto');
@@ -1495,6 +1563,7 @@
                     console.warn('Sincronización inicial no disponible:', e);
                     const decision = await pedirModoLocal(e, hayDatosLocales());
                     if (decision === 'retry') continue;
+                    if (decision === 'cancel') throw new Error('inicio-sincronizacion-cancelado');
                     if (decision === 'local') {
                         window._planhorStartupSync?.set('Activando modo local protegido...');
                         const localCargado=cargarLocal(data);
@@ -1539,6 +1608,7 @@
 
         return {
             guardar,
+            comprobarProteccionJornada,
             cargar,
             recargarDesdeFirestore,
             listarSnapshotsRecuperacion,

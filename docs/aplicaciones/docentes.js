@@ -106,45 +106,59 @@ function renderMiniGrid(){
             const grid=document.getElementById('miniGrid'); if(!grid) return;
             grid.innerHTML=''; const header=document.createElement('div'); header.className='mini-cell'; header.textContent='Bloque'; grid.appendChild(header);
             shared.ctx.DIAS.forEach(d=>{const h=document.createElement('div'); h.className='mini-cell'; h.textContent=d; grid.appendChild(h);});
-            shared.ctx.BLOQUES.forEach((b,bi)=>{
-                const time=document.createElement('div'); time.className='mini-cell'; time.textContent=`B${b.n}`; grid.appendChild(time);
+            shared.ctx.BLOQUES.forEach((b,orden)=>{
+                const time=document.createElement('div'); time.className='mini-cell'; time.textContent=b.etiqueta||b.nombre||`B${b.n}`; grid.appendChild(time);
                 shared.ctx.DIAS.forEach((d,di)=>{
-                    const cell=document.createElement('div'); cell.className='mini-cell'; cell.dataset.dia=di; cell.dataset.bloque=bi;
-                    if(shared.docenteTemp.disponibilidad[di][bi]) cell.classList.add('disponible');
+                    const cell=document.createElement('div'); cell.className='mini-cell'; cell.dataset.dia=di; cell.dataset.bloque=b.n; cell.dataset.orden=orden;
+                    if(shared.docenteTemp.disponibilidad[di]?.[b.n-1]) cell.classList.add('disponible');
                     grid.appendChild(cell);
                 });
             });
-            let isDown=false, startEstado=false;
-            grid.addEventListener('mousedown',(e)=>{
-                const cell=e.target.closest('.mini-cell'); if(!cell||cell.cellIndex===0) return; e.preventDefault();
-                isDown=true; const dia=parseInt(cell.dataset.dia),bloque=parseInt(cell.dataset.bloque);
-                startEstado=!shared.docenteTemp.disponibilidad[dia][bloque];
-                shared.docenteTemp.disponibilidad[dia][bloque]=startEstado; cell.classList.toggle('disponible',startEstado);
-            });
-            grid.addEventListener('mousemove',(e)=>{
-                if(!isDown) return;
-                const cell=e.target.closest('.mini-cell'); if(!cell||cell.cellIndex===0) return;
-                const dia=parseInt(cell.dataset.dia),bloque=parseInt(cell.dataset.bloque);
-                shared.docenteTemp.disponibilidad[dia][bloque]=startEstado; cell.classList.toggle('disponible',startEstado);
-            });
-            grid.addEventListener('mouseup',()=>{isDown=false;});
-            grid.addEventListener('mouseleave',()=>{isDown=false;});
-            grid.addEventListener('click',(e)=>{
-                if(e.shiftKey && shared.lastMiniCell){
-                    const cell=e.target.closest('.mini-cell'); if(!cell||cell.cellIndex===0) return;
-                    const col1=parseInt(cell.dataset.dia),row1=parseInt(cell.dataset.bloque);
-                    const col2=shared.lastMiniCell.col,row2=shared.lastMiniCell.row;
-                    const minCol=Math.min(col1,col2),maxCol=Math.max(col1,col2),minRow=Math.min(row1,row2),maxRow=Math.max(row1,row2);
-                    const estado=!shared.docenteTemp.disponibilidad[col1][row1];
-                    for(let c=minCol;c<=maxCol;c++) for(let r=minRow;r<=maxRow;r++) shared.docenteTemp.disponibilidad[c][r]=estado;
+            let isDown=false, startEstado=false, inicio=null, anterior=shared.lastMiniCell;
+            const celda=e=>e.target.closest('.mini-cell[data-bloque]');
+            const pintar=(dia,bloque,estado)=>{
+                const fila=shared.docenteTemp.disponibilidad[dia]||=[];
+                while(fila.length<bloque) fila.push(false);
+                fila[bloque-1]=estado;
+            };
+            grid.onmousedown=e=>{
+                const cell=celda(e); if(!cell) return; e.preventDefault();
+                inicio={col:Number(cell.dataset.dia),row:Number(cell.dataset.orden)};
+                if(e.shiftKey&&anterior) return;
+                isDown=true;
+                const id=Number(cell.dataset.bloque);
+                startEstado=!shared.docenteTemp.disponibilidad[inicio.col]?.[id-1];
+                pintar(inicio.col,id,startEstado);
+                cell.classList.toggle('disponible',startEstado);
+            };
+            grid.onmousemove=e=>{
+                const cell=celda(e); if(!isDown||!cell) return;
+                pintar(Number(cell.dataset.dia),Number(cell.dataset.bloque),startEstado);
+                cell.classList.toggle('disponible',startEstado);
+            };
+            grid.onmouseup=grid.onmouseleave=()=>{isDown=false;};
+            grid.onclick=e=>{
+                const cell=celda(e); if(!cell) return;
+                const col=Number(cell.dataset.dia), row=Number(cell.dataset.orden);
+                if(e.shiftKey&&anterior){
+                    const estado=!shared.docenteTemp.disponibilidad[col]?.[Number(cell.dataset.bloque)-1];
+                    for(let c=Math.min(col,anterior.col);c<=Math.max(col,anterior.col);c++){
+                        shared.ctx.BLOQUES.slice(Math.min(row,anterior.row),Math.max(row,anterior.row)+1).forEach(b=>pintar(c,b.n,estado));
+                    }
+                    shared.lastMiniCell={col,row};
                     shared.renderMiniGrid();
+                }else{
+                    shared.lastMiniCell={col,row};
+                    anterior=shared.lastMiniCell;
                 }
-                const cell=e.target.closest('.mini-cell');
-                if(cell&&cell.cellIndex>0) shared.lastMiniCell={col:parseInt(cell.dataset.dia),row:parseInt(cell.dataset.bloque)};
-            });
+            };
         }
 
-function seleccionarTodoDisponibilidad(){shared.docenteTemp.disponibilidad=shared.ctx.DIAS.map(()=>Array(18).fill(true)); shared.renderMiniGrid();}
+function seleccionarTodoDisponibilidad(){
+            const ids=new Set(shared.ctx.BLOQUES.map(b=>b.n));
+            shared.docenteTemp.disponibilidad=shared.ctx.DIAS.map(()=>Array.from({length:Math.max(18,...ids)},(_,i)=>ids.has(i+1)));
+            shared.renderMiniGrid();
+        }
 
 function limpiarDisponibilidad(){shared.docenteTemp.disponibilidad=shared.ctx.DIAS.map(()=>Array(18).fill(false)); shared.renderMiniGrid();}
 

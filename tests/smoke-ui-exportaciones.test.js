@@ -49,6 +49,7 @@ test('los módulos cargan antes de app.js y conservan el orden requerido', () =>
         'planificador_modulos/entidades.js',
         'planificador_modulos/planificacion.js',
         'planificador_modulos/primer-uso.js',
+        'planificador_modulos/jornada.js',
         'planificador_modulos/configuracion.js',
         'planificador_modulos/app.js'
     ];

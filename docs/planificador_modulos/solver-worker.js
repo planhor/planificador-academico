@@ -1,15 +1,9 @@
 self.window=self;
 
-importScripts('planificacion.js?v=20261104-fluidez-salas');
+importScripts('planificacion.js?v=orden-visible-2');
+importScripts('jornada.js?v=orden-visible-2');
 
 const DIAS=['Lunes','Martes','Miércoles','Jueves','Viernes','Sábado'];
-const BLOQUES=[
-    {n:1,hIni:480,hFin:525},{n:2,hIni:525,hFin:570},{n:3,hIni:580,hFin:625},{n:4,hIni:625,hFin:670},
-    {n:5,hIni:680,hFin:725},{n:6,hIni:725,hFin:770},{n:7,hIni:795,hFin:840},{n:8,hIni:840,hFin:885},
-    {n:9,hIni:895,hFin:940},{n:10,hIni:940,hFin:985},{n:11,hIni:995,hFin:1040},{n:12,hIni:1040,hFin:1085},
-    {n:13,hIni:1110,hFin:1150},{n:14,hIni:1150,hFin:1190},{n:15,hIni:1190,hFin:1230},{n:16,hIni:1230,hFin:1270},
-    {n:17,hIni:1270,hFin:1310},{n:18,hIni:1310,hFin:1350}
-];
 const DOCENTE_NN_ID='__docente_nn__';
 const SALA_VIRTUAL_ID='__virtual__';
 const SALA_TRO2_ID='__tro2__';
@@ -32,6 +26,7 @@ function cargarGLPK(){
 function mismoId(a,b){ return String(a??'')===String(b??''); }
 
 function crearContexto(data){
+    const BLOQUES=self.PlanificadorJornada.paraTemporada(data,data.sel?.temporadaId);
     const grupos=Array.isArray(data.gruposDictacion)?data.gruposDictacion:[];
     const estadoDictacion=(asigId,seccionId)=>{
         const grupo=grupos.find(g=>

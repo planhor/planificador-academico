@@ -150,7 +150,7 @@
             const data = ctx.getData();
             const mat=[['Horario',...ctx.DIAS]];
             ctx.BLOQUES.forEach(b=>{
-                const fila=[`B${b.n} ${b.inicio}-${b.fin}`];
+                const fila=[`${b.etiqueta||b.nombre||`B${b.n}`} ${b.inicio}-${b.fin}`];
                 ctx.DIAS.forEach((d,di)=>{
                     const p=planes.find(p=>p.dia===di&&p.bloque===b.n);
                     const asig=data.asignaturas.find(a=>a.id===p?.asignaturaId);

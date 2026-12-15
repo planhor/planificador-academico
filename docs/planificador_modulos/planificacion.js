@@ -1,6 +1,18 @@
 (function(){
     function createPlanificacion(ctx){
         const getData = ctx.getData;
+        const nombreBloque=n=>ctx.getBloque?.(Number(n))?.etiqueta||`B${n}`;
+        const referenciaBloque=n=>ctx.getBloque?.(Number(n))?.referencia??Number(n);
+        const ordenBloque=n=>ctx.BLOQUES.findIndex(b=>b.n===Number(n));
+        const desplazarBloque=(n,pasos)=>{const i=ordenBloque(n);return i<0?undefined:ctx.BLOQUES[i+pasos]?.n;};
+        const compararBloque=(a,b)=>ordenBloque(a)-ordenBloque(b);
+        function tramoContiguo(plan,porBloque){
+            const i=ordenBloque(plan.bloque), grupo=[];
+            if(i<0) return grupo;
+            for(let j=i;j>=0&&porBloque.has(ctx.BLOQUES[j].n);j--) grupo.unshift(porBloque.get(ctx.BLOQUES[j].n));
+            for(let j=i+1;j<ctx.BLOQUES.length&&porBloque.has(ctx.BLOQUES[j].n);j++) grupo.push(porBloque.get(ctx.BLOQUES[j].n));
+            return grupo;
+        }
         const LABEL_CRITERIOS_ASIGNATURA = {
             area:{especialidad:'Especialidad',transversal:'Transversal',electiva:'Electiva'},
             modalidad:{lectiva:'Lectiva',practica:'Práctica',semipresencial:'Semipresencial','online-teams':'Online TEAMS'},
@@ -163,7 +175,7 @@
                 if(s.tipo==='sala_corregida'&&s.desdeTRO2&&salaId===ctx.SALA_TRO2_ID) add(-6*peso,'memoria: evita TRO2 si hay alternativa');
                 if(s.tipo==='bloque_auto_movido'&&s.hacia){
                     if(s.hacia.dia===dia&&s.hacia.bloque===bloque) add(8*peso,'memoria: horario corregido previamente');
-                    else if(s.hacia.dia===dia&&Math.abs(Number(s.hacia.bloque)-Number(bloque))<=1) add(4*peso,'memoria: rango horario cercano a correcciones previas');
+                    else if(s.hacia.dia===dia&&Math.abs(compararBloque(s.hacia.bloque,bloque))<=1) add(4*peso,'memoria: rango horario cercano a correcciones previas');
                     if(s.desde?.dia===dia&&s.desde?.bloque===bloque) add(-7*peso,'memoria: bloque movido anteriormente');
                 }
                 if(s.tipo==='bloque_auto_fijado'&&s.dia===dia&&s.bloque===bloque) add(5*peso,'memoria: bloque fijado previamente');
@@ -1035,7 +1047,7 @@
                         ? (mismoId(doc.id,ctx.DOCENTE_NN_ID)?'Docente NN':`${String(doc.nombre||'').charAt(0)}. ${doc.apellido||''}`.trim())
                         : 'Sin docente';
                     const detalle=[
-                        `${dia} B${b.n}`,
+                        `${dia} ${nombreBloque(b.n)}`,
                         [asig?.codigo,asig?.nombre].filter(Boolean).join(' - '),
                         `Docente: ${docenteNombre(doc)}`,
                         `Sala: ${sala?.nombre||'Sin sala'}`,
@@ -1047,7 +1059,7 @@
                         <span>${ctx.escapeHTML(sala?.nombre||'Sin sala')}</span>
                     </div>`;
                 }).join('');
-                return `<div class="vista-general-time">B${b.n}</div>${celdas}`;
+                return `<div class="vista-general-time">${ctx.escapeHTML(b.etiqueta||b.nombre||`B${b.n}`)}</div>${celdas}`;
             }).join('');
             return {
                 total,
@@ -1375,7 +1387,7 @@
             const externa=referencia&&(madresEnFilas.length===0||(madresEnFilas.length===1&&madresEnFilas[0]===norm(referencia.madreDetectada)))?referencia:null;
             const pendienteExterna=!!(!grupo&&!visible.vinculado&&!rel?.fusionDesvinculada&&(referencias.some(x=>x.estado==='pendiente_externa')||String(rel?.origen||'').includes('heredada-externa')));
             const subtitulo=[
-                `${ctx.DIAS[plan.dia]} B${plan.bloque}${bloqueInfo?` · ${bloqueInfo.inicio}-${bloqueInfo.fin}`:''}`,
+                `${ctx.DIAS[plan.dia]} ${bloqueInfo?.etiqueta||`B${plan.bloque}`}${bloqueInfo?` · ${bloqueInfo.inicio}-${bloqueInfo.fin}`:''}`,
                 plan.tipoPresencial===false?'Virtual':'Presencial',
                 visible.electivaObjetivo?'Ventana electiva':visible.vinculado?'Heredada':pendienteExterna?'Madre externa pendiente':'Se dicta aquí'
             ].filter(Boolean).join(' · ');
@@ -1603,7 +1615,8 @@
                 ? ocupacionSeccionesImpactadas(asigId,secId,dia,bloque,Object.assign({},opciones,{planes}))
                 : {ocupada:secId&&seccionOcupadaVisible(secId,dia,bloque,Object.assign({},opciones,{planes})),seccionId:secId};
             const doc=data.docentes.find(d=>d.id===docId); if(!doc) return {ok:false};
-            if(dia===5 && bloque>data.configuracion.sabadoHastaBloque) return {ok:false};
+            if(!ctx.getBloque(Number(bloque))) return {ok:false,msg:'El bloque no está en la jornada activa'};
+            if(dia===5 && referenciaBloque(bloque)>data.configuracion.sabadoHastaBloque) return {ok:false};
             const salaNN=opciones.salaId ?? data.sel.salaId;
             const tipoNN=opciones.tipo ?? data.sel.tipo;
             if(docId===ctx.DOCENTE_NN_ID && tipoNN==='presencial' && salaNN && salaNN!==ctx.SALA_VIRTUAL_ID && salaNN!==ctx.SALA_TRO2_ID && planes.some(p=>String(p.salaId)===String(salaNN) && Number(p.dia)===Number(dia) && Number(p.bloque)===Number(bloque))) return {ok:false};
@@ -2268,7 +2281,7 @@
                 const ids=new Set(planes.map(p=>p.id));
                 for(const p of planes){
                     const ocupada=data.planificaciones.some(x=>!ids.has(x.id)&&x.salaId===nuevaSalaId&&x.dia===p.dia&&x.bloque===p.bloque);
-                    if(ocupada) return ctx.toast(`Error: la sala está ocupada en ${ctx.DIAS[p.dia]} B${p.bloque}`,'error');
+                    if(ocupada) return ctx.toast(`Error: la sala está ocupada en ${ctx.DIAS[p.dia]} ${nombreBloque(p.bloque)}`,'error');
                 }
                 for(const p of planes){
                     if(!confirmarCapacidadSala(p.asignaturaId,p.seccionId,nuevaSalaId,p.componenteId||'')) return;
@@ -2472,8 +2485,8 @@
             const doc = data.docentes.find(d=>d.id===docId);
             if (!doc) return {ok:false, msg:'Docente no encontrado'};
             if (docId===ctx.DOCENTE_NN_ID) return {ok:true};
-            if (!doc.disponibilidad?.[dia]?.[bloque-1]) return {ok:false, msg:`Docente no disponible en ${ctx.DIAS[dia]} B${bloque}`};
-            if (planes.some(p=>p.docenteId===docId && p.dia===dia && p.bloque===bloque)) return {ok:false, msg:`Docente ya tiene clase en ${ctx.DIAS[dia]} B${bloque}`};
+            if (!doc.disponibilidad?.[dia]?.[bloque-1]) return {ok:false, msg:`Docente no disponible en ${ctx.DIAS[dia]} ${nombreBloque(bloque)}`};
+            if (planes.some(p=>p.docenteId===docId && p.dia===dia && p.bloque===bloque)) return {ok:false, msg:`Docente ya tiene clase en ${ctx.DIAS[dia]} ${nombreBloque(bloque)}`};
             const bloquesDiarios = planes.filter(p=>p.docenteId===docId && p.dia===dia).length;
             if (bloquesDiarios >= data.configuracion.bloquesDiariosMax) return {ok:false, msg:'Límite diario excedido'};
             const totalBloques = planes.filter(p=>p.docenteId===docId).length;
@@ -2584,7 +2597,7 @@
             const ids=planes.map(p=>p.id);
             for(const p of planes){
                 const ocupados=planesSalaEn(sala.id,p.dia,p.bloque,{ignorarIds:ids});
-                if(ocupados.length) return falla(`La sala está ocupada en ${ctx.DIAS[p.dia]} B${p.bloque}.`);
+                if(ocupados.length) return falla(`La sala está ocupada en ${ctx.DIAS[p.dia]} ${nombreBloque(p.bloque)}.`);
             }
             const capacidad=evaluarCapacidadSala(planes[0].asignaturaId,planes[0].seccionId,sala.id,planes[0].componenteId||'');
             return {ok:true,planes,sala,advertencia:capacidad.excede?`Capacidad ${capacidad.capacidad} para ${capacidad.alumnos} alumnos. Se solicitará confirmación.`:''};
@@ -2613,16 +2626,14 @@
             const planes=getData().planificaciones, p=planes.find(x=>mismoId(x.id,planId));
             if(!p||p.fijo||p.esCargaExterna)return [];
             const lista=planes.filter(x=>mismoId(x.seccionId,p.seccionId)&&mismoId(x.asignaturaId,p.asignaturaId)&&Number(x.dia)===Number(p.dia)&&x.tipoPresencial===p.tipoPresencial&&String(x.componenteId||'')===String(p.componenteId||'')&&mismoId(x.docenteId,p.docenteId)&&mismoId(x.salaId,p.salaId)&&!x.fijo&&!x.esCargaExterna);
-            const porBloque=new Map(lista.map(x=>[Number(x.bloque),x])), grupo=[];
+            const porBloque=new Map(lista.map(x=>[Number(x.bloque),x]));
             if(porBloque.size!==lista.length||porBloque.get(Number(p.bloque))!==p)return [];
-            for(let b=Number(p.bloque);porBloque.has(b);b--)grupo.unshift(porBloque.get(b));
-            for(let b=Number(p.bloque)+1;porBloque.has(b);b++)grupo.push(porBloque.get(b));
-            return grupo;
+            return tramoContiguo(p,porBloque);
         }
         function validarMovimientoManual(planId,dia,bloque,esperado){
             const data=getData(),plan=data.planificaciones.find(p=>mismoId(p.id,planId));
             const falla=msg=>({ok:false,msg});
-            if(!Number.isInteger(Number(dia))||!Number.isInteger(Number(bloque)))return falla('Selecciona un día y un bloque válidos.');
+            if(!Number.isInteger(Number(dia))||!ctx.getBloque(Number(bloque)))return falla('Selecciona un día y un bloque válidos.');
             if(!plan||plan.esCargaExterna) return falla('Este bloque se modifica desde su planificación de origen.');
             if(plan.fijo) return falla('Desbloquea el bloque antes de moverlo.');
             if(esAsignaturaVinculada(plan.asignaturaId,plan.seccionId)) return falla('Modifica esta asignatura desde la sección madre.');
@@ -2632,8 +2643,8 @@
                 if(!grupo.length)return falla('Hay bloques superpuestos; revisa la planificación antes de mover el grupo.');
                 if(JSON.stringify(grupo)!==esperado.grupo)return falla('La planificación cambió. Selecciona nuevamente los bloques.');
                 if(grupo.some(p=>esAsignaturaVinculada(p.asignaturaId,p.seccionId)))return falla('Modifica esta asignatura desde la sección madre.');
-                const delta=Number(bloque)-Number(plan.bloque), ids=new Set(grupo.map(p=>String(p.id)));
-                const targets=grupo.map(p=>({...p,dia:Number(dia),bloque:Number(p.bloque)+delta}));
+                const delta=compararBloque(bloque,plan.bloque), ids=new Set(grupo.map(p=>String(p.id)));
+                const targets=grupo.map(p=>({...p,dia:Number(dia),bloque:desplazarBloque(p.bloque,delta)}));
                 const planes=data.planificaciones.filter(p=>!ids.has(String(p.id))).concat(targets);
                 for(const p of targets){
                     const ev=evaluarRestriccionesPlan(p,p.dia,p.bloque,planes);
@@ -2692,7 +2703,7 @@
                     const nuevaSala = cambios[p.salaId] || p.salaId;
                     if (nuevaSala !== p.salaId) {
                         if (nuevaSala !== ctx.SALA_VIRTUAL_ID && nuevaSala !== ctx.SALA_TRO2_ID && ocupacionSala[`${nuevaSala}_${p.dia}_${p.bloque}`]) {
-                            return ctx.toast(`Error: la sala ${data.salas.find(s=>s.id===nuevaSala)?.nombre} está ocupada en ${ctx.DIAS[p.dia]} B${p.bloque}`, 'error');
+                            return ctx.toast(`Error: la sala ${data.salas.find(s=>s.id===nuevaSala)?.nombre} está ocupada en ${ctx.DIAS[p.dia]} ${nombreBloque(p.bloque)}`, 'error');
                         }
                     }
                 }
@@ -2944,10 +2955,10 @@
                 return existentes+nuevos;
             }
             function bloquesOrdenados(items){
-                return [...new Set(items.map(Number).filter(n=>Number.isFinite(n)))].sort((a,b)=>a-b);
+                return [...new Set(items.map(Number).filter(n=>ordenBloque(n)>=0))].sort(compararBloque);
             }
             function ventanasEnBloques(bloques){
-                const ordenados=bloquesOrdenados(bloques);
+                const ordenados=bloquesOrdenados(bloques).map(ordenBloque);
                 if(ordenados.length<2) return 0;
                 let ventanas=0;
                 for(let i=1;i<ordenados.length;i++) ventanas+=Math.max(0,ordenados[i]-ordenados[i-1]-1);
@@ -2990,10 +3001,10 @@
             }
             function puntajeContinuidad(dia,bloque){
                 const bloquesAsig=bloquesAsignaturaDiaCon(dia,bloque);
-                const tieneVecino=bloquesAsig.includes(bloque-1)||bloquesAsig.includes(bloque+1);
+                const tieneVecino=bloquesAsig.includes(desplazarBloque(bloque,-1))||bloquesAsig.includes(desplazarBloque(bloque,1));
                 if(tieneVecino) return asig.distribucion==='dividida' ? 8 : 32;
                 const bloquesSec=bloquesSeccionDiaCon(dia,bloque);
-                const tocaOtraClase=bloquesSec.includes(bloque-1)||bloquesSec.includes(bloque+1);
+                const tocaOtraClase=bloquesSec.includes(desplazarBloque(bloque,-1))||bloquesSec.includes(desplazarBloque(bloque,1));
                 return tocaOtraClase ? 12 : -10;
             }
             function puntajeCargaDocente(dia,bloque){
@@ -3012,7 +3023,8 @@
                 if(salasPref.includes(salaElegida)) return 16;
                 return 0;
             }
-            function puntajeBordeVirtual(bloque){
+            function puntajeBordeVirtual(id){
+                const bloque=referenciaBloque(id);
                 if(esVespertino) return bloque>=16 ? 18 : -Math.abs(18-bloque)*4;
                 if(bloque<=2) return 12;
                 if(bloque>=16) return 14;
@@ -3023,20 +3035,20 @@
                 const bloquesAsig=bloquesAsignaturaDiaCon(dia,bloque);
                 const bloquesSec=bloquesSeccionDiaCon(dia,bloque);
                 const bloquesDoc=bloquesDocenteDiaCon(dia,bloque);
-                if(bloquesAsig.includes(bloque-1)||bloquesAsig.includes(bloque+1)) razones.push('mantiene continuidad de la asignatura');
-                else if(bloquesSec.includes(bloque-1)||bloquesSec.includes(bloque+1)) razones.push('se acopla al horario de la sección');
+                if(bloquesAsig.includes(desplazarBloque(bloque,-1))||bloquesAsig.includes(desplazarBloque(bloque,1))) razones.push('mantiene continuidad de la asignatura');
+                else if(bloquesSec.includes(desplazarBloque(bloque,-1))||bloquesSec.includes(desplazarBloque(bloque,1))) razones.push('se acopla al horario de la sección');
                 if(contarVentanasGlobal(bloquesSec)<=contarVentanasGlobal(bloquesSec.filter(b=>b!==bloque))) razones.push('no aumenta ventanas de la sección');
                 if(docId!==ctx.DOCENTE_NN_ID&&contarVentanasGlobal(bloquesDoc)<=contarVentanasGlobal(bloquesDoc.filter(b=>b!==bloque))) razones.push('cuida la continuidad docente');
                 if(item?.sala&&salasPref.includes(item.sala)) razones.push('usa sala preferida');
                 if(!esPresencial&&dia===5) razones.push('ubica virtual en sábado preferente');
-                if(esVespertino&&bloque>=13) razones.push('respeta jornada vespertina');
+                if(esVespertino&&referenciaBloque(bloque)>=13) razones.push('respeta jornada vespertina');
                 if(item?.blandas?.length) razones.push(...item.blandas.slice(0,2));
                 return [...new Set(razones)].slice(0,5);
             }
             function evaluarCandidatoAuto(dia,bloque){
                 const motivos=[];
                 const blandas=[];
-                if(esVespertino&&bloque<13) return {permitido:false,motivos:['Sección vespertina']};
+                if(esVespertino&&referenciaBloque(bloque)<13) return {permitido:false,motivos:['Sección vespertina']};
                 const ocupacionImpactada=ocupacionSeccionesImpactadas(asigId,secId,dia,bloque);
                 if(ocupacionImpactada.ocupada) return {permitido:false,motivos:[`Tope en ${nombreSeccion(ocupacionImpactada.seccionId)}`]};
                 if(planesVisiblesAsignaturaSeccion(asigId,secId).some(p=>p.dia===dia&&p.bloque===bloque)) return {permitido:false,motivos:['Asignatura ya planificada']};
@@ -3115,18 +3127,18 @@
                     puntaje-=cargaDocDia*18;
                     if(dia===5 && cfgAuto.priorizarVirtualSabado!==false){
                         puntaje+=70;
-                        if(asig.modalidad==='online-teams'&&bloque<=8) puntaje+=24;
-                        if(asig.modalidad!=='online-teams'&&nivelTieneOnline&&bloque<9) puntaje-=34;
+                        if(asig.modalidad==='online-teams'&&referenciaBloque(bloque)<=8) puntaje+=24;
+                        if(asig.modalidad!=='online-teams'&&nivelTieneOnline&&referenciaBloque(bloque)<9) puntaje-=34;
                     } else {
                         puntaje+=puntajeBordeVirtual(bloque);
                     }
                     blandas.push('Virtual autoaprendizaje');
                 }
-                if(!esVespertino&&bloque<=2&&asig.preferenciaHoraria==='evitar-temprano'){puntaje-=40; blandas.push('Preferencia: evitar temprano');}
-                if(cfgAuto.evitarTempranoN1!==false&&!esVespertino&&esPrimerNivel&&bloque<=2){puntaje-=24; blandas.push('N1: evitar B1-B2 si es posible');}
+                if(!esVespertino&&referenciaBloque(bloque)<=2&&asig.preferenciaHoraria==='evitar-temprano'){puntaje-=40; blandas.push('Preferencia: evitar temprano');}
+                if(cfgAuto.evitarTempranoN1!==false&&!esVespertino&&esPrimerNivel&&referenciaBloque(bloque)<=2){puntaje-=24; blandas.push('N1: evitar B1-B2 si es posible');}
                 if(cfgAuto.cuidarCriticas!==false&&esPresencial&&esCritica){
-                    if(!esVespertino&&bloque<=2){puntaje-=18; blandas.push('Crítica: evitar inicio temprano');}
-                    if(bloque>=16){puntaje-=10; blandas.push('Crítica: evitar extremo tarde');}
+                    if(!esVespertino&&referenciaBloque(bloque)<=2){puntaje-=18; blandas.push('Crítica: evitar inicio temprano');}
+                    if(referenciaBloque(bloque)>=16){puntaje-=10; blandas.push('Crítica: evitar extremo tarde');}
                     if(cargaDia>0) puntaje-=cargaDia*6;
                 }
                 if(cfgAuto.cuidarAyudantias!==false&&esPresencial&&requiereAyudantia&&cargaSeccionDia(dia)>=4){
@@ -3135,12 +3147,12 @@
                 }
                 if(estrategia==='docente') puntaje+=puntajePorVentanas(dia,bloque);
                 if(estrategia==='compacta'&&esPresencial) puntaje+=puntajeContinuidad(dia,bloque);
-                if(bloque===7){puntaje-=Math.max(2,Math.round(pesos.recreo/3)); blandas.push('Bloque cercano a recreo');}
+                if(referenciaBloque(bloque)===7){puntaje-=Math.max(2,Math.round(pesos.recreo/3)); blandas.push('Bloque cercano a recreo');}
                 return {permitido:true,motivos,blandas:[...new Set(blandas)].slice(0,6),puntaje,sala:salaFinal,bloque,evaluacion:evaluacionCentral};
             }
             function mejorRangoPorDia(dia){
                 const disponibles=[];
-                for(let b=1;b<=18;b++){
+                for(const {n:b} of ctx.BLOQUES){
                     const evaluacion=evaluarCandidatoAuto(dia,b);
                     if(evaluacion.permitido) disponibles.push(evaluacion);
                 }
@@ -3148,20 +3160,16 @@
                 const maxRango=Math.max(minRango, maxRangoPreferido(pendientes));
                 if(disponibles.length<minRango) return null;
                 let mejorRango=null, mejorScore=-9999;
-                for(let inicio=1;inicio<=18;inicio++) for(let fin=inicio;fin<=18&&fin-inicio+1<=maxRango;fin++){
-                    const rango=[]; let valido=true;
-                    for(let b=inicio;b<=fin;b++){
-                        if(esVespertino&&b<13){valido=false;break;}
-                        if(!disponibles.some(d=>d.bloque===b)){valido=false;break;}
-                        rango.push(disponibles.find(d=>d.bloque===b));
-                    }
-                    if(!valido||rango.length<minRango) continue;
+                const porId=new Map(disponibles.map(item=>[item.bloque,item]));
+                for(let inicio=0;inicio<ctx.BLOQUES.length;inicio++) for(let fin=inicio;fin<ctx.BLOQUES.length&&fin-inicio+1<=maxRango;fin++){
+                    const rango=ctx.BLOQUES.slice(inicio,fin+1).map(b=>porId.get(b.n));
+                    if(rango.length<minRango||rango.some(x=>!x)) continue;
                     let adj=0, suelto=0;
                     let puntajeCandidatos=0;
                     rango.forEach(item=>{
                         const b=item.bloque||item;
                         puntajeCandidatos+=item.puntaje||0;
-                        if(rango.some(i=>(i.bloque||i)===b-1)||rango.some(i=>(i.bloque||i)===b+1)) adj+=pesos.adj;
+                        if(rango.some(i=>(i.bloque||i)===desplazarBloque(b,-1))||rango.some(i=>(i.bloque||i)===desplazarBloque(b,1))) adj+=pesos.adj;
                         else suelto+=pesos.suelto;
                     });
                     const penalizacionLargo=asig.distribucion==='dividida'?Math.max(0,rango.length-2)*pesos.largo:rango.length*pesos.largo;
@@ -3360,8 +3368,8 @@
             }
             for(let dia=0;dia<ctx.DIAS.length;dia++){
                 if(esPresencial&&dia===5) continue;
-                for(let b=1;b<=18;b++){
-                    if(esVespertino&&b<13){motivos.vespertino++; continue;}
+                for(const {n:b} of ctx.BLOQUES){
+                    if(esVespertino&&referenciaBloque(b)<13){motivos.vespertino++; continue;}
                     if(ocupacionSeccionesImpactadas(asigId,secId,dia,b).ocupada){motivos.seccion++; continue;}
                     const disp=checkDisponibilidad(docId,dia,b,secId,{asignaturaId:asigId});
                     if(!disp.ok){motivos.docente++; continue;}
@@ -4202,7 +4210,7 @@
         }
 
         function contarVentanasGlobal(bloques){
-            const ordenados=[...new Set(bloques.map(Number))].sort((a,b)=>a-b);
+            const ordenados=[...new Set(bloques.map(ordenBloque).filter(i=>i>=0))].sort((a,b)=>a-b);
             if(ordenados.length<2) return 0;
             let ventanas=0;
             for(let i=1;i<ordenados.length;i++) ventanas+=Math.max(0,ordenados[i]-ordenados[i-1]-1);
@@ -4405,16 +4413,16 @@
             const conflictos=[...conflictosDoc.values(),...conflictosSala.values()].filter(n=>n>1).length;
             const nn=planificaciones.filter(p=>p.docenteId===ctx.DOCENTE_NN_ID).length;
             const tro2=planificaciones.filter(p=>p.salaId===ctx.SALA_TRO2_ID).length;
-            const virtuales=planificaciones.filter(p=>p.tipoPresencial===false&&p.dia!==5&&Number(p.bloque)>2&&Number(p.bloque)<16).length;
+            const virtuales=planificaciones.filter(p=>p.tipoPresencial===false&&p.dia!==5&&referenciaBloque(p.bloque)>2&&referenciaBloque(p.bloque)<16).length;
             const docenteDia=new Map();
             let disponibilidadDocente=0, sabadoFueraLimite=0;
             const seccionPorId=new Map(data.secciones.map(s=>[s.id,s]));
             planificaciones.forEach(p=>{
                 const sec=seccionPorId.get(p.seccionId);
                 const bloque=Number(p.bloque)||0;
-                if(sec?.jornada==='diurna'&&bloque>12) fueraJornada++;
-                if(sec?.jornada==='vespertina'&&bloque>0&&bloque<13) fueraJornada++;
-                if(p.dia===5&&bloque>data.configuracion.sabadoHastaBloque) sabadoFueraLimite++;
+                if(sec?.jornada==='diurna'&&referenciaBloque(bloque)>12) fueraJornada++;
+                if(sec?.jornada==='vespertina'&&bloque>0&&referenciaBloque(bloque)<13) fueraJornada++;
+                if(p.dia===5&&referenciaBloque(bloque)>data.configuracion.sabadoHastaBloque) sabadoFueraLimite++;
                 const doc=data.docentes.find(d=>d.id===p.docenteId);
                 if(p.docenteId&&p.docenteId!==ctx.DOCENTE_NN_ID&&doc&&!doc.disponibilidad?.[p.dia]?.[bloque-1]) disponibilidadDocente++;
                 if(p.docenteId&&p.docenteId!==ctx.DOCENTE_NN_ID){
@@ -4442,7 +4450,7 @@
             const simuladas=originalPlanes.map(p=>Object.assign({},p));
             let total=0, seccionesConCambio=0, pendientes=0, omitidas=0;
             const detalle=[];
-            const etiquetaBloqueSim=(p)=>`${(ctx.DIAS[p.dia]||'Día').slice(0,2)} B${p.bloque}`;
+            const etiquetaBloqueSim=(p)=>`${(ctx.DIAS[p.dia]||'Día').slice(0,2)} ${nombreBloque(p.bloque)}`;
             const nombreDocenteSim=(doc)=>doc?.id===ctx.DOCENTE_NN_ID?'Docente NN':`${doc?.nombre||''} ${doc?.apellido||''}`.trim()||'Docente';
             try{
                 data.planificaciones=simuladas;
@@ -4527,9 +4535,9 @@
             const requiereAyudantia=asig?.condicion==='requiere-ayudantia'||asig?.condicion==='alta-reprobacion-ayudantia';
             if(!bloqueInfo) duras.push(crearRestriccionSolver('dura','bloque_invalido','Bloque inexistente','El bloque no existe en la grilla.'));
             if(dia<0||dia>=ctx.DIAS.length) duras.push(crearRestriccionSolver('dura','dia_invalido','Día inexistente','El día no existe en la grilla.'));
-            if(dia===5 && bloque>data.configuracion.sabadoHastaBloque) duras.push(crearRestriccionSolver('dura','sabado_limite','Límite de sábado',`No se puede usar sábado después de B${data.configuracion.sabadoHastaBloque}.`));
-            if(sec?.jornada==='diurna' && plan.tipoPresencial!==false && bloque>12) duras.push(crearRestriccionSolver('dura','jornada','Respeto de jornada','Una sección diurna no debe planificarse en bloques vespertinos.'));
-            if(sec?.jornada==='vespertina' && plan.tipoPresencial!==false && bloque<13) duras.push(crearRestriccionSolver('dura','jornada','Respeto de jornada','Una sección vespertina no debe planificarse en bloques diurnos.'));
+            if(dia===5 && referenciaBloque(bloque)>data.configuracion.sabadoHastaBloque) duras.push(crearRestriccionSolver('dura','sabado_limite','Límite de sábado',`No se puede usar sábado después de B${data.configuracion.sabadoHastaBloque}.`));
+            if(sec?.jornada==='diurna' && plan.tipoPresencial!==false && referenciaBloque(bloque)>12) duras.push(crearRestriccionSolver('dura','jornada','Respeto de jornada','Una sección diurna no debe planificarse en bloques vespertinos.'));
+            if(sec?.jornada==='vespertina' && plan.tipoPresencial!==false && referenciaBloque(bloque)<13) duras.push(crearRestriccionSolver('dura','jornada','Respeto de jornada','Una sección vespertina no debe planificarse en bloques diurnos.'));
             const ocupacionImpactada=ocupacionSeccionesImpactadas(plan.asignaturaId,plan.seccionId,dia,bloque,{planes:resto});
             if(ocupacionImpactada.ocupada){
                 duras.push(crearRestriccionSolver('dura','tope_seccion','Tope de sección',`La sección ${nombreSeccion(ocupacionImpactada.seccionId)} ya tiene un bloque en ese horario.`));
@@ -4564,13 +4572,13 @@
                 }
             }
             if(plan.salaId===ctx.SALA_TRO2_ID) blandas.push(crearRestriccionSolver('blanda','sala_provisional','Sala TRO2','El bloque queda con sala provisional.',2));
-            if(plan.tipoPresencial===false && !(dia===5 && bloque>=9)) blandas.push(crearRestriccionSolver('blanda','virtual_preferente','Virtual fuera de preferencia','El bloque virtual queda fuera del patrón preferente.',1.5));
+            if(plan.tipoPresencial===false && !(dia===5 && referenciaBloque(bloque)>=9)) blandas.push(crearRestriccionSolver('blanda','virtual_preferente','Virtual fuera de preferencia','El bloque virtual queda fuera del patrón preferente.',1.5));
             if(plan.tipoPresencial!==false && dia===5) blandas.push(crearRestriccionSolver('blanda','sabado_presencial','Sábado presencial','El bloque presencial usa sábado; debe ser una decisión intencional.',2));
-            if(plan.tipoPresencial!==false && sec?.jornada!=='vespertina' && bloque<=2) blandas.push(crearRestriccionSolver('blanda','bloque_temprano','Inicio temprano','El bloque queda en B1-B2.',1.8));
-            if(plan.tipoPresencial!==false && esPrimerNivel && sec?.jornada!=='vespertina' && bloque<=2) blandas.push(crearRestriccionSolver('blanda','primer_semestre','Primer semestre temprano','Para N1 se recomienda evitar B1-B2 cuando sea posible.',2.5));
-            if(plan.tipoPresencial!==false && bloque===7) blandas.push(crearRestriccionSolver('blanda','recreo','Bloque de transición','B7 no está prohibido, pero se revisa como punto de descanso.',1));
-            if(plan.tipoPresencial!==false && esCritica && (bloque<=2 || bloque>=16)) blandas.push(crearRestriccionSolver('blanda','asignatura_critica','Asignatura crítica','La asignatura crítica queda en un extremo horario.',2.5));
-            if(plan.tipoPresencial!==false && requiereAyudantia && bloque>=16) blandas.push(crearRestriccionSolver('blanda','ayudantia','Margen ayudantía','La asignatura con ayudantía queda muy tarde para agregar apoyo.',2));
+            if(plan.tipoPresencial!==false && sec?.jornada!=='vespertina' && referenciaBloque(bloque)<=2) blandas.push(crearRestriccionSolver('blanda','bloque_temprano','Inicio temprano','El bloque queda en B1-B2.',1.8));
+            if(plan.tipoPresencial!==false && esPrimerNivel && sec?.jornada!=='vespertina' && referenciaBloque(bloque)<=2) blandas.push(crearRestriccionSolver('blanda','primer_semestre','Primer semestre temprano','Para N1 se recomienda evitar B1-B2 cuando sea posible.',2.5));
+            if(plan.tipoPresencial!==false && referenciaBloque(bloque)===7) blandas.push(crearRestriccionSolver('blanda','recreo','Bloque de transición','B7 no está prohibido, pero se revisa como punto de descanso.',1));
+            if(plan.tipoPresencial!==false && esCritica && (referenciaBloque(bloque)<=2 || referenciaBloque(bloque)>=16)) blandas.push(crearRestriccionSolver('blanda','asignatura_critica','Asignatura crítica','La asignatura crítica queda en un extremo horario.',2.5));
+            if(plan.tipoPresencial!==false && requiereAyudantia && referenciaBloque(bloque)>=16) blandas.push(crearRestriccionSolver('blanda','ayudantia','Margen ayudantía','La asignatura con ayudantía queda muy tarde para agregar apoyo.',2));
             const simulada=Object.assign({},plan,{dia,bloque});
             const proxy=[...resto,simulada];
             const bloquesSeccion=proxy.filter(p=>p.seccionId===plan.seccionId&&p.dia===dia).map(p=>p.bloque);
@@ -4608,10 +4616,10 @@
             const duras=[];
             const blandas=[];
             if(!grupo.length) duras.push(crearRestriccionSolver('dura','grupo_vacio','Grupo vacío','No hay bloques para mover.'));
-            if(bloqueInicio<1||bloqueInicio+grupo.length-1>ctx.BLOQUES.length) duras.push(crearRestriccionSolver('dura','rango_bloques','Rango de bloques','El grupo queda fuera de la grilla.'));
+            if(ordenBloque(bloqueInicio)<0||desplazarBloque(bloqueInicio,grupo.length-1)===undefined) duras.push(crearRestriccionSolver('dura','rango_bloques','Rango de bloques','El grupo queda fuera de la grilla.'));
             const ids=new Set(grupo.map(p=>p.id));
             const resto=planes.filter(p=>!ids.has(p.id));
-            const movidos=grupo.map((p,i)=>Object.assign({},p,{dia,bloque:bloqueInicio+i}));
+            const movidos=grupo.map((p,i)=>Object.assign({},p,{dia,bloque:desplazarBloque(bloqueInicio,i)}));
             const proxy=[...resto,...movidos];
             movidos.forEach(p=>{
                 const evalPlan=evaluarRestriccionesPlan(p,p.dia,p.bloque,proxy);
@@ -4647,8 +4655,8 @@
                 seccion:sec?.nombre||'',
                 asignatura:[asig?.codigo,asig?.nombre].filter(Boolean).join(' · '),
                 docente,
-                desde:`${ctx.DIAS[desde.dia]} B${desde.bloque}`,
-                hasta:`${ctx.DIAS[hasta.dia]} B${hasta.bloque}`
+                desde:`${ctx.DIAS[desde.dia]} ${nombreBloque(desde.bloque)}`,
+                hasta:`${ctx.DIAS[hasta.dia]} ${nombreBloque(hasta.bloque)}`
             };
         }
 
@@ -4661,8 +4669,8 @@
             const docente=doc?(doc.id===ctx.DOCENTE_NN_ID?'Docente NN':`${doc.nombre||''} ${doc.apellido||''}`.trim()):'';
             const asignaturasUnicas=new Set(grupo.map(p=>p.asignaturaId));
             const docentesUnicos=new Set(grupo.map(p=>p.docenteId));
-            const desdeBloques=grupo.map(p=>`B${p.bloque}`).join(', ');
-            const hastaBloques=grupo.map((_,i)=>`B${bloqueInicio+i}`).join(', ');
+            const desdeBloques=grupo.map(p=>nombreBloque(p.bloque)).join(', ');
+            const hastaBloques=grupo.map((_,i)=>nombreBloque(desplazarBloque(bloqueInicio,i))).join(', ');
             return {
                 planId:base.id,
                 planIds:grupo.map(p=>p.id),
@@ -4707,7 +4715,7 @@
                 });
             const grupos=[];
             porClave.forEach(items=>{
-                const ordenados=items.slice().sort((a,b)=>a.dia-b.dia||a.bloque-b.bloque);
+                const ordenados=items.slice().sort((a,b)=>a.dia-b.dia||compararBloque(a.bloque,b.bloque));
                 if(ordenados.length<2 || ordenados.length>6) return;
                 const dias=new Set(ordenados.map(p=>p.dia));
                 const fragmentada=dias.size>1;
@@ -4731,10 +4739,10 @@
                 });
             const grupos=[];
             porClave.forEach(items=>{
-                const ordenados=items.slice().sort((a,b)=>a.bloque-b.bloque);
+                const ordenados=items.slice().sort((a,b)=>compararBloque(a.bloque,b.bloque));
                 let actual=[];
                 ordenados.forEach(p=>{
-                    if(!actual.length || p.bloque===actual[actual.length-1].bloque+1) actual.push(p);
+                    if(!actual.length || p.bloque===desplazarBloque(actual[actual.length-1].bloque,1)) actual.push(p);
                     else {
                         if(actual.length>=2 && actual.length<=5) grupos.push(Object.assign(actual.slice(),{vecindario:'cadena_dia'}));
                         actual=[p];
@@ -4758,7 +4766,7 @@
                 });
             const grupos=[];
             porClave.forEach(items=>{
-                const ordenados=items.slice().sort((a,b)=>a.bloque-b.bloque);
+                const ordenados=items.slice().sort((a,b)=>compararBloque(a.bloque,b.bloque));
                 if(ordenados.length>=2) grupos.push(Object.assign(ordenados.slice(0,Math.min(4,ordenados.length)),{vecindario:'recurso_critico'}));
             });
             return grupos.slice(0,Math.max(6,Math.floor(params.candidatos/3)));
@@ -4775,10 +4783,10 @@
                 });
             const grupos=[];
             porClave.forEach(items=>{
-                const ordenados=items.slice().sort((a,b)=>a.bloque-b.bloque);
+                const ordenados=items.slice().sort((a,b)=>compararBloque(a.bloque,b.bloque));
                 let actual=[];
                 ordenados.forEach(p=>{
-                    if(!actual.length || p.bloque===actual[actual.length-1].bloque+1) actual.push(p);
+                    if(!actual.length || p.bloque===desplazarBloque(actual[actual.length-1].bloque,1)) actual.push(p);
                     else {
                         if(actual.length>=2) grupos.push(actual);
                         actual=[p];
@@ -4805,7 +4813,7 @@
                 });
             const grupos=[];
             porClave.forEach(items=>{
-                const ordenados=items.slice().sort((a,b)=>a.dia-b.dia||a.bloque-b.bloque);
+                const ordenados=items.slice().sort((a,b)=>a.dia-b.dia||compararBloque(a.bloque,b.bloque));
                 if(ordenados.length<2) return;
                 const porDia=new Map();
                 ordenados.forEach(p=>{
@@ -4814,9 +4822,9 @@
                 });
                 porDia.forEach(diaItems=>{
                     if(diaItems.length<2) return;
-                    const bloques=diaItems.map(p=>p.bloque).sort((a,b)=>a-b);
+                    const bloques=diaItems.map(p=>p.bloque).sort(compararBloque);
                     const ventanas=contarVentanasGlobal(bloques);
-                    if(ventanas>0) grupos.push(diaItems.slice(0,4).sort((a,b)=>a.bloque-b.bloque));
+                    if(ventanas>0) grupos.push(diaItems.slice(0,4).sort((a,b)=>compararBloque(a.bloque,b.bloque)));
                 });
                 if(ordenados.length>=3){
                     const dias=new Set(ordenados.map(p=>p.dia));
@@ -4848,11 +4856,11 @@
                     if(!porDia.has(p.dia)) porDia.set(p.dia,[]);
                     porDia.get(p.dia).push(p);
                 });
-                const dias=Array.from(porDia.values()).map(arr=>arr.sort((a,b)=>a.bloque-b.bloque));
+                const dias=Array.from(porDia.values()).map(arr=>arr.sort((a,b)=>compararBloque(a.bloque,b.bloque)));
                 const tieneVentanas=dias.some(arr=>contarVentanasGlobal(arr.map(p=>p.bloque))>0);
                 const fragmentada=dias.length>1;
                 if(!fragmentada&&!tieneVentanas) return;
-                grupos.push(items.slice().sort((a,b)=>a.dia-b.dia||a.bloque-b.bloque).slice(0,Math.min(4,items.length)));
+                grupos.push(items.slice().sort((a,b)=>a.dia-b.dia||compararBloque(a.bloque,b.bloque)).slice(0,Math.min(4,items.length)));
             });
             return grupos
                 .sort((a,b)=>prioridadOptimizacionPlan(b[0],planes,opciones.objetivo)-prioridadOptimizacionPlan(a[0],planes,opciones.objetivo))
@@ -4862,7 +4870,7 @@
         function crearMovimientoGrupoOptimizacion(grupo,dia,bloqueInicio,planes,scoreBase){
             const evaluacion=evaluarRestriccionesGrupo(grupo,dia,bloqueInicio,planes);
             if(!evaluacion.valido) return null;
-            const destinos=new Map(groupIds(grupo).map((id,i)=>[id,{dia,bloque:bloqueInicio+i}]));
+            const destinos=new Map(groupIds(grupo).map((id,i)=>[id,{dia,bloque:desplazarBloque(bloqueInicio,i)}]));
             const propuesta=planes.map(p=>destinos.has(p.id)?Object.assign({},p,destinos.get(p.id)):p);
             const scoreNuevo=scoreGlobalPlanificaciones(propuesta);
             const mejoraPerdida=scoreBase.perdida-scoreNuevo.perdida;
@@ -4913,9 +4921,9 @@
             const destinoB={dia:grupoA[0].dia,bloque:grupoA[0].bloque};
             const removidos=new Set([...idsA,...idsB]);
             const resto=planes.filter(p=>!removidos.has(p.id));
-            const proxyPlanes=[...resto,...grupoB.map(p=>Object.assign({},p,{dia:destinoB.dia,bloque:destinoB.bloque+(p.bloque-grupoB[0].bloque)}))];
+            const proxyPlanes=[...resto,...grupoB.map(p=>Object.assign({},p,{dia:destinoB.dia,bloque:desplazarBloque(destinoB.bloque,compararBloque(p.bloque,grupoB[0].bloque))}))];
             if(!puedeUbicarGrupoEn(grupoA,destinoA.dia,destinoA.bloque,proxyPlanes)) return false;
-            const proxyPlanes2=[...resto,...grupoA.map(p=>Object.assign({},p,{dia:destinoA.dia,bloque:destinoA.bloque+(p.bloque-grupoA[0].bloque)}))];
+            const proxyPlanes2=[...resto,...grupoA.map(p=>Object.assign({},p,{dia:destinoA.dia,bloque:desplazarBloque(destinoA.bloque,compararBloque(p.bloque,grupoA[0].bloque))}))];
             if(!puedeUbicarGrupoEn(grupoB,destinoB.dia,destinoB.bloque,proxyPlanes2)) return false;
             return true;
         }
@@ -4925,8 +4933,8 @@
             const idsA=groupIds(grupoA);
             const idsB=groupIds(grupoB);
             const destinos=new Map();
-            idsA.forEach((id,i)=>destinos.set(id,{dia:grupoB[0].dia,bloque:grupoB[0].bloque+i}));
-            idsB.forEach((id,i)=>destinos.set(id,{dia:grupoA[0].dia,bloque:grupoA[0].bloque+i}));
+            idsA.forEach((id,i)=>destinos.set(id,{dia:grupoB[0].dia,bloque:desplazarBloque(grupoB[0].bloque,i)}));
+            idsB.forEach((id,i)=>destinos.set(id,{dia:grupoA[0].dia,bloque:desplazarBloque(grupoA[0].bloque,i)}));
             const propuesta=planes.map(p=>destinos.has(p.id)?Object.assign({},p,destinos.get(p.id)):p);
             const scoreNuevo=scoreGlobalPlanificaciones(propuesta);
             const mejoraPerdida=scoreBase.perdida-scoreNuevo.perdida;
@@ -5161,8 +5169,8 @@
             const ventanasSec=contarVentanasGlobal(bloquesSeccion);
             const ventanasDoc=contarVentanasGlobal(bloquesDocente);
             const ventanasAsig=contarVentanasGlobal(bloquesAsigDia);
-            const aislado=!bloquesSeccion.includes(plan.bloque-1)&&!bloquesSeccion.includes(plan.bloque+1);
-            const aisladoAsignatura=!bloquesAsigDia.includes(plan.bloque-1)&&!bloquesAsigDia.includes(plan.bloque+1);
+            const aislado=!bloquesSeccion.includes(desplazarBloque(plan.bloque,-1))&&!bloquesSeccion.includes(desplazarBloque(plan.bloque,1));
+            const aisladoAsignatura=!bloquesAsigDia.includes(desplazarBloque(plan.bloque,-1))&&!bloquesAsigDia.includes(desplazarBloque(plan.bloque,1));
             const fragmentada=asig?.distribucion!=='dividida'&&diasAsig.size>1;
             const pendienteRecurso=(plan.docenteId===ctx.DOCENTE_NN_ID?pesos.nn:0)+(plan.salaId===ctx.SALA_TRO2_ID?pesos.tro2:0);
             return (ventanasSec*pesos.ventanasSeccion)+(ventanasDoc*pesos.ventanasDocente)+(ventanasAsig*pesos.ventanasAsignatura)+(fragmentada?pesos.fragmentacionAsignatura*2:0)+(aislado?4:0)+(aisladoAsignatura?10:0)+(bloquesSeccion.length>=9?pesos.diasCargados:0)+(bloquesDocente.length>=9?pesos.diasCargados:0)+pendienteRecurso;
@@ -5228,7 +5236,7 @@
             for(const plan of movibles){
                 const candidatosDestino=[];
                 for(let dia=0;dia<ctx.DIAS.length;dia++){
-                    for(let bloque=1;bloque<=ctx.BLOQUES.length;bloque++){
+                    for(const {n:bloque} of ctx.BLOQUES){
                         const mov=crearMovimientoOptimizacion(plan,dia,bloque,estado.planes,estado.score);
                         if(mov) candidatosDestino.push(mov);
                     }
@@ -5250,7 +5258,7 @@
             gruposMoverUnicos.forEach(grupo=>{
                 const candidatosGrupo=[];
                 for(let dia=0;dia<ctx.DIAS.length;dia++){
-                    for(let bloque=1;bloque<=ctx.BLOQUES.length-grupo.length+1;bloque++){
+                    for(const {n:bloque} of ctx.BLOQUES.slice(0,Math.max(0,ctx.BLOQUES.length-grupo.length+1))){
                         const mov=crearMovimientoGrupoOptimizacion(grupo,dia,bloque,estado.planes,estado.score);
                         if(mov) candidatosGrupo.push(mov);
                     }
@@ -5720,13 +5728,16 @@
 
         function snapshotSolverWorker(data){
             const campos=['carreras','niveles','secciones','asignaturas','docentes','salas','asignaturaCarreraNivel','asignaturaSeccion','planificaciones','gruposDictacion','vinculosElectivos','configuracion','sel'];
-            return Object.fromEntries(campos.map(campo=>[campo,JSON.parse(JSON.stringify(data[campo]??(campo==='configuracion'||campo==='sel'?{}:[])))]));
+            const snapshot=Object.fromEntries(campos.map(campo=>[campo,JSON.parse(JSON.stringify(data[campo]??(campo==='configuracion'||campo==='sel'?{}:[])))]));
+            const id=snapshot.sel.temporadaId;
+            if(id&&Object.hasOwn(data.jornadasPorTemporada||{},id)) snapshot.jornadasPorTemporada={[id]:data.jornadasPorTemporada[id]};
+            return snapshot;
         }
 
         function ejecutarSolverEnWorker(opciones,objetivos=[]){
             if(typeof Worker==='undefined') return Promise.reject(new Error('solver-worker-no-disponible'));
             cancelarWorkerOptimizacion();
-            const worker=new Worker('planificador_modulos/solver-worker.js?v=20261026-restauracion-segura');
+            const worker=new Worker('planificador_modulos/solver-worker.js?v=orden-visible-2');
             const id=`solver-${Date.now()}-${Math.random().toString(36).slice(2)}`;
             return new Promise((resolve,reject)=>{
                 const limpiar=()=>{
@@ -5788,7 +5799,7 @@
                     hash=Math.imul(hash,16777619);
                 }
             });
-            return `${(planes||[]).length}:${(hash>>>0).toString(16)}`;
+            return `${getData().sel?.temporadaId||''}:${(planes||[]).length}:${(hash>>>0).toString(16)}:${ctx.BLOQUES.map(b=>`${b.n}/${b.hIni}/${b.hFin}/${b.referencia??b.n}`).join(',')}`;
         }
 
         function abrirOptimizacionHorario(){
@@ -6826,7 +6837,7 @@
             const detalleAsignaturas=[];
             const ids=[];
             const explicaciones=[];
-            const etiquetaBloqueAplicado=(p)=>`${(ctx.DIAS[p.dia]||'Día').slice(0,2)} B${p.bloque}`;
+            const etiquetaBloqueAplicado=(p)=>`${(ctx.DIAS[p.dia]||'Día').slice(0,2)} ${nombreBloque(p.bloque)}`;
             const nombreDocenteAplicado=(doc)=>doc?.id===ctx.DOCENTE_NN_ID?'Docente NN':`${doc?.nombre||''} ${doc?.apellido||''}`.trim()||'Docente';
             ctx.crearPuntoRecuperacion?.('antes_auto_general');
             ctx.pushUndo({tipo:'auto_general',resumen:'Auto-general',afecta:`${secciones.length} sección(es)`,critica:true});
@@ -6961,12 +6972,9 @@
                 const data=getData();
                 const delDia=data.planificaciones
                     .filter(p=>p.seccionId===plan.seccionId&&p.asignaturaId===plan.asignaturaId&&p.dia===plan.dia&&p.tipoPresencial===plan.tipoPresencial&&p.docenteId===plan.docenteId&&p.salaId===plan.salaId&&!p.fijo)
-                    .sort((a,b)=>a.bloque-b.bloque);
+                    .sort((a,b)=>compararBloque(a.bloque,b.bloque));
                 const porBloque=new Map(delDia.map(p=>[Number(p.bloque),p]));
-                const grupo=[];
-                for(let b=Number(plan.bloque);porBloque.has(b);b--) grupo.unshift(porBloque.get(b));
-                for(let b=Number(plan.bloque)+1;porBloque.has(b);b++) grupo.push(porBloque.get(b));
-                return grupo;
+                return tramoContiguo(plan,porBloque);
             };
             const crearFantasmaArrastre=(plan,e,cell,totalBloques=1)=>{
                 quitarFantasmaArrastre();
@@ -7000,10 +7008,10 @@
                 if(!grupo.length||!destino) return {ok:false,msg:'Destino no disponible'};
                 const idsIgnorar=grupo.map(p=>p.id);
                 const idsIgnorarSet=new Set(idsIgnorar);
-                const bloqueInicio=Math.min(...grupo.map(p=>Number(p.bloque)));
+                const bloqueInicio=Math.min(...grupo.map(p=>ordenBloque(p.bloque)));
                 const docId=modoMovimiento?.nuevoDocenteId||grupo[0].docenteId;
                 const salaId=grupo[0].salaId;
-                const targets=grupo.map(p=>({plan:p,dia:destino.dia,bloque:Number(destino.bloque)+(Number(p.bloque)-bloqueInicio)}));
+                const targets=grupo.map(p=>({plan:p,dia:destino.dia,bloque:desplazarBloque(destino.bloque,ordenBloque(p.bloque)-bloqueInicio)}));
                 for(const t of targets){
                     if(!ctx.getBloque(t.bloque)) return {ok:false,msg:'El tramo sale fuera de los bloques disponibles'};
                     const ocupacion=ocupacionSeccionesImpactadas(t.plan.asignaturaId,t.plan.seccionId,t.dia,t.bloque,{ignorarIds:idsIgnorar});
@@ -7073,11 +7081,11 @@
             const celdasRectanguloArrastre=(diaFinal,bloqueFinal)=>{
                 const diaMin=Math.min(arrastre.inicioDia,diaFinal);
                 const diaMax=Math.max(arrastre.inicioDia,diaFinal);
-                const bloqueMin=Math.min(arrastre.inicioBloque,bloqueFinal);
-                const bloqueMax=Math.max(arrastre.inicioBloque,bloqueFinal);
+                const bloqueMin=Math.min(ordenBloque(arrastre.inicioBloque),ordenBloque(bloqueFinal));
+                const bloqueMax=Math.max(ordenBloque(arrastre.inicioBloque),ordenBloque(bloqueFinal));
                 const celdas=[];
                 for(let dia=diaMin;dia<=diaMax;dia++){
-                    for(let bloque=bloqueMin;bloque<=bloqueMax;bloque++){
+                    for(const {n:bloque} of ctx.BLOQUES.slice(bloqueMin,bloqueMax+1)){
                         const cell=celdaGrilla(dia,bloque);
                         if(cell) celdas.push({dia,bloque,cell});
                     }
@@ -7207,7 +7215,7 @@
                 arrastre.activo=false; arrastre.celdas=[];
                 celdas.forEach(c=>{ if(c.cell) c.cell.style.outline=''; });
                 const ultima=celdas[celdas.length-1]||celdas[0];
-                const dist=Math.abs((ultima?.dia??arrastre.inicioDia)-arrastre.inicioDia)+Math.abs((ultima?.bloque??arrastre.inicioBloque)-arrastre.inicioBloque);
+                const dist=Math.abs((ultima?.dia??arrastre.inicioDia)-arrastre.inicioDia)+Math.abs(compararBloque(ultima?.bloque??arrastre.inicioBloque,arrastre.inicioBloque));
                 if(dist<=data.configuracion.sensibilidadArrastre && celdas.length===1){
                     const cell=celdas[0].cell;
                     const visible=data.sel.seccionId?planVisibleEn(data.sel.seccionId,Number(cell.dataset.dia),Number(cell.dataset.bloque)):null;

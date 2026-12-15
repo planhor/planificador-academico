@@ -15,11 +15,11 @@ try {
     <link rel="apple-touch-icon" sizes="180x180" href="planificador_modulos/icono-planhor-180.png?v=5">
     <link rel="manifest" href="planificador_modulos/site.webmanifest?v=2">
     <meta name="theme-color" content="#245f67">
-<link rel="stylesheet" href="planificador_modulos/estilos.css?v=recorrido-barra-4">
+<link rel="stylesheet" href="planificador_modulos/estilos.css?v=cierre-foco-nitido-1">
 <link rel="stylesheet" href="navegacion/estilos.css?v=20261102-consolidacion44">
-<link rel="stylesheet" href="navegacion/sistema-visual.css?v=grillas-unificadas-3">
+<link rel="stylesheet" href="navegacion/sistema-visual.css?v=cierre-foco-nitido-1">
 <link rel="stylesheet" href="aplicaciones/distribucion-espacios-ui.css?v=20261117-compatibilidad">
-<link rel="stylesheet" href="navegacion/animaciones.css?v=20261105-sincronizacion-lateral">
+<link rel="stylesheet" href="navegacion/animaciones.css?v=cierre-foco-nitido-1">
 <link rel="stylesheet" href="aplicaciones/organizar-salas.css?v=20261105-paginador-compacto">
 <link rel="stylesheet" href="aplicaciones/optimizador-manual.css?v=opt-coincidencias-seleccion-1">
 <link rel="stylesheet" href="navegacion/tamano-fijo.css?v=2">
@@ -422,7 +422,7 @@ window.addEventListener('load',()=>{
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
 import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged, sendPasswordResetEmail, EmailAuthProvider, reauthenticateWithCredential, updatePassword } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
-import { getFirestore, doc, setDoc, getDoc, onSnapshot, runTransaction } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+import { getFirestore, doc, setDoc, getDoc, getDocFromServer, onSnapshot, runTransaction } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
 const firebaseConfig = {
     apiKey: "AIzaSyDpwb59ZRy-2_28aWG1dZ17whlj-7-XHz0",
@@ -437,7 +437,7 @@ const firebaseApp = initializeApp(firebaseConfig);
 const auth = getAuth(firebaseApp);
 const db = getFirestore(firebaseApp);
 
-window._fb = { auth, db, doc, setDoc, getDoc, onSnapshot, runTransaction, signInWithEmailAndPassword, signOut, onAuthStateChanged, sendPasswordResetEmail, EmailAuthProvider, reauthenticateWithCredential, updatePassword };
+window._fb = { auth, db, doc, setDoc, getDoc, getDocFromServer, onSnapshot, runTransaction, signInWithEmailAndPassword, signOut, onAuthStateChanged, sendPasswordResetEmail, EmailAuthProvider, reauthenticateWithCredential, updatePassword };
 
 window._planhorStartupSync = {
     show(detalle='Conectando...') {
@@ -450,20 +450,29 @@ window._planhorStartupSync = {
         const detail = document.getElementById('startupSyncDetail');
         if (detail) detail.textContent = detalle || 'Sincronizando...';
     },
-    completar() {
+    async completar() {
         const root = document.getElementById('appRoot');
         root.dataset.arranque = 'listo';
+        await this.hide();
         root.querySelectorAll('[data-superficie-inicial]').forEach(elemento => { elemento.inert = false; });
-        this.hide();
     },
     hide() {
         const overlay = document.getElementById('startupSyncOverlay');
-        if (!overlay) return;
+        if (!overlay || getComputedStyle(overlay).display==='none') return Promise.resolve();
         overlay.classList.add('closing');
-        setTimeout(()=>{
-            overlay.style.display = 'none';
-            overlay.classList.remove('closing');
-        }, 180);
+        return new Promise(resolve=>{
+            const terminar=()=>{
+                clearTimeout(respaldo);
+                overlay.removeEventListener('animationend',alTerminar);
+                overlay.style.display='none';
+                overlay.classList.remove('closing');
+                resolve();
+            };
+            const alTerminar=e=>{if(e.target===overlay) terminar();};
+            const respaldo=setTimeout(terminar,200);
+            overlay.addEventListener('animationend',alTerminar);
+            if(getComputedStyle(overlay).animationName==='none') terminar();
+        });
     }
 };
 
@@ -610,9 +619,9 @@ onAuthStateChanged(auth, async (user) => {
 
 <script src="aplicaciones/secciones.js?v=20261117-alumnos-externos"></script>
 <script src="aplicaciones/asignaturas.js?v=20261105-secciones-lista"></script>
-<script src="aplicaciones/docentes.js?v=20261102-modulos41"></script>
-<script src="aplicaciones/organizar-salas.js?v=opt-coincidencias-seleccion-1"></script>
-<script src="aplicaciones/optimizador-manual.js?v=opt-coincidencias-seleccion-1"></script>
+<script src="aplicaciones/docentes.js?v=orden-visible-2"></script>
+<script src="aplicaciones/organizar-salas.js?v=orden-visible-2"></script>
+<script src="aplicaciones/optimizador-manual.js?v=orden-visible-2"></script>
 <script src="aplicaciones/salas.js?v=20261102-modulos41"></script>
 <script src="aplicaciones/dashboard.js?v=20261116-espacios-comunes"></script>
 <script src="aplicaciones/historial.js?v=temporadas-id-3"></script>
@@ -621,17 +630,18 @@ onAuthStateChanged(auth, async (user) => {
 <script src="aplicaciones/distribucion-excel.js?v=20261116-distribucion"></script>
 <script src="aplicaciones/distribucion-espacios-ui.js?v=temporadas-id-3"></script>
 <script src="planificador_modulos/utils.js?v=temporadas-id-3"></script>
-<script src="planificador_modulos/sync.js?v=20261026-restauracion-segura"></script>
-<script src="planificador_modulos/exportaciones.js?v=20260608-subsecciones-reportes"></script>
-<script src="planificador_modulos/vista-horario.js?v=nn-coincidencias-lista-1"></script>
-<script src="planificador_modulos/reportes.js?v=20261116-distribucion"></script>
-<script src="planificador_modulos/ficha-docente.js?v=ficha-coincidencias-pdf-1"></script>
+<script src="planificador_modulos/sync.js?v=guardia-jornada-1"></script>
+<script src="planificador_modulos/exportaciones.js?v=orden-visible-2"></script>
+<script src="planificador_modulos/vista-horario.js?v=orden-visible-2"></script>
+<script src="planificador_modulos/reportes.js?v=semana-ideal-4"></script>
+<script src="planificador_modulos/ficha-docente.js?v=orden-visible-2"></script>
 <script src="planificador_modulos/entidades.js?v=temporadas-id-3"></script>
-<script src="planificador_modulos/planificacion.js?v=ficha-nn-origen-3"></script>
-<script src="planificador_modulos/primer-uso.js?v=recorrido-barra-4"></script>
-<script src="planificador_modulos/configuracion.js?v=recorrido-barra-4"></script>
-<script src="planificador_modulos/app.js?v=recorrido-barra-4"></script>
-<script src="navegacion/menu.js?v=arranque-1"></script>
+<script src="planificador_modulos/planificacion.js?v=orden-visible-2"></script>
+<script src="planificador_modulos/primer-uso.js?v=ajustes-guiados-6"></script>
+<script src="planificador_modulos/jornada.js?v=orden-visible-2"></script>
+<script src="planificador_modulos/configuracion.js?v=guardia-jornada-1"></script>
+<script src="planificador_modulos/app.js?v=guardia-jornada-1"></script>
+<script src="navegacion/menu.js?v=cierre-foco-nitido-1"></script>
 <script src="navegacion/cuenta.js?v=arranque-1"></script>
 <script src="navegacion/iconos.js?v=20261105-paginador-compacto"></script>
 
