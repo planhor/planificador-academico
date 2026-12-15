@@ -228,7 +228,7 @@ async function crearPlantillaImportacionDocentes(){
                     ['Apellido','Apellido del docente','referencia','La app lo corrige a Referencia.'],
                     ['Especialidad','Una de las especialidades configuradas','Electricidad','Si coincide en minúsculas/mayúsculas, usa la versión de la app.'],
                     ['Tipo contrato','indefinido o fijo','indefinido','También acepta planta, fija o plazo fijo.'],
-                    ['Horas homólogo','Horas de referencia del periodo','720','Debe ser número.'],
+                    ['Horas homólogo','Horas de referencia de la temporada','720','Debe ser número.'],
                     ['Asignaturas que dicta','Códigos separados por coma','EEA401, EEA402','Deben existir previamente en la app.']
                 ],[22,42,34,58]);
                 add('Especialidades',[['Especialidad'],...(data.configuracion.especialidades||[]).map(e=>[e])],[28]);
@@ -263,7 +263,7 @@ function exportarArchivoDocentes(){
                     ['Apellido','Apellido del docente','referencia','La app lo corrige a Referencia.'],
                     ['Especialidad','Una de las especialidades configuradas','Electricidad','Si coincide en minúsculas/mayúsculas, usa la versión de la app.'],
                     ['Tipo contrato','indefinido o fijo','indefinido','También acepta planta, fija o plazo fijo.'],
-                    ['Horas homólogo','Horas de referencia del periodo','720','Debe ser número.'],
+                    ['Horas homólogo','Horas de referencia de la temporada','720','Debe ser número.'],
                     ['Asignaturas que dicta','Códigos separados por coma','EEA401, EEA402','Deben existir previamente en la app.']
                 ],cols:[22,42,34,58]},
                 {nombre:'Especialidades',matriz:[['Especialidad'],...(data.configuracion.especialidades||[]).map(e=>[e])],cols:[28]},

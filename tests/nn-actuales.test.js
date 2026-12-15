@@ -38,7 +38,7 @@ test('cambio masivo hacia NN no aplica límite individual semestral', () => {
 test('cambio masivo a docente real conserva límite semestral', () => {
     const {plan,avisos}=cambiarDocentePrueba('doc-1');
     assert.equal(plan.docenteId,'doc-1');
-    assert.ok(avisos.some(a=>a.includes('límite del periodo')));
+    assert.ok(avisos.some(a=>a.includes('límite de la temporada')));
 });
 
 test('NN ignora su propia reserva de sala al revisar un bloque existente', () => {

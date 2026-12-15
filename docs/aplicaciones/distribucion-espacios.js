@@ -15,7 +15,7 @@
   (Array.isArray(fila)?fila:[]).forEach((v,i)=>{
    const k=clave(v),match=k.match(/^(?:hh\s*)?s\s*(\d{1,2})$/);
    if(match){const n=Number(match[1]);if(n>=1&&n<=18&&columnas.semanas[n-1]===null)columnas.semanas[n-1]=i;else if(n===19&&columnas.totalEspacio===undefined)columnas.totalEspacio=i;return;}
-   const aliases={area:['area'],plan:['plan codigo','codigo plan','plan de estudios'],semestre:['periodo','período','semestre','nivel'],codigo:['codigo de asignatura','codigo de la asignatura','codigo asignatura'],asignatura:['asignatura','nombre asignatura'],totalHoras:['hh totales','horas totales'],ubicacion:['ubicacion','espacio'],horasSemanales:['hh x semana','hh por semana','horas por semana'],maxDiarias:['max hh diarias','maximo hh diarias','maximo horas diarias']};
+   const aliases={area:['area'],plan:['plan codigo','codigo plan','plan de estudios'],semestre:['temporada','periodo','período','semestre','nivel'],codigo:['codigo de asignatura','codigo de la asignatura','codigo asignatura'],asignatura:['asignatura','nombre asignatura'],totalHoras:['hh totales','horas totales'],ubicacion:['ubicacion','espacio'],horasSemanales:['hh x semana','hh por semana','horas por semana'],maxDiarias:['max hh diarias','maximo hh diarias','maximo horas diarias']};
    for(const [campo,nombres] of Object.entries(aliases))if(columnas[campo]===undefined&&nombres.includes(k))columnas[campo]=i;
   });
   return columnas;
@@ -28,13 +28,13 @@
    const c=detectarColumnas(filas[i]);
    if(['plan','semestre','codigo','totalHoras','ubicacion'].every(k=>c[k]!==undefined)&&c.semanas.every(v=>v!==null)){indice=i;columnas=c;break;}
   }
-  if(indice<0)return {ok:false,encabezado:null,columnas:null,asignaturas:[],alertas:[{tipo:'encabezado_invalido',detalle:'Faltan plan, periodo, código, horas totales, ubicación o semanas S1 a S18.'}]};
+  if(indice<0)return {ok:false,encabezado:null,columnas:null,asignaturas:[],alertas:[{tipo:'encabezado_invalido',detalle:'Faltan plan, temporada, código, horas totales, ubicación o semanas S1 a S18.'}]};
   const obtener=(row,i)=>i===undefined||i===null?null:row[i];
   for(let i=indice+1;i<filas.length;i++){
    const row=Array.isArray(filas[i])?filas[i]:[];
    if(!row.some(v=>texto(v)!==''))continue;
    const plan=texto(obtener(row,columnas.plan)),semestre=texto(obtener(row,columnas.semestre)),codigo=texto(obtener(row,columnas.codigo)),ubicacion=texto(obtener(row,columnas.ubicacion));
-   if(!plan||!semestre||!codigo||!ubicacion){alertas.push({tipo:'fila_incompleta',fila:i+1,detalle:'Falta plan, periodo, código o ubicación.'});continue;}
+   if(!plan||!semestre||!codigo||!ubicacion){alertas.push({tipo:'fila_incompleta',fila:i+1,detalle:'Falta plan, temporada, código o ubicación.'});continue;}
    const k=JSON.stringify([plan,semestre,codigo].map(v=>v.normalize('NFC').toLocaleUpperCase('es')));
    if(!grupos.has(k))grupos.set(k,{plan,semestre,codigo,asignatura:texto(obtener(row,columnas.asignatura)),area:texto(obtener(row,columnas.area)),horasTotales:null,espacios:[],filas:[],alertas:[]});
    const g=grupos.get(k),total=numero(obtener(row,columnas.totalHoras));g.filas.push(i+1);

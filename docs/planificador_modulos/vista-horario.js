@@ -853,7 +853,7 @@
                 else if(filtroAdicional==='docente') planes=planes.filter(p=>p.docenteId===entId2);
                 else if(filtroAdicional==='sala') planes=planes.filter(p=>p.salaId===entId2);
             }
-            if(resumenNN&&tipo==='docente'&&esVistaNN(entId)){resumenNN.textContent=`${planes.length} bloque(s) planificados · ${planes.length*18} HH de referencia del periodo`;resumenNN.style.display='flex';}
+            if(resumenNN&&tipo==='docente'&&esVistaNN(entId)){resumenNN.textContent=`${planes.length} bloque(s) planificados · ${planes.length*18} HH de referencia de la temporada`;resumenNN.style.display='flex';}
             grid.appendChild(ctx.createHeader());
             ctx.BLOQUES.forEach(b=>{
                 grid.appendChild(ctx.createTimeCell(b));

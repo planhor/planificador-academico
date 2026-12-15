@@ -1041,7 +1041,7 @@ get vincularSeccionAGrupo(){return vincularSeccionAGrupo;},
                 <div class="modal-overlay" id="modalOverlay"><div class="modal">
                     <div class="modal-header">
                         <h3>Seleccionar temporada de trabajo</h3>
-                        <p>Elige el periodo antes de comenzar. La app lo recordará para este usuario y evitará abrir una temporada distinta por defecto.</p>
+                        <p>Elige la temporada antes de comenzar. La app recordará tu selección y evitará abrir otra temporada por defecto.</p>
                     </div>
                     <div class="form-group">
                         <label class="form-label">Temporada activa</label>

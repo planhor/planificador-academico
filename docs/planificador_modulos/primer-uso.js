@@ -28,7 +28,7 @@
         ['Primer bloque',modulos.planificacion[1],'planificacion','planificacion'],
         ['Revisar el horario',modulos.vistaHorarios[1],'vistaHorarios','vistaHorarios']
     ];
-    const ejemplo={temporada:'Primer periodo',ajustes:'Horario semanal base',dashboard:'Taller A · Pendiente de revisar',gestorSecciones:'Nivel 1 → Taller A',secciones:'Diseño · Nivel 1 · Taller A',asignaturas:'Introducción al Diseño',docentes:'Docente Demo · Martes disponible',fichaDocente:'Docente Demo · Taller A',salas:'Sala 101 · Capacidad 30',planificacion:'Taller A · Martes, 09:40',organizarSalas:'Alternativa · Sala 102',vistaHorarios:'Taller A · Martes, 09:40',reportes:'Sala 101 · Revisar posible tope',historial:'Acción · Bloque asignado'};
+    const ejemplo={temporada:'Primera temporada',ajustes:'Horario semanal base',dashboard:'Taller A · Pendiente de revisar',gestorSecciones:'Nivel 1 → Taller A',secciones:'Diseño · Nivel 1 · Taller A',asignaturas:'Introducción al Diseño',docentes:'Docente Demo · Martes disponible',fichaDocente:'Docente Demo · Taller A',salas:'Sala 101 · Capacidad 30',planificacion:'Taller A · Martes, 09:40',organizarSalas:'Alternativa · Sala 102',vistaHorarios:'Taller A · Martes, 09:40',reportes:'Sala 101 · Revisar posible tope',historial:'Acción · Bloque asignado'};
     function crear(opciones){
         const {identidad, ir, realizado}=opciones;
         const barra=document.getElementById('guiaBarra');
@@ -67,7 +67,7 @@
         function guardar(paso,marcas=leer().marcas){const k=clave(), actual={paso,visto:true,marcas};local.set(k,actual);try{if(k)localStorage.setItem(k,JSON.stringify(actual));}catch{   }}
         let enPantalla=null, nota=null, ancla=null;
         const instrucciones={
-            temporadas:'Revisa el nombre, año y fechas del periodo. Si cambias algo, guarda antes de continuar.',
+            temporadas:'Revisa el nombre, año y fechas de la temporada. Si cambias algo, guarda antes de continuar.',
             perfil:'Elige el nombre que verá tu equipo y el país de referencia del calendario.',
             limites:'Revisa el máximo diario y por temporada, el descanso mínimo y el último bloque del sábado.',
             auto:'Elige una estrategia y revisa qué recursos y tipos de bloques puede incluir la auto-planificación.',

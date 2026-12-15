@@ -103,7 +103,7 @@
                                 <p>En una carrera, <strong>Área</strong> y <strong>Especialidad</strong> son campos distintos: el área agrupa carreras en Secciones y Planificación; la especialidad se elige por separado. Una nueva área escrita al guardar una carrera puede incorporarse a la lista; algunas áreas también pueden agregarse desde el Gestor. Revisa la lista antes de añadirlas manualmente.</p>
                                 <ul>
                                     <li><strong>Bloques diarios máximos:</strong> carga total máxima diaria del docente. Incluye bloques presenciales y virtuales.</li>
-                                    <li><strong>Bloques máximos por temporada:</strong> tope de carga docente para el periodo de trabajo.</li>
+                                    <li><strong>Bloques máximos por temporada:</strong> tope de carga docente para la temporada activa.</li>
                                     <li><strong>Horas de descanso:</strong> mínimo entre el último bloque de un día y el primero del siguiente para un docente.</li>
                                     <li><strong>Sábado hasta bloque:</strong> límite general para planificación de sábado, salvo reglas específicas ya modeladas.</li>
                                     <li><strong>Criterios del solver:</strong> permite decidir qué pesa más al optimizar: topes, compactación, ventanas, recursos, virtuales, etc.</li>
@@ -117,7 +117,7 @@
                                 <p>La pestaña Secciones construye la base sobre la que se asignan asignaturas y horarios.</p>
                                 <ul>
                                     <li><strong>Carrera:</strong> conserva el plan completo cuando exista, por ejemplo IEL-IEL-2 o IEL-IEL-1.</li>
-                                    <li><strong>Nivel:</strong> representa el periodo académico, por ejemplo N1, N2, N7.</li>
+                                    <li><strong>Nivel:</strong> representa la temporada académica, por ejemplo N1, N2, N7.</li>
                                     <li><strong>Jornada:</strong> Día o Noche. Esto ayuda a filtrar y evita mezclar secciones diurnas y vespertinas.</li>
                                     <li><strong>Sección regular:</strong> se planifica directamente.</li>
                                     <li><strong>Sección fusionada/heredada:</strong> puede consumir asignaturas dictadas desde una sección madre.</li>
@@ -237,7 +237,7 @@
                                     <li><strong>Crear archivo de importación:</strong> genera plantilla con columnas y ayuda.</li>
                                     <li><strong>Alertas de importación:</strong> quedan disponibles en la pestaña correspondiente aunque cierres la ventana inicial.</li>
                                 </ul>
-                                <p><strong>Ejemplo:</strong> si quieres reutilizar docentes del periodo anterior, exporta solo el archivo docente e impórtalo en la nueva temporada.</p>
+                                <p><strong>Ejemplo:</strong> si quieres reutilizar docentes de la temporada anterior, exporta solo el archivo docente e impórtalo en la nueva temporada.</p>
                             </section>
 
                             <section id="ayuda-buenas">
@@ -377,7 +377,7 @@
                                 <p>La app trabaja con un modelo orientado a planificación académica real. Las entidades principales son:</p>
                                 <ul>
                                     <li><strong>Carreras:</strong> incluyen área/especialidad y plan de estudio.</li>
-                                    <li><strong>Niveles:</strong> representan el periodo académico y configuración de online.</li>
+                                    <li><strong>Niveles:</strong> representan la temporada académica y configuración de online.</li>
                                     <li><strong>Secciones:</strong> contienen jornada, tipo y relaciones de planificación.</li>
                                     <li><strong>Asignaturas:</strong> incluyen horas presenciales, virtuales, modalidad, condición, área y sala sugerida.</li>
                                     <li><strong>Docentes:</strong> disponibilidad, especialidad, contrato, asignaturas que puede dictar e idoneidad.</li>
@@ -832,7 +832,7 @@
                 onlineTeams:'Respetar Online TEAMS',
                 sabadoPresencial:'Evitar sábado presencial',
                 evitarTemprano:'Evitar bloques tempranos',
-                primerSemestre:'Cuidar primer periodo/N1',
+                primerSemestre:'Cuidar primera temporada/N1',
                 criticas:'Cuidar asignaturas críticas',
                 ayudantias:'Reservar margen para ayudantías',
                 recreo:'Tratar recreo como recomendación',

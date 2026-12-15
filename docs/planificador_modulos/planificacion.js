@@ -2490,7 +2490,7 @@
             const bloquesDiarios = planes.filter(p=>p.docenteId===docId && p.dia===dia).length;
             if (bloquesDiarios >= data.configuracion.bloquesDiariosMax) return {ok:false, msg:'Límite diario excedido'};
             const totalBloques = planes.filter(p=>p.docenteId===docId).length;
-            if (!doc.autorizadoExceder && totalBloques >= data.configuracion.bloquesSemestralesMax) return {ok:false, msg:'Límite del periodo excedido'};
+            if (!doc.autorizadoExceder && totalBloques >= data.configuracion.bloquesSemestralesMax) return {ok:false, msg:'Límite de la temporada excedido'};
             if (dia > 0) {
                 const diaAnt = dia-1;
                 const planesAnt = planes.filter(p=>p.docenteId===docId && p.dia===diaAnt);
@@ -2532,7 +2532,7 @@
                 if (docenteNuevo && nuevoDocenteId!==ctx.DOCENTE_NN_ID && !docenteNuevo.autorizadoExceder) {
                     const totalTrasCambio = planesRestantes.filter(p=>p.docenteId===nuevoDocenteId).length + planesCambiar.length;
                     if (totalTrasCambio > data.configuracion.bloquesSemestralesMax) {
-                        ctx.toast('Error: límite del periodo excedido', 'error');
+                        ctx.toast('Error: límite de la temporada excedido', 'error');
                         return;
                     }
                 }
@@ -4575,7 +4575,7 @@
             if(plan.tipoPresencial===false && !(dia===5 && referenciaBloque(bloque)>=9)) blandas.push(crearRestriccionSolver('blanda','virtual_preferente','Virtual fuera de preferencia','El bloque virtual queda fuera del patrón preferente.',1.5));
             if(plan.tipoPresencial!==false && dia===5) blandas.push(crearRestriccionSolver('blanda','sabado_presencial','Sábado presencial','El bloque presencial usa sábado; debe ser una decisión intencional.',2));
             if(plan.tipoPresencial!==false && sec?.jornada!=='vespertina' && referenciaBloque(bloque)<=2) blandas.push(crearRestriccionSolver('blanda','bloque_temprano','Inicio temprano','El bloque queda en B1-B2.',1.8));
-            if(plan.tipoPresencial!==false && esPrimerNivel && sec?.jornada!=='vespertina' && referenciaBloque(bloque)<=2) blandas.push(crearRestriccionSolver('blanda','primer_semestre','Primer periodo temprano','Para N1 se recomienda evitar B1-B2 cuando sea posible.',2.5));
+            if(plan.tipoPresencial!==false && esPrimerNivel && sec?.jornada!=='vespertina' && referenciaBloque(bloque)<=2) blandas.push(crearRestriccionSolver('blanda','primer_semestre','Inicio temprano en primera temporada','Para N1 se recomienda evitar B1-B2 cuando sea posible.',2.5));
             if(plan.tipoPresencial!==false && referenciaBloque(bloque)===7) blandas.push(crearRestriccionSolver('blanda','recreo','Bloque de transición','B7 no está prohibido, pero se revisa como punto de descanso.',1));
             if(plan.tipoPresencial!==false && esCritica && (referenciaBloque(bloque)<=2 || referenciaBloque(bloque)>=16)) blandas.push(crearRestriccionSolver('blanda','asignatura_critica','Asignatura crítica','La asignatura crítica queda en un extremo horario.',2.5));
             if(plan.tipoPresencial!==false && requiereAyudantia && referenciaBloque(bloque)>=16) blandas.push(crearRestriccionSolver('blanda','ayudantia','Margen ayudantía','La asignatura con ayudantía queda muy tarde para agregar apoyo.',2));
@@ -5737,7 +5737,7 @@
         function ejecutarSolverEnWorker(opciones,objetivos=[]){
             if(typeof Worker==='undefined') return Promise.reject(new Error('solver-worker-no-disponible'));
             cancelarWorkerOptimizacion();
-            const worker=new Worker('planificador_modulos/solver-worker.js?v=periodo-1');
+            const worker=new Worker('planificador_modulos/solver-worker.js?v=temporada-1');
             const id=`solver-${Date.now()}-${Math.random().toString(36).slice(2)}`;
             return new Promise((resolve,reject)=>{
                 const limpiar=()=>{

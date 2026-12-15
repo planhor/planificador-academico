@@ -1144,7 +1144,7 @@ function filasAyudaSecciones(){
                 ['Nombre carrera','Nombre completo de la carrera','Ingeniería Eléctrica','Se muestra en la pestaña Secciones.'],
                 ['Área / especialidad','Área existente en Configuración','Electricidad','Usa una de las áreas listadas en la hoja Áreas. Si no existe, quedará alerta.'],
                 ['Tipo carrera','Técnico o Ingeniería','Ingeniería','Solo clasifica visualmente la carrera.'],
-                ['Nivel','Periodo o nivel','N1','La app lo asocia a la carrera de la misma fila.'],
+                ['Nivel','Temporada o nivel','N1','La app lo asocia a la carrera de la misma fila.'],
                 ['Tiene Online','Sí o No','No','Indica si ese nivel posee asignaturas Online. Ayuda a ubicar horas virtuales.'],
                 ['Jornada','Día o Noche','Día','Día equivale a diurna; Noche equivale a vespertina.'],
                 ['Sección','Código de sección','D-IEL-N1-P2-C1','Opcional. Si está vacío, solo crea carrera y nivel.'],
@@ -1311,7 +1311,7 @@ function importarSeccionesDesdeFilas(rows){
                 if(['nombre carrera','carrera','programa'].includes(h)) mapa.nombre=i;
                 if(['area / especialidad','área / especialidad','area','área','especialidad'].includes(h)) mapa.especialidad=i;
                 if(['tipo carrera','tipo'].includes(h)) mapa.tipoCarrera=i;
-                if(['nivel','periodo','período','semestre'].includes(h)) mapa.nivel=i;
+                if(['nivel','temporada','periodo','período','semestre'].includes(h)) mapa.nivel=i;
                 if(['tiene online','online'].includes(h)) mapa.tieneOnline=i;
                 if(['jornada'].includes(h)) mapa.jornada=i;
                 if(['seccion','sección'].includes(h)) mapa.seccion=i;

@@ -175,7 +175,7 @@ function filasAyudaAsignaturas(){
                 ['Campo','Qué escribir','Ejemplo','Notas'],
                 ['Código','Código único de la asignatura','EEA401','Se guarda en mayúscula. Si ya existe, se actualiza.'],
                 ['Nombre','Nombre completo de la asignatura','Redes Eléctricas I','Se normaliza con primera letra mayúscula.'],
-                ['Horas totales','Horas totales del periodo','72','Debe ser múltiplo de 18.'],
+                ['Horas totales','Horas totales de la temporada','72','Debe ser múltiplo de 18.'],
                 ['Horas virtuales','Horas de autoaprendizaje','18','Puede ser 0. Debe ser múltiplo de 18.'],
                 ['Área','especialidad, transversal o electiva','especialidad','Las electivas pueden quedar sin carrera/nivel y asociarse después.'],
                 ['Modalidad','lectiva, practica, semipresencial u online-teams','practica','Online y virtual no son lo mismo.'],
@@ -388,7 +388,7 @@ function importarAsignaturasDesdeFilas(rows){
                 if(['salas preferidas','salas'].includes(h)) mapa.salas=i;
                 if(['softwares','software','programas'].includes(h)) mapa.softwares=i;
                 if(['carrera','codigo carrera','código carrera','programa'].includes(h)) mapa.carrera=i;
-                if(['nivel','periodo','período','semestre'].includes(h)) mapa.nivel=i;
+                if(['nivel','temporada','periodo','período','semestre'].includes(h)) mapa.nivel=i;
             });
             if(mapa.codigo===undefined||mapa.nombre===undefined) return shared.ctx.toast('La plantilla debe incluir Código y Nombre','error');
             const asignaturaPorCodigo=new Map(data.asignaturas.map(a=>[String(a.codigo||'').toUpperCase(),a]));
