@@ -1595,7 +1595,7 @@
             }
             aplicarTemporadaActivaLocal(data);
             if(!data.salas.find(s=>s.id===ctx.SALA_VIRTUAL_ID)) data.salas.push({id:ctx.SALA_VIRTUAL_ID,nombre:'Sala Virtual',capacidad:9999,esVirtual:true,fija:true});
-            if(!data.salas.find(s=>s.id===ctx.SALA_TRO2_ID)) data.salas.push({id:ctx.SALA_TRO2_ID,nombre:'S/A (sin asignar)',tipoSala:'Sin asignar',capacidad:9999,esVirtual:false,fija:true,ilimitada:true});
+            if(!data.salas.find(s=>s.id===ctx.SALA_TRO2_ID)) data.salas.push({id:ctx.SALA_TRO2_ID,nombre:'Sin Asignar (S/A)',tipoSala:'Sin Asignar',capacidad:9999,esVirtual:false,fija:true,ilimitada:true});
             ctx.normalizarDatos(); ctx.reconstruirIndices();
             const pendiente = leerPendienteLocal();
             if (!modoLocalInicio && pendiente?.json && pendiente.json !== lastSave) {

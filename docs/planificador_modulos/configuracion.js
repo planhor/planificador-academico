@@ -158,7 +158,7 @@
                                     <li><strong>Laboratorio de Computación:</strong> espacio con computadores.</li>
                                     <li><strong>Laboratorio de Especialidad:</strong> espacio técnico especializado.</li>
                                     <li><strong>Taller de Especialidad:</strong> espacio práctico/taller.</li>
-                                    <li><strong>S/A (sin asignar):</strong> indica que el bloque aún no tiene una sala definitiva. Sirve para avanzar, pero debe revisarse antes del cierre.</li>
+                                    <li><strong>Sin Asignar (S/A):</strong> indica que el bloque aún no tiene una sala definitiva. Sirve para avanzar, pero debe revisarse antes del cierre.</li>
                                 </ul>
                                 <p><strong>Ejemplo:</strong> si el gestor recomienda 315-COMPUTACIÓN, conviene registrar número 315, nombre Computación y tipo Laboratorio de Computación.</p>
                             </section>

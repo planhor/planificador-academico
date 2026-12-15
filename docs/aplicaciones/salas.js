@@ -242,7 +242,7 @@ function renderSalas(){
             const tiposOrden=['Sala de Clases','Laboratorio de Computación','Laboratorio de Especialidad','Taller de Especialidad','Otros'];
             const tipoSalaVista=s=>{
                 if(s.id===shared.ctx.SALA_VIRTUAL_ID) return 'Virtual / Sistema';
-                if(s.id===shared.ctx.SALA_TRO2_ID) return 'Sin asignar / Sistema';
+                if(s.id===shared.ctx.SALA_TRO2_ID) return 'Sin Asignar / Sistema';
                 return s.tipoSala||'Sala de Clases';
             };
             const grupos=new Map();
